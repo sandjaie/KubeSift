@@ -679,8 +679,10 @@ npx tsc --noEmit</code></pre>
             <td>“release”, “cut a release”, a version, or a tag</td>
             <td>
               From clean up-to-date <code>develop</code>: ask minor vs patch if unspecified, changelog from conventional commits,
-              <code>release/v*</code> pull request to <code>main</code>, annotated tag, GitHub release, back-merge. Verify license and
-              dependency notices. Write this skill into the repo before relying on it.
+              <code>release/v*</code> pull request to <code>main</code>, annotated tag, notarized GitHub ZIP, sandboxed Mac App Store
+              submission and back-merge. Follow the
+              <a href="gitworkflow.md#mac-app-store-delivery-for-every-release">distribution procedure</a> through public download
+              verification.
             </td>
           </tr>
           <tr>
@@ -797,8 +799,9 @@ npx tsc --noEmit</code></pre>
           import the desktop bridge.
         </li>
         <li>
-          macOS first. The shipped check is a packaged desktop build, including Finder launch. Signing, notarization, minimum macOS, and the
-          updater are still open.
+          macOS first. The shipped check is a packaged desktop build, including Finder launch. See the
+          <a href="gitworkflow.md#releases-and-hotfixes">release workflow</a> for signing and notarization and the phase validation report
+          for tested platforms.
         </li>
         <li>
           Connection id plus generation on every operation. Tabs own namespace filters. No global active context, and no rewrite of

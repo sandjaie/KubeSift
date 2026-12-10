@@ -1,10 +1,10 @@
 # KubeSift resumable status
 
-Updated 2026-12-10. Current integration branch is `develop`.
+Updated 2026-12-11. Current integration branch is `develop`.
 
 ## Phase 1G · macOS release readiness
 
-- [Design](../../docs/superpowers/specs/2026-11-23-phase-1g-release-readiness-design.md) and [execution plan](../../docs/superpowers/plans/2026-11-23-phase-1g-release-readiness.md) prepared. Developer ID signing and notarization are planned on the maintainer’s personal Mac. [First rehearsal](../../docs/superpowers/validation/phase-1g.html) completed the scope matrix, local checks and arm64 ad-hoc packaging. Developer ID signature, notarization, stapling and Gatekeeper assessment were verified for the v0.4.0 download. Candidate signing with the new identifier and notices remains open. The local sandboxed native client authenticated and forwarded HTTP with a readable kind fixture; a host kubeconfig and helper data were inaccessible. The local package includes dependency notices. Quarantined browser install and upgrade remain open. The maintainer authorized 0.5.0 for GitHub and the Mac App Store with experimental OpenShift support. Apple registered io.github.sandjaie.KubeSift and App Store Connect record 6845710403 is in preparation.
+- KubeSift 0.5.0 is [available on GitHub](https://github.com/sandjaie/KubeSift/releases/tag/v0.5.0). Apple shows **Waiting for Review** for [the submitted macOS build](https://appstoreconnect.apple.com/apps/6845710403/distribution/reviewsubmissions/details/1b871440-7f67-4cd5-8ecf-e63c9c2fc1ca). Automatic release is enabled. Check daily, then verify the public download and publish both Store links. Resume from the [release workflow](../../docs/engineering/gitworkflow.md#mac-app-store-delivery-for-every-release) and [0.5.0 evidence](../../docs/superpowers/validation/phase-1g.html#release-050). Feature development can continue on current `origin/develop`. OpenShift remains experimental. The [plan](../../docs/superpowers/plans/2026-11-23-phase-1g-release-readiness.md) retains outstanding acceptance coverage.
 
 ## Phase 1F · Dedicated OpenShift workflows
 
