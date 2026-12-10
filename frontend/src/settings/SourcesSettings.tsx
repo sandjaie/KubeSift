@@ -42,7 +42,8 @@ export function SourcesSettings({ controller }: { controller: ConnectionsControl
       <h2>Kubernetes sources</h2>
       <p className="muted">
         Default uses KUBECONFIG from the desktop process, or ~/.kube/config. Shell startup files are not read. Additional paths stay
-        independent; kubeconfig files are never edited.
+        independent. Use Choose file to grant the Mac App Store build access to a kubeconfig. A kubeconfig with embedded certificates works
+        without access to separate certificate files.
       </p>
       {(error || state.error) && (
         <div role="alert" className="settings-error">
@@ -80,6 +81,9 @@ export function SourcesSettings({ controller }: { controller: ConnectionsControl
           <input value={path} onChange={(e) => setPath(e.target.value)} placeholder="/absolute/path/to/config" required />
         </label>
         <button disabled={busy || !path.trim()}>Add source</button>
+        <button type="button" disabled={busy} onClick={() => void run(() => api.ChooseKubeconfig())}>
+          Choose file…
+        </button>
       </form>
       {state.sources.map((s) => (
         <div className="source-row" key={s.sourceId}>
