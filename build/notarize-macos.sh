@@ -10,6 +10,11 @@ mkdir -p bin
 stage=$(mktemp -d bin/notarize.XXXXXX)
 echo "Signing evidence: $stage"
 wails3 task package > "$stage/build.log" 2>&1
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "Package generation changed release inputs:" >&2
+  git status --short >&2
+  exit 1
+fi
 ditto bin/kubesift.app "$stage/KubeSift.app"
 arch=$(lipo -archs "$stage/KubeSift.app/Contents/MacOS/kubesift")
 [[ "$arch" == arm64 ]] || { echo "Expected the Apple silicon release executable." >&2; exit 1; }

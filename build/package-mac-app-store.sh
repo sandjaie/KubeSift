@@ -28,6 +28,11 @@ wails3 task frontend
 mkdir -p bin
 go build -tags 'production macappstore' -ldflags='-w -s' -trimpath -buildvcs=false -o bin/kubesift ./cmd/kubesift
 bash build/package-macos.sh
+if [[ "${1:-}" == "--upload" && -n "$(git status --porcelain)" ]]; then
+  echo "Package generation changed release inputs:" >&2
+  git status --short >&2
+  exit 1
+fi
 stage=$(mktemp -d bin/mac-app-store.XXXXXX)
 app="$stage/KubeSift.app"
 ditto bin/kubesift.app "$app"
