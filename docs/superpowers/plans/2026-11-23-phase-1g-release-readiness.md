@@ -11,7 +11,7 @@
 
 - [x] Extend the release instructions in the Git workflow using the existing Wails package task. Record source revision, version, architecture and deployment target. Run the repository checks and inspect the package for expected license and dependency notices.
 - [x] On the personal Mac, confirm a usable Developer ID Application identity with its private key and local notarization credentials. Keep identifiers, secrets and credential setup out of shared logs. Missing credentials block the signed rehearsal.
-- [x] Sign nested executable code where present, then the app, with hardened runtime and secure timestamp. Verify the signature. Archive for submission and use notarytool with the local Keychain profile. Require an accepted result and review the log. Staple and validate the ticket on the app, create the final distribution ZIP and record its SHA-256. Check the extracted app’s signature, ticket and Gatekeeper assessment. [Apple workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
+- [ ] The prior v0.4.0 artifact passed these checks. For the candidate with the permanent identifier and dependency notices, sign nested executable code where present, then the app, with hardened runtime and secure timestamp. Verify the signature. Archive for submission and use notarytool with the local Keychain profile. Require an accepted result and review the log. Staple and validate the ticket on the app, create the final distribution ZIP and record its SHA-256. Check the extracted app’s signature, ticket and Gatekeeper assessment. [Apple workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
 
 ## 3. Verify installation and operations
 

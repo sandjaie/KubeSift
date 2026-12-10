@@ -45,7 +45,7 @@ See the [security model](docs/security/security-model.html) for credential handl
 
 ## Install or upgrade on macOS
 
-The [v0.4.0 release](https://github.com/sandjaie/KubeSift/releases/tag/v0.4.0) offers an arm64 ZIP for Apple silicon. The local release rehearsal has passed Developer ID signature, notarization and Gatekeeper verification. A clean browser-downloaded Finder launch and upgrade remain under verification. If Gatekeeper blocks the app, keep system security settings enabled. The [macOS readiness report](docs/superpowers/validation/phase-1g.html) tracks the tested configurations and outstanding checks.
+The [v0.4.0 release](https://github.com/sandjaie/KubeSift/releases/tag/v0.4.0) offers an arm64 ZIP for Apple silicon. The v0.4.0 download matches the Developer ID-signed, notarized archive verified with Gatekeeper. The 0.5.0 candidate still requires its own signing and notarization checks. A clean browser-downloaded Finder launch and upgrade remain under verification. If Gatekeeper blocks the app, keep system security settings enabled. The [macOS readiness report](docs/superpowers/validation/phase-1g.html) tracks the tested configurations and outstanding checks.
 
 The intended installation is to extract the ZIP into your user Applications folder. Upgrades are manual: quit KubeSift before replacing the app bundle and preserve your settings and kubeconfig. Upgrade continuity still needs verification in an isolated profile.
 

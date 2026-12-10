@@ -80,13 +80,15 @@
           </td>
         </tr>
         <tr>
-          <td>Developer ID and notarization · verified</td>
+          <td>Developer ID and notarization · v0.4.0 verified</td>
           <td>
-            The submitted ZIP digest matched Apple’s Accepted log with zero issues. On a fresh extraction of the final stapled arm64 ZIP,
-            strict signature verification passed, hardened runtime and a secure timestamp were present, stapler validated the ticket and
-            Gatekeeper reported Notarized Developer ID. The executable UUID and Info.plist matched the local rehearsal bundle. Final ZIP
-            SHA-256 <code>5e4b058e1dd295efed8af4fd9463a22c34c5e5fa002fe2a85fc3f2dc5b7e0d4e</code>. The existing artifact was verified
-            without resubmitting or publishing it.
+            This evidence applies to the previous v0.4.0 binary with bundle ID com.example.kubesift. The newer candidate with the permanent
+            identifier and dependency notices still requires signing and notarization. The submitted ZIP digest matched Apple’s Accepted log
+            with zero issues. On a fresh extraction of the final stapled arm64 ZIP, strict signature verification passed, hardened runtime
+            and a secure timestamp were present, stapler validated the ticket and Gatekeeper reported Notarized Developer ID. The executable
+            UUID and Info.plist matched the local rehearsal bundle. Final ZIP SHA-256
+            <code>5e4b058e1dd295efed8af4fd9463a22c34c5e5fa002fe2a85fc3f2dc5b7e0d4e</code>. The existing artifact was verified without
+            resubmitting or publishing it.
           </td>
         </tr>
         <tr>
@@ -140,6 +142,10 @@
         The Store build needs a native kubeconfig selection flow, durable security-scoped access on relaunch, and separate verification of
         referenced files and supported authentication methods. The network checks used KubeSift’s native services; packaged UI, TestFlight
         and App Review acceptance remain open.
+      </p>
+      <p>
+        Independent review of PR 34 by release_pr_review covered f59eb2d against develop at 22bf530. KSF-001 corrected archive selection.
+        KSF-002 scoped signing evidence to v0.4.0. KSF-003 distinguished the macOS build target from the tested host.
       </p>
       <h2>Operational and compatibility gates</h2>
       <table>
