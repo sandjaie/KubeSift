@@ -50,6 +50,11 @@ func (s *ExplorerService) get() (*explorer.Coordinator, error) {
 	if e != nil {
 		return nil, e
 	}
+	for _, source := range r.List() {
+		if source.SourceID != "default" && restoreSourceFile(source.SourceID, source.Path) {
+			_, _ = r.Reload(source.SourceID)
+		}
+	}
 	s.coordinator = explorer.NewCoordinator(r, s.core.connections, s.core.kube)
 	return s.coordinator, nil
 }
@@ -86,7 +91,13 @@ func (s *ExplorerService) RemoveSource(id string, confirmed bool) error {
 	if e != nil {
 		return e
 	}
-	return c.RemoveSource(id, confirmed)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := c.RemoveSource(id, confirmed); err != nil {
+		return err
+	}
+	forgetSourceFile(id)
+	return nil
 }
 func (s *ExplorerService) SetLabel(source, name, label string) error {
 	c, e := s.get()
