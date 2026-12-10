@@ -4,7 +4,7 @@ Updated 2026-12-10. Current integration branch is `develop`.
 
 ## Phase 1G · macOS release readiness
 
-- [Design](../../docs/superpowers/specs/2026-11-23-phase-1g-release-readiness-design.md) and [execution plan](../../docs/superpowers/plans/2026-11-23-phase-1g-release-readiness.md) prepared. Developer ID signing and notarization are planned on the maintainer’s personal Mac. [First rehearsal](../../docs/superpowers/validation/phase-1g.html) completed the scope matrix, local checks and arm64 ad-hoc packaging. Local Developer ID Application certificate setup, dependency notice reconciliation, notarized archive, installation and upgrade verification remain open. Release publication remains separately authorized.
+- [Design](../../docs/superpowers/specs/2026-11-23-phase-1g-release-readiness-design.md) and [execution plan](../../docs/superpowers/plans/2026-11-23-phase-1g-release-readiness.md) prepared. Developer ID signing and notarization are planned on the maintainer’s personal Mac. [First rehearsal](../../docs/superpowers/validation/phase-1g.html) completed the scope matrix, local checks and arm64 ad-hoc packaging. Developer ID signature, notarization, stapled ZIP and Gatekeeper assessment verified. The local sandboxed native client authenticated and forwarded HTTP with a readable kind fixture; a host kubeconfig and helper data were inaccessible. Dependency notices and quarantined browser install/upgrade remain open. Release publication remains separately authorized.
 
 ## Phase 1F · Dedicated OpenShift workflows
 

@@ -39,8 +39,9 @@
     </header>
     <main id="content">
       <p>
-        10 December 2026. Distribution rehearsal in progress. Local checks passed. The signed download, clean install and upgrade gates
-        remain open. The <a href="../../product/feature-matrix.html">capability inventory</a> records initial distribution scope.
+        10 December 2026. Distribution rehearsal in progress. Local checks passed. The quarantined browser download, clean install and
+        upgrade gates remain open. The <a href="../../product/feature-matrix.html">capability inventory</a> records initial distribution
+        scope.
       </p>
       <h2>Artifact and platform</h2>
       <table>
@@ -78,11 +79,13 @@
           </td>
         </tr>
         <tr>
-          <td>Developer ID and notarization · blocked at signing</td>
+          <td>Developer ID and notarization · verified</td>
           <td>
-            The active user Keychain search found zero matching Developer ID Application certificates and zero valid signing identities. The
-            maintainer has a developer account and needs local certificate setup. Xcode notarytool is installed. Credentials, submission,
-            stapling and Gatekeeper acceptance remain unverified.
+            The submitted ZIP digest matched Apple’s Accepted log with zero issues. On a fresh extraction of the final stapled arm64 ZIP,
+            strict signature verification passed, hardened runtime and a secure timestamp were present, stapler validated the ticket and
+            Gatekeeper reported Notarized Developer ID. The executable UUID and Info.plist matched the local rehearsal bundle. Final ZIP
+            SHA-256 <code>5e4b058e1dd295efed8af4fd9463a22c34c5e5fa002fe2a85fc3f2dc5b7e0d4e</code>. The existing artifact was verified
+            without resubmitting or publishing it.
           </td>
         </tr>
         <tr>
@@ -94,6 +97,49 @@
           </td>
         </tr>
       </table>
+      <h2>Mac App Store sandbox feasibility</h2>
+      <p>
+        Separate local macOS App Sandbox experiment on arm64. A signed app-bundle test runner exercised KubeSift’s production native
+        configuration, source registry, trust, connection and forwarding services. Sandbox entitlements enabled outbound and inbound
+        networking and user-selected read-only files. No file-open grant, temporary sandbox exception, App Store upload or TestFlight
+        distribution was used.
+      </p>
+      <table>
+        <tr>
+          <th>Case</th>
+          <th>Observed result</th>
+        </tr>
+        <tr>
+          <td>Host kubeconfig discovery and typed path</td>
+          <td>
+            A credential-free, one-context fixture under the user’s .kube directory produced one context through both the default source and
+            Add source outside the sandbox. Under App Sandbox the same two paths yielded zero contexts; a direct read returned permission
+            denied. Typing an absolute path in the existing settings form supplies no file-picker grant.
+          </td>
+        </tr>
+        <tr>
+          <td>Connection and port forwarding</td>
+          <td>
+            Given a private, readable certificate-based fixture inside the test container, the sandboxed client authenticated to
+            kind-dev-local-a. Both direct Pod and fixed Service backend tests passed actual HTTP round trips, verified port conflicts and
+            confirmed listener shutdown. The temporary namespace was verified absent. The fixture fed the test harness a single approved
+            context; it did not exercise a Finder file selection or a desktop UI login.
+          </td>
+        </tr>
+        <tr>
+          <td>Exec helper using host-side data</td>
+          <td>
+            With the kubeconfig readable and the helper explicitly approved, a synthetic external credential helper reading a host-side
+            fixture returned the expected synthetic token outside the sandbox and failed inside. Real EKS, AKS and OpenShift credentials and
+            refresh paths remain untested.
+          </td>
+        </tr>
+      </table>
+      <p>
+        The Store build needs a native kubeconfig selection flow, durable security-scoped access on relaunch, and separate verification of
+        referenced files and supported authentication methods. The network checks used KubeSift’s native services; packaged UI, TestFlight
+        and App Review acceptance remain open.
+      </p>
       <h2>Operational and compatibility gates</h2>
       <table>
         <tr>
@@ -142,7 +188,7 @@
         </tr>
       </table>
       <p>
-        Resume with a usable local signing identity and the dependency notice reconciliation, then follow the
+        Resume with the dependency notice reconciliation and the quarantined installation/upgrade checks, then follow the
         <a href="../../engineering/gitworkflow.md">distribution rehearsal</a>. Phase 1 closure also depends on the OpenShift exit or an
         explicit change to its owning scope.
       </p>
