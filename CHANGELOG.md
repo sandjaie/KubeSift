@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-10
+
+### Added
+
+- Inspect Pod and Node historical metrics with a configured metrics provider (#30).
+- Review Node cordon, uncordon and drain operations against an explicit target (#31).
+- Explore OpenShift Projects, Routes, Builds and Operators. These workflows are experimental while live lifecycle verification continues (#32, #33).
+- Browse the public macOS landing page, support guide and privacy policy. Mac packages now include third-party dependency notices and the permanent KubeSift bundle identifier (#34).
+
 ## [0.4.0] - 2026-11-21
 
 ### Added
