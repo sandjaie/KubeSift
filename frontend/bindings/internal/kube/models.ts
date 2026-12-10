@@ -10,6 +10,9 @@ Important: Wails generates this glue; change Go contracts and regenerate rather 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as model$0 from "../model/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as intstr$0 from "../../k8s.io/apimachinery/pkg/util/intstr/models.js";
 
 export interface APIGroup {
   group: string;
@@ -45,6 +48,7 @@ export interface APIResourceDescriptor {
   list: boolean;
   get: boolean;
   patch: boolean;
+  delete: boolean;
   create: boolean;
   mode: string;
   reason: string;
@@ -247,6 +251,7 @@ export interface GenericResourceDetail {
   resource: GenericResourceRef;
   resourceVersion: string;
   fetchedAt: string;
+  projected?: boolean;
   objectJSON: string;
   yaml: string;
 }
@@ -272,6 +277,56 @@ export interface GenericResourceRow {
   createdAt: string | null;
 }
 
+export interface HistoricalMetrics {
+  sourceID: string;
+  resource: ResourceRef;
+  container: string;
+  start: number;
+  effectiveStart: number;
+  end: number;
+  step: number;
+  cpuWindow: number;
+  fetchedAt: number;
+  cpu: HistoryMetric;
+  memory: HistoryMetric;
+}
+
+export interface HistoryConfig {
+  origin: string;
+  mode: string;
+  singleCluster: boolean;
+  cluster: string;
+  caFile: string;
+  caPEM: string;
+  bearer: string;
+}
+
+export interface HistoryMetric {
+  state: string;
+  points: HistoryPoint[] | null;
+  qualified: boolean;
+}
+
+export interface HistoryPoint {
+  time: number;
+  value: number;
+}
+
+export interface HistoryRequest {
+  resource: ResourceRef;
+  sourceID: string;
+  preset: string;
+  container: string;
+}
+
+export interface HistorySource {
+  revision: string;
+  origin: string;
+  mode: string;
+  cluster: string;
+  authenticated: boolean;
+}
+
 export interface InteractiveEntry {
   session: model$0.SessionRef;
   kind: string;
@@ -292,6 +347,7 @@ export interface JobSummary {
 }
 
 export interface LogRequest {
+  projectUID?: string;
   resource: ResourceRef;
   container: string;
   previous: boolean;
@@ -349,6 +405,12 @@ export interface NetworkRow {
   objectJSON: string;
 }
 
+export interface OperatorAPI {
+  name: string;
+  version: string;
+  kind: string;
+}
+
 export interface PageInfo {
   nextCursor: string;
   resourceVersion: string;
@@ -376,6 +438,51 @@ export interface PodSummary {
   containers: string[] | null;
   marker: string;
   annotation: string;
+}
+
+export interface Project {
+  resource: ResourceRef;
+  version: string;
+  displayName: string;
+  description: string;
+  truncated: boolean;
+  phase: string;
+  createdAt: string;
+  deletingAt: string;
+}
+
+export interface ProjectAccess {
+  pods: string;
+  quotas: string;
+  delete: string;
+  observedAt: string;
+}
+
+export interface ProjectCapabilities {
+  projects: boolean;
+  list: boolean;
+  get: boolean;
+  delete: boolean;
+  request: boolean;
+  checkRequest: boolean;
+}
+
+export interface ProjectPage {
+  items: Project[] | null;
+  next: string;
+  partial: boolean;
+  observedAt: string;
+}
+
+export interface ProjectQuota {
+  name: string;
+  hard: { [_ in string]?: string } | null;
+  used: { [_ in string]?: string } | null;
+}
+
+export interface ProjectQuotaPage {
+  items: ProjectQuota[] | null;
+  next: string;
 }
 
 export interface RelatedJobPage {
@@ -524,6 +631,27 @@ export interface RolloutRevision {
   changeCause: string;
 }
 
+export interface RouteBackend {
+  kind?: string;
+  name: string;
+  weight?: number | null;
+}
+
+export interface RouteFields {
+  host?: string;
+  path?: string;
+  to: RouteBackend;
+  alternateBackends?: RouteBackend[] | null;
+  port?: { targetPort: intstr$0.IntOrString } | null;
+  tls?: { termination: string; insecureEdgeTerminationPolicy?: string; externalCertificate?: { name: string } | null } | null;
+}
+
+export interface RouteService {
+  resource: ResourceRef;
+  type: string;
+  ports: string[] | null;
+}
+
 export interface SelectedPodPage {
   sourceVersion: string;
   selectorJSON: string;
@@ -573,6 +701,41 @@ export interface StorageRow {
 export interface TerminalRequest {
   target: PodSessionTarget;
   command: string[] | null;
+}
+
+export interface WorkflowDiscovery {
+  resources: APIResourceDescriptor[] | null;
+  problems: { [_ in string]?: string } | null;
+  buildActions: { [_ in string]?: boolean } | null;
+}
+
+export interface WorkflowItem {
+  links?: WorkflowLink[] | null;
+  resource: ResourceRef;
+  version: string;
+  fields: string;
+}
+
+export interface WorkflowLink {
+  kind: string;
+  namespace: string;
+  name: string;
+  uid?: string;
+}
+
+export interface WorkflowPage {
+  items: WorkflowItem[] | null;
+  next: string;
+}
+
+export interface WorkflowQuery {
+  connection: model$0.ConnectionRef;
+  namespace: string;
+  projectUID: string;
+  kind: string;
+  name: string;
+  uid: string;
+  cursor: string;
 }
 
 export interface WorkloadPage {

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KubeSift · Kubernetes cluster explorer</title>
+    <meta name="description" content="Inspect a rollout, follow its Pods, and stream container logs. Keep each cluster in its own tab." />
+    <link rel="canonical" href="https://sandjaie.github.io/KubeSift/" />
+    <meta property="og:title" content="KubeSift · Kubernetes cluster explorer" />
+    <meta
+      property="og:description"
+      content="Inspect a rollout, follow its Pods, and stream container logs. Keep each cluster in its own tab."
+    />
+    <meta property="og:image" content="https://sandjaie.github.io/KubeSift/assets/deployment.webp" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="./assets/kubesift.png" />
+    <link rel="stylesheet" href="./assets/site.css" />
+    <script src="./assets/viewer.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap mast">
+      <a class="brand" href="./" aria-label="KubeSift home"><img width="36" height="36" src="./assets/kubesift.png" alt="" />KubeSift</a>
+      <nav aria-label="Main navigation">
+        <a href="./" aria-current="page">Overview</a><a href="./support/">Support</a
+        ><a href="https://github.com/sandjaie/KubeSift">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main class="wrap" id="main">
+      <section class="intro">
+        <div>
+          <h1>Kubernetes<br /><span>cluster explorer</span></h1>
+        </div>
+        <div class="intro-copy">
+          <p>Inspect a rollout, follow its Pods, and stream container logs. Keep each cluster in its own tab.</p>
+          <div class="download-options">
+            <a class="cta" href="https://github.com/sandjaie/KubeSift/releases/download/v0.4.0/kubesift-0.4.0-darwin-arm64.zip"
+              ><span class="down" aria-hidden="true">↓</span> Download for Apple Silicon</a
+            >
+            <span class="store-option" id="mac-app-store">Mac App Store <small>Coming soon</small></span>
+          </div>
+          <p class="requirements">
+            Build target: macOS 13+ · Tested on macOS 27.0.1 <span>·</span>
+            <a href="https://github.com/sandjaie/KubeSift/releases">All GitHub releases ↗</a>
+          </p>
+        </div>
+      </section>
+      <section aria-label="Explore the KubeSift workspace">
+        <fieldset class="gallery">
+          <legend class="sr">Choose a workspace screenshot</legend>
+          <div class="gallerybar">
+            <span class="gallerytitle">Inside the workspace</span>
+            <div class="choices">
+              <input class="choice" type="radio" name="view" id="view-deployment" aria-controls="shot-deployment" checked /><label
+                for="view-deployment"
+                >Deployment</label
+              ><input class="choice" type="radio" name="view" id="view-pods" aria-controls="shot-pods" /><label for="view-pods">Pods</label
+              ><input class="choice" type="radio" name="view" id="view-services" aria-controls="shot-services" /><label for="view-services"
+                >Service</label
+              >
+            </div>
+          </div>
+          <figure class="frame" id="shot-deployment">
+            <a class="screen" href="assets/deployment.webp" aria-label="Open full-size screenshot of deployment overview"
+              ><img
+                width="1920"
+                height="1200"
+                src="assets/deployment.webp"
+                alt="Replica counts and rollout conditions for cart-api in the shop namespace."
+            /></a>
+            <figcaption>
+              <strong>Deployment overview</strong><span>Replica counts and rollout conditions for cart-api in the shop namespace.</span>
+            </figcaption>
+          </figure>
+          <figure class="frame" id="shot-pods">
+            <a class="screen" href="assets/pods.webp" aria-label="Open full-size screenshot of related pods"
+              ><img
+                width="1920"
+                height="1200"
+                src="assets/pods.webp"
+                alt="The two running Pods owned by cart-api, with readiness, restarts and node placement."
+            /></a>
+            <figcaption>
+              <strong>Related Pods</strong><span>The two running Pods owned by cart-api, with readiness, restarts and node placement.</span>
+            </figcaption>
+          </figure>
+          <figure class="frame" id="shot-services">
+            <a class="screen" href="assets/services.webp" aria-label="Open full-size screenshot of service networking"
+              ><img
+                width="1920"
+                height="1200"
+                src="assets/services.webp"
+                alt="The web-frontend Service with its cluster IP, ports and workload selector."
+            /></a>
+            <figcaption>
+              <strong>Service networking</strong><span>The web-frontend Service with its cluster IP, ports and workload selector.</span>
+            </figcaption>
+          </figure>
+        </fieldset>
+      </section>
+      <dialog class="viewer" aria-labelledby="viewer-title">
+        <div class="viewer-bar">
+          <strong id="viewer-title">Workspace screenshot</strong>
+          <div class="viewer-actions">
+            <button type="button" id="viewer-zoom" aria-pressed="false">Actual size</button>
+            <button type="button" id="viewer-close" autofocus aria-label="Close screenshot">Close ×</button>
+          </div>
+        </div>
+        <div class="viewer-image" tabindex="0" aria-label="Screenshot, scroll to inspect at actual size"><img alt="" /></div>
+      </dialog>
+      <section class="features" aria-label="Workspace features">
+        <article>
+          <h2>One tab per cluster</h2>
+          <p>Keep contexts open side by side. Each tab remembers its namespace as you move between clusters.</p>
+        </article>
+        <article>
+          <h2>From status to logs</h2>
+          <p>Inspect rollout conditions, open a related Pod, and follow its container logs in the same workspace.</p>
+        </article>
+        <article>
+          <h2>Your existing access</h2>
+          <p>Connect with your kubeconfig. Your cluster’s permissions govern the resources you can read and the changes you can make.</p>
+        </article>
+      </section>
+    </main>
+    <footer class="wrap foot">
+      <a class="brand" href="./" aria-label="KubeSift home"><img width="36" height="36" src="./assets/kubesift.png" alt="" />KubeSift</a>
+      <nav aria-label="Footer navigation">
+        <a href="./support/">Support</a><a href="./privacy/">Privacy</a
+        ><a href="https://github.com/sandjaie/KubeSift/blob/main/LICENSE">Apache 2.0</a>
+      </nav>
+    </footer>
+  </body>
+</html>

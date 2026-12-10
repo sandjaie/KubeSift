@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenShift workflows validation · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a
+      ><a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>Index</h2>
+      <a href="../../index.html">Planning index</a>
+      <h2>Product</h2>
+      <a href="../../product/requirements.html">Requirements</a><a href="../../product/feature-matrix.html">Capabilities</a>
+      <h2>Architecture</h2>
+      <a href="../../architecture/overview.html">Overview</a><a href="../../architecture/decisions.html">Decisions</a>
+      <h2>Safeguards</h2>
+      <a href="../../security/security-model.html">Security and AI</a>
+      <h2>Delivery</h2>
+      <a href="../../roadmap/roadmap.html">Roadmap</a><a href="../../ux/workflows.html">UX workflows</a
+      ><a href="../../ux/mocks/index.html">Mockups</a>
+      <h2>Engineering</h2>
+      <a href="../../engineering/engineering.html">Playbook</a><a href="../../engineering/local-development.html">Local development</a
+      ><a href="../../engineering/toolchain.html">Toolchain</a
+      ><a href="../../engineering/kubernetes-development.html">Kubernetes references</a>
+      <h2>Superpowers</h2>
+      <a href="../../superpowers/specs/2026-11-05-kubesift-design.md">Design specification</a
+      ><a href="../../superpowers/plans/README.html">Plans</a
+      ><a href="../../superpowers/validation/index.html" aria-current="page">Validation</a
+      ><a href="../../superpowers/evidence/index.html">Evidence</a>
+    </aside>
+
+    <header>
+      <a href="index.html">KubeSift / Validation</a>
+      <h1>Phase 1F · OpenShift workflows</h1>
+    </header>
+    <main id="content">
+      <p>
+        Candidate from planning commit <code>3d6dfeb</code>. The local baseline is followed by the
+        <a href="#live-2026-11-23">23 November office run</a>. The roadmap live compatibility exit remains open.
+      </p>
+      <h2>Environment and workflow evidence</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Workflow</th>
+            <th>Environment, API and identity</th>
+            <th>Expected and observed</th>
+            <th>Cleanup or follow-up</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Projects and ordinary Kubernetes</td>
+            <td>kind-dev-local-a and kind-dev-local-b, local fixture users</td>
+            <td>Each returned seven core Namespaces and zero Project, Route, Build or Operator descriptors.</td>
+            <td>Read-only. The <a href="phase-1f1.html#office-acceptance">Projects report</a> retains its separate office-laptop cases.</td>
+          </tr>
+          <tr>
+            <td>Route inspection and backend</td>
+            <td>Loopback route.openshift.io/v1 and core Service</td>
+            <td>
+              Conflicting router observations, zero weight, named target port and external certificate name survived projection. Embedded
+              private-key sentinel stayed out of JSON and YAML. Changing the backend invalidated the source link.
+            </td>
+            <td>Go fixture teardown.</td>
+          </tr>
+          <tr>
+            <td>Route create, edit and delete</td>
+            <td>Loopback API and mounted desktop bridge</td>
+            <td>
+              Conditional edit used server dry-run and exactly one confirmed patch. Cancellation revoked the token. The mounted delete
+              review required the typed name.
+            </td>
+            <td>Real router admission, create conflicts, edit and conditional deletion await a disposable Route.</td>
+          </tr>
+          <tr>
+            <td>Start and rebuild</td>
+            <td>Loopback build.openshift.io/v1, synthetic allowed and denied identities</td>
+            <td>
+              Preparing and revoking sent zero action POSTs. Confirming a current source sent one. Counter protection, source changes,
+              binary input, rejected and ambiguous responses were exercised. A returned Build is reported separately.
+            </td>
+            <td>No build ran. Verify approved source and output on OCP.</td>
+          </tr>
+          <tr>
+            <td>Cancel Build</td>
+            <td>Loopback build.openshift.io/v1</td>
+            <td>
+              The guarded status.cancelled patch was dry-run before execution. Stale and terminal captures failed. Duplicate confirmation
+              reused the result.
+            </td>
+            <td>Verify controller observation and terminal races on OCP.</td>
+          </tr>
+          <tr>
+            <td>Build logs and output</td>
+            <td>Bounded native log sessions and mounted bridge</td>
+            <td>
+              Mounted checks required an explicit open and aborted the session on close. Build inspection omits inline sources, webhook data
+              and environment values.
+            </td>
+            <td>Verify controller-produced logs, output identity and least-privilege errors on OCP.</td>
+          </tr>
+          <tr>
+            <td>Classic install</td>
+            <td>Synthetic package server and operators.coreos.com APIs</td>
+            <td>
+              Wrong channel was rejected. A matching catalog, package, channel and own-namespace OperatorGroup produced a Manual
+              Subscription after review.
+            </td>
+            <td>Local fixture removed. Verify real resolver behavior on an authorized disposable package.</td>
+          </tr>
+          <tr>
+            <td>Approve install or upgrade</td>
+            <td>Classic manual InstallPlan, synthetic CSV and ClusterRole</td>
+            <td>
+              Review included cluster-wide impact. Revocation, a successful guarded approval and duplicate confirmation were exercised.
+            </td>
+            <td>Verify actual dependency resolution, observed CSV installation and a real pending upgrade if authorized.</td>
+          </tr>
+          <tr>
+            <td>Remove Subscription and installed CSV</td>
+            <td>Classic synthetic Subscription with different installed and current CSVs</td>
+            <td>
+              Confirmed Subscription removal retained the installed CSV identity. A separate review removed that exact CSV after fresh scope
+              and dependency reads.
+            </td>
+            <td>Verify actual remaining CRDs, data, dependency handling and cleanup.</td>
+          </tr>
+          <tr>
+            <td>OLM v1 inspection</td>
+            <td>Synthetic olm.operatorframework.io/v1 coexisting with Classic</td>
+            <td>Discovery identifies ClusterCatalog and ClusterExtension independently. Lifecycle operations address Classic APIs.</td>
+            <td>Record actual installed providers and v1 visibility where served.</td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>Packaged desktop</h2>
+      <p>
+        The signed macOS package connected to the loopback fixture with Namespace listing denied. Selecting Project team-a enabled Routes,
+        Builds and Operators. The store Route opened its Service and returned with Back. After a reviewed edit and refresh, the inventory
+        showed store.example.test/special and the detail showed version 4. The final package accepted the exact lowercase named lookup and
+        preserved quoted alternate Service JSON with zero weight through review and cancellation.
+        <a href="../evidence/phase-1f/route.jpg">Route in light appearance</a>.
+      </p>
+      <p>
+        Build start, rebuild and cancel produced separate accepted results. Opening Build logs showed the bounded viewer and closing it
+        removed the viewer. The approved fixture InstallPlan required acknowledgment of cluster-wide effects and the typed plan name.
+        Subscription removal produced a receipt for demo.v1. Removing that CSV required its own review, acknowledgment and typed name. A
+        pending bundle blocked approval. These are API responses from a fixture without controllers.
+        <a href="../evidence/phase-1f/operator-impact.jpg">Classic approval review</a>.
+      </p>
+      <p>
+        Switching between light and system dark, keyboard selection, half-width layout, refresh and reconnect were exercised. Reconnect
+        reset the Project to unverified. The Project access panel reported Pods denied and quota listing allowed. Both kind contexts showed
+        kube-system under Namespaces and omitted all OpenShift destinations. The late same-name A/B response and hidden-view stream abort
+        were checked with mounted tests. The local fixture and package exited; temporary credentials were removed.
+      </p>
+      <h2>Automated checks and independent review</h2>
+      <p>
+        KubeSift 0.4.0 development package, source <code>2e82dd6</code>. <code>scripts/check.sh</code> passed source and documentation
+        checks, Go tests and vet, binding normalization tests, 147 frontend tests, lint and type checking.
+        <code>go test -race ./internal/kube ./internal/operation ./internal/session ./internal/desktop</code> passed.
+        <code>wails3 task bindings</code>, <code>npm run build</code>, <code>wails3 task package</code> and strict macOS signature
+        verification passed. The restricted-discovery fixture denied the Project and Build group-version endpoints; the same connection
+        still returned the Route descriptor and a separate Build permission problem. The integration tests TestProjectsAbsentOnKind and
+        TestOpenShiftWorkflowContracts passed.
+      </p>
+      <p>
+        Independent reviewer <code>phase_f_review</code> (GPT-6.2 Astra) examined <code>3d6dfeb..a1e1b27</code>. The reviewer cleared
+        KSF-001–010 at <code>9ebac5f</code>: copied CSV dependencies, Subscription channel review, OLM v1 projection, unresolved plan steps,
+        orphan propagation, Route inventory, cold discovery, final permission checks, raw editor eligibility and inherited Route drafts.
+        DELETE previews carry dryRun in the DeleteOptions body together with identity preconditions. Follow-up at
+        <code>119c093</code> verified hidden-view log cleanup and identified KSF-011 in the alternate Services editor. The same reviewer
+        cleared it at <code>2e82dd6</code>.
+      </p>
+      <h2 id="office-acceptance">Deferred office-laptop acceptance · OCP 4.21</h2>
+      <p>
+        PR #33 was squash-merged into develop as <code>cae0290</code>. Its tree matches the final reviewed head <code>a9d0bcb</code>. The
+        maintainer deferred the following live cases to an office-laptop follow-up PR. Phase 1F remains open.
+      </p>
+      <p>
+        Before live testing, record the OCP patch, context, identities, permitted reads and writes, disposable names, approved build source
+        and output, operator catalog/package/channel and cluster-wide impact, and cleanup scope and owner.
+      </p>
+      <ul>
+        <li>
+          <strong>Projects.</strong> Verify restricted browsing and named lookup, tab scope, quotas and personal access. Check write-free
+          ProjectRequest previews in both entry points, single confirmed creation, and conditional deletion. See the
+          <a href="phase-1f1.html#office-acceptance">Projects office checklist</a>.
+        </li>
+        <li>
+          <strong>Routes.</strong> Create a disposable Route for the approved Service and hostname, observe router admission, follow the
+          backend Service and return, edit a safe field while preserving TLS and other fields, and check conditional deletion.
+        </li>
+        <li>
+          <strong>Builds.</strong> Start from an approved BuildConfig, follow the returned Build through controller status, bounded logs and
+          output identity, then test rebuild and cancellation separately, including terminal races and restricted log or output access.
+        </li>
+        <li>
+          <strong>OLM Classic.</strong> Verify catalog, channel and OperatorGroup scope, create a Manual Subscription, inspect resolved
+          dependencies and cluster-wide effects, approve the InstallPlan and observe the installed CSV. Exercise a pending upgrade when
+          authorized. Remove the Subscription and eligible installed CSV in separate reviews. Record remaining CRDs, data and dependencies.
+        </li>
+        <li>
+          <strong>OLM v1 and closure.</strong> Inspect ClusterCatalog and ClusterExtension where served and record provider availability.
+          Document the combined Project-scoped journey, expected and observed outcomes, residual resources and cleanup for each operation.
+          Reconcile the roadmap compatibility exit against the live evidence before closing Phase 1F.
+        </li>
+      </ul>
+      <h3 id="live-2026-11-23">23 November 2026 · Scoped office run</h3>
+      <p>
+        Read-only preflight verified the requested kubeconfig context, the authenticated identity, the Active Project and Kubernetes API
+        server <code>v1.35.6</code>. Direct reads of OpenShift ClusterVersion and other release status resources returned Forbidden, so the
+        OpenShift patch remains unknown. Kubernetes 1.35 is consistent with OpenShift 4.22 and differs from the 1.34 base for the planned
+        4.21 acceptance. This is an inference from the
+        <a href="https://docs.redhat.com/en/documentation/openshift_container_platform/4.21/html/release_notes/ocp-4-21-release-notes"
+          >4.21</a
+        >
+        and
+        <a href="https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/release_notes/ocp-4-22-release-notes"
+          >4.22</a
+        >
+        release notes.
+      </p>
+      <p>
+        The macOS package built from develop <code>76f85fb</code> and passed strict signature verification. The first desktop selection
+        opened another kubeconfig entry pointing to the same API endpoint and Project. That tab was closed before checklist actions. The app
+        was relaunched with a private single-context kubeconfig scoped to the authorized Project. The walkthrough verified the connection
+        and Project before opening each workspace.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Case</th>
+            <th>Live outcome</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Projects</td>
+            <td>
+              Restricted browsing, named lookup, use of the selected Project and empty quota read passed. Personal access and request review
+              had mixed results. See the <a href="phase-1f1.html#live-2026-11-23">Projects run</a>.
+            </td>
+          </tr>
+          <tr>
+            <td>Routes</td>
+            <td>
+              The scoped inventory opened and the API confirmed zero Routes. Create Route captured the Project and closed via Cancel before
+              review. Create, router admission, backend and Back, edit and conditional deletion remain unverified. This run kept Route
+              testing read-only because the OpenShift release could not be verified against the acceptance baseline.
+            </td>
+          </tr>
+          <tr>
+            <td>Builds</td>
+            <td>
+              The packaged BuildConfig and Build views opened in the selected Project. Both inventories were empty. Authorization checks
+              allowed list and Build-log access. Start, returned Build, status, logs, output, rebuild, cancel and race cases were skipped
+              because the run had no approved disposable build source and output.
+            </td>
+          </tr>
+          <tr>
+            <td>OLM Classic</td>
+            <td>
+              The app discovered Classic, displayed CSV rows, and opened empty CatalogSource, OperatorGroup, Subscription and InstallPlan
+              inventories. PackageManifest listing failed with <code>capacity: Server exceeded page size</code>. The API returned more than
+              100 items for a limit of 100 without a continuation token. Named lookup failed with
+              <code>invalid: Server returned an invalid resource identity</code>. A direct read returned channel and catalog reference
+              metadata with an empty UID. Catalog and channel inspection through the app remains failed. Install, upgrade, approval and
+              removal were skipped because their effects could extend beyond the Project or affect pre-existing resources.
+            </td>
+          </tr>
+          <tr>
+            <td>OLM v1</td>
+            <td>
+              Discovery passed for ClusterCatalog and ClusterExtension. Both packaged views displayed Forbidden and the read-only
+              authorization checks denied list access. Object inspection was blocked by RBAC.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        No persisted cluster resources were created, changed or deleted. The cleanup ledger had zero UIDs. Follow-up reads confirmed the
+        Project remained Active and the Route, BuildConfig, Build, OperatorGroup, Subscription and InstallPlan inventories remained empty.
+        The desktop disconnected and exited, and the private temporary kubeconfig was removed. Phase 1F remains open.
+      </p>
+    </main>
+  </body>
+</html>

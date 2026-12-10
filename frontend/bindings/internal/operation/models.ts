@@ -32,6 +32,9 @@ export interface ApplyDraft {
  * ApplyExecution is returned to the submitting editor only, never from history.
  */
 export interface ApplyExecution {
+  installedCSV?: kube$0.ResourceRef | null;
+  returnedBuild?: kube$0.ResourceRef | null;
+  node?: NodeProgress | null;
   action: string;
   cluster: string;
   operationID: string;
@@ -81,6 +84,12 @@ export interface ApplyReview {
   ownershipIncomplete: boolean;
   ownershipTruncated: boolean;
   force: boolean;
+}
+
+export interface BuildActionRequest {
+  target: kube$0.WorkflowQuery;
+  version: string;
+  action: string;
 }
 
 export interface CreateDraft {
@@ -195,7 +204,51 @@ export interface EditRequest {
   yaml: string;
 }
 
+export interface NodePod {
+  namespace: string;
+  name: string;
+  uid: string;
+  state: string;
+  reason: string;
+}
+
+export interface NodePreview {
+  environment: string;
+  typed: boolean;
+  resource: kube$0.ResourceRef;
+  sourceVersion: string;
+  action: string;
+  waitPreset: number;
+  cluster: string;
+  cordoned: boolean;
+  rows: NodePod[] | null;
+  counts: { [_ in string]?: number } | null;
+  noChange: boolean;
+  token: string;
+  expiresAt: string;
+}
+
+export interface NodeProgress {
+  detailsExpired: boolean;
+  action: string;
+  cordoned: boolean | null;
+  rows?: NodePod[] | null;
+  counts: { [_ in string]?: number } | null;
+  reason: string;
+  updatedAt: string;
+}
+
+export interface NodeRequest {
+  resource: kube$0.ResourceRef;
+  sourceVersion: string;
+  action: string;
+  waitPreset: number;
+}
+
 export interface OperationResult {
+  installedCSV?: kube$0.ResourceRef | null;
+  returnedBuild?: kube$0.ResourceRef | null;
+  node?: NodeProgress | null;
   action: string;
   cluster: string;
   operationID: string;
@@ -213,6 +266,17 @@ export interface OperationResult {
   apply?: ApplyResultData | null;
 }
 
+export interface OperatorRequest {
+  action: string;
+  target: kube$0.WorkflowQuery;
+  version: string;
+  catalogNamespace: string;
+  catalog: string;
+  package: string;
+  channel: string;
+  removalID: string;
+}
+
 export interface Preview {
   token: string;
   target: model$0.Target;
@@ -220,6 +284,20 @@ export interface Preview {
   newValue: string;
   uid: string;
   resourceVersion: string;
+  expiresAt: string;
+}
+
+export interface ProjectFields {
+  name: string;
+  displayName: string;
+  description: string;
+}
+
+export interface ProjectRequestPreview {
+  cluster: string;
+  typed: boolean;
+  fields: ProjectFields;
+  token: string;
   expiresAt: string;
 }
 
@@ -291,6 +369,13 @@ export interface RollbackResultData {
   revision: string;
 }
 
+export interface RouteRequest {
+  target: kube$0.WorkflowQuery;
+  version: string;
+  action: string;
+  fields: kube$0.RouteFields;
+}
+
 export interface ScaleImpact {
   direction: string;
   whenScaled: string;
@@ -335,4 +420,17 @@ export interface ScaleResultData {
   before: number;
   requested: number;
   reported: number | null;
+}
+
+export interface WorkflowPreview {
+  cluster: string;
+  name: string;
+  namespace: string;
+  action: string;
+  before: string;
+  admitted: string;
+  impact: string;
+  typed: boolean;
+  token: string;
+  expiresAt: string;
 }

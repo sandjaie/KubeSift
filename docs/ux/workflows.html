@@ -16,7 +16,7 @@
         The approved application icon is a white segmented cube with rounded strokes on a solid charcoal rounded square. Preserve this
         monochrome design without gradients, letters or extra effects. The canonical vector is
         <a href="../../build/branding/kubesift.svg">build/branding/kubesift.svg</a>; its transparent outer margin is intentional for macOS.
-        This replaces the default Wails application icon without changing workspace navigation or resource icons.
+        The workspace header uses the same artwork beside the KubeSift name. The brand button opens the cluster chooser.
       </p>
       <h2>Index</h2>
       <a href="../index.html">Planning index</a>
@@ -153,6 +153,14 @@
         stale, unavailable and zero values. Reuse existing layout, themes and Refresh; failures never block resource operations or imply
         cluster disconnection.
       </p>
+      <h2 id="historical-metrics">Historical usage design</h2>
+      <p>
+        In Pod and Node Overview, expand Historical usage below Current usage. Select and confirm a source for the connection, then choose a
+        range and, for Pods, a container. For private trust, choose a CA file or paste the public PEM certificate. Show CPU and memory
+        charts with source, coverage, gaps and accessible values. The
+        <a href="../superpowers/specs/2026-11-21-phase-1e4-historical-metrics-design.md">Phase 1E.4 specification</a> defines the controls
+        and evidence states.
+      </p>
       <h2 id="helm-inspection">Helm inspection design</h2>
       <p>
         <a href="../superpowers/specs/2026-11-17-phase-1e1-helm-inspection-design.md">1E.1</a> enables the existing Helm sidebar entry using
@@ -208,6 +216,29 @@
         Create review shows the proposed YAML and the server dry-run response. Open resource uses the accepted identity. An uncertain result
         offers an explicit name check without resubmitting the request. See the
         <a href="../superpowers/validation/phase-1d7.html">verified Create workflows</a>.
+      </p>
+      <h2 id="openshift-workflows">OpenShift workflow design</h2>
+      <p>
+        In the selected project, open Routes to inspect router admission and follow a backend Service. Open Builds to inspect a source and
+        output, request a build or follow its logs. Operators shows the catalog, installation namespace and target scope before a reviewed
+        lifecycle action. Each destination follows the APIs available on the active connection.
+        <a href="../superpowers/specs/2026-11-22-phase-1f-openshift-workflows-design.md">Phase 1F workflow specification</a>.
+      </p>
+      <h2 id="openshift-projects">OpenShift Projects</h2>
+      <p>
+        Open Projects to inspect a visible project, its namespace quotas and your access. Use project switches the working namespace in the
+        selected tab. Request project reviews the self-service request and its template effects before submission. Delete project shows the
+        namespace-wide impact and requires the exact project name. The
+        <a href="../superpowers/validation/phase-1f1.html">validation report</a> records fixture and compatibility coverage. See the
+        <a href="../superpowers/specs/2026-11-22-phase-1f1-openshift-projects-design.md">Phase 1F.1 specification</a>.
+      </p>
+      <h2 id="node-administration">Node administration design</h2>
+      <p>
+        From Node detail, open Actions to review Cordon, Uncordon or Drain. Drain review shows Pods across all namespaces, local-data
+        blockers and the time limit. After confirmation, Results shows what left the Node, what remains and whether scheduling is disabled.
+        Open Pod progress in Results after navigating to another connection. Cancel stops further work. Returning a cordoned Node to service
+        requires a separate Uncordon review.
+        <a href="../superpowers/specs/2026-11-22-phase-1e5-node-administration-design.md">Phase 1E.5 specification</a>.
       </p>
       <h2 id="reviewed-deletion">Reviewed workload deletion</h2>
       <p>
@@ -326,10 +357,11 @@
         selected. Destructive actions still require confirmation.
       </p>
       <p>
-        Resource detail offers Overview, Events, Logs and YAML where applicable, with Terminal and Port forward actions in Overview. In
-        Phase 2, Evidence links captured sources to the investigation. Full resource identity remains available even when table cells
-        truncate. Log failures may use a red vertical gutter alongside the relevant line, with textual severity. Previous-container logs do
-        not enable follow.
+        Resource detail offers Overview, Events, Logs and YAML where applicable, with Terminal beside the Pod section tabs. Pod Overview
+        groups Port forward and Delete in Actions. Deployment Overview groups Scale, Restart and Delete in Actions. Refresh section stays
+        separate. Choosing a command opens its existing setup or review. In Phase 2, Evidence links captured sources to the investigation.
+        Full resource identity remains available even when table cells truncate. Log failures may use a red vertical gutter alongside the
+        relevant line, with textual severity. Previous-container logs do not enable follow.
       </p>
       <h2>Log lifetime</h2>
       <p>
@@ -445,6 +477,10 @@
         sharing arrive in Phase 2. UI libraries, exact breakpoints and accessibility measurements still require implementation validation.
       </p>
       <footer>2026-11-12 · Approved workspace refinement · <a href="../index.html">Planning index</a></footer>
+      <p>
+        In Kubernetes sources, Choose file opens the macOS file dialog. Selecting a kubeconfig grants the Mac App Store build read-only
+        access to that file. Removing the source forgets its saved grant.
+      </p>
     </main>
   </body>
 </html>

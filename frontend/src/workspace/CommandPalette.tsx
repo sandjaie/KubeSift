@@ -7,18 +7,44 @@ Important: Palette invokes the same callbacks as resource buttons.
 import { commands, type CommandId } from "./commands";
 import { Modal } from "../ui/ReviewDialog";
 export function CommandPalette({
+  projects,
+  workflows,
+  onWorkflow,
   available,
   onCommand,
   onClose,
 }: {
+  projects?: () => void;
+  workflows?: string[];
+  onWorkflow?: (w: string) => void;
   available: boolean;
   onCommand: (id: CommandId) => void;
   onClose: () => void;
 }) {
   return (
     <Modal title="Workspace commands" onCancel={onClose}>
-      <p className="muted">Choose an existing context. Resource operations are not available yet.</p>
       <div className="command-list">
+        {projects && (
+          <button
+            onClick={() => {
+              onClose();
+              projects();
+            }}
+          >
+            Projects
+          </button>
+        )}
+        {workflows?.map((w) => (
+          <button
+            key={w}
+            onClick={() => {
+              onClose();
+              onWorkflow?.(w);
+            }}
+          >
+            {w}
+          </button>
+        ))}
         {commands
           .filter((c) => c.id !== "palette")
           .map((c) => (

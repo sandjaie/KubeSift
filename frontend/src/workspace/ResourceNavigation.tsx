@@ -60,25 +60,38 @@ export const destinations = [
       ["APIService", clusterLabels.APIService, true],
       ["APIResources", "API resources", true],
       ["Helm", "Helm", true],
-      ["OpenShift", "OpenShift", false],
     ],
   },
 ] as const;
 export function ResourceNavigation({
   kind,
   onSelect,
+  projects = false,
+  workflows = [],
   collapsedGroups,
   onToggleGroup,
 }: {
   kind: string;
   onSelect: (kind: string, available: boolean) => void;
+  projects?: boolean;
+  workflows?: readonly string[];
   collapsedGroups: readonly string[];
   onToggleGroup: (group: string) => void;
 }) {
   const id = useId();
   return (
     <nav className="resource-nav" aria-label="Resources">
-      {destinations.map(({ group, items }, index) => {
+      {[
+        ...destinations,
+        ...(projects || workflows.length
+          ? [
+              {
+                group: "OpenShift",
+                items: [...(projects ? [["Project", "Projects", true] as const] : []), ...workflows.map((w) => [w, w, true] as const)],
+              },
+            ]
+          : []),
+      ].map(({ group, items }, index) => {
         const expanded = !collapsedGroups.includes(group);
         const listID = `${id}-${index}`;
         return (

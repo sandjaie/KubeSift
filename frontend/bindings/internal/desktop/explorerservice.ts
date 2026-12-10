@@ -48,6 +48,10 @@ export function CancelAttempt(id: string): $CancellablePromise<void> {
   return $Call.ByID(3929228331, id);
 }
 
+export function CancelDrain(id: string): $CancellablePromise<void> {
+  return $Call.ByID(4117160596, id);
+}
+
 export function CancelHelmAction(id: string): $CancellablePromise<void> {
   return $Call.ByID(2977303616, id);
 }
@@ -58,6 +62,14 @@ export function CancelWorkloadRead(id: string): $CancellablePromise<void> {
 
 export function CheckDeleteTarget(id: string, operationID: string): $CancellablePromise<operation$0.DeleteObservation> {
   return $Call.ByID(1495043394, id, operationID);
+}
+
+export function ChooseKubeconfig(): $CancellablePromise<void> {
+  return $Call.ByID(3244363086);
+}
+
+export function ClearHistorySource(ref: model$0.ConnectionRef, revision: string): $CancellablePromise<kube$0.HistorySource> {
+  return $Call.ByID(1911248038, ref, revision);
 }
 
 export function CloseApply(draftID: string): $CancellablePromise<void> {
@@ -100,6 +112,10 @@ export function ExecuteApply(token: string): $CancellablePromise<operation$0.App
   return $Call.ByID(3759751197, token);
 }
 
+export function ExecuteBuildAction(action: string, token: string, ack: string): $CancellablePromise<operation$0.OperationResult> {
+  return $Call.ByID(2502612163, action, token, ack);
+}
+
 export function ExecuteCreate(token: string): $CancellablePromise<operation$0.OperationResult> {
   return $Call.ByID(612042795, token);
 }
@@ -116,12 +132,28 @@ export function ExecuteHelmAction(token: string): $CancellablePromise<helmmanage
   return $Call.ByID(1892671381, token);
 }
 
+export function ExecuteNodeAction(token: string, ack: string): $CancellablePromise<operation$0.OperationResult> {
+  return $Call.ByID(322149129, token, ack);
+}
+
+export function ExecuteOperator(action: string, token: string, ack: string): $CancellablePromise<operation$0.OperationResult> {
+  return $Call.ByID(468951195, action, token, ack);
+}
+
+export function ExecuteProjectRequest(token: string, ack: string): $CancellablePromise<operation$0.OperationResult> {
+  return $Call.ByID(2328593753, token, ack);
+}
+
 export function ExecuteRestart(token: string, acknowledgement: string): $CancellablePromise<operation$0.OperationResult> {
   return $Call.ByID(346194450, token, acknowledgement);
 }
 
 export function ExecuteRollback(token: string): $CancellablePromise<operation$0.OperationResult> {
   return $Call.ByID(733583663, token);
+}
+
+export function ExecuteRoute(action: string, token: string, ack: string): $CancellablePromise<operation$0.OperationResult> {
+  return $Call.ByID(1085552648, action, token, ack);
 }
 
 export function ExecuteScale(token: string, acknowledgement: string): $CancellablePromise<operation$0.ScaleResult> {
@@ -148,6 +180,10 @@ export function GetScaleResult(operationID: string): $CancellablePromise<operati
   return $Call.ByID(2478111667, operationID);
 }
 
+export function HistorySource(ref: model$0.ConnectionRef): $CancellablePromise<kube$0.HistorySource> {
+  return $Call.ByID(2491756889, ref);
+}
+
 export function InspectCreateName(id: string, operationID: string): $CancellablePromise<operation$0.CreateObservation> {
   return $Call.ByID(3510075343, id, operationID);
 }
@@ -172,12 +208,20 @@ export function ListOperationResults(): $CancellablePromise<operation$0.Operatio
   return $Call.ByID(4120304269);
 }
 
+export function ListProjects(id: string, ref: model$0.ConnectionRef, cursor: string): $CancellablePromise<kube$0.ProjectPage> {
+  return $Call.ByID(4069036014, id, ref, cursor);
+}
+
 export function ListScaleResults(): $CancellablePromise<operation$0.ScaleResult[] | null> {
   return $Call.ByID(3526813900);
 }
 
 export function ListSources(): $CancellablePromise<sources$0.SourceResult[] | null> {
   return $Call.ByID(3320858230);
+}
+
+export function MyProjectAccess(id: string, r: kube$0.ResourceRef): $CancellablePromise<kube$0.ProjectAccess> {
+  return $Call.ByID(935177373, id, r);
 }
 
 export function OpenApply(id: string, target: kube$0.EditTarget): $CancellablePromise<operation$0.ApplyDraft> {
@@ -220,8 +264,16 @@ export function PickHelmValues(): $CancellablePromise<string> {
   return $Call.ByID(281375615);
 }
 
+export function PickHistoryCA(): $CancellablePromise<string> {
+  return $Call.ByID(3763363967);
+}
+
 export function PrepareApply(id: string, req: operation$0.ApplyRequest): $CancellablePromise<operation$0.ApplyReview> {
   return $Call.ByID(840447417, id, req);
+}
+
+export function PrepareBuildAction(id: string, r: operation$0.BuildActionRequest): $CancellablePromise<operation$0.WorkflowPreview> {
+  return $Call.ByID(1865654631, id, r);
 }
 
 export function PrepareCreate(id: string, req: operation$0.CreateRequest): $CancellablePromise<operation$0.CreatePreview> {
@@ -240,6 +292,29 @@ export function PrepareHelmAction(id: string, request: helmmanager$0.PrepareRequ
   return $Call.ByID(623280817, id, request);
 }
 
+/**
+ * Reserve before dispatch so a cancellation cannot overtake registration.
+ */
+export function PrepareHistoricalMetrics(): $CancellablePromise<string> {
+  return $Call.ByID(3552509396);
+}
+
+export function PrepareNodeAction(id: string, req: operation$0.NodeRequest): $CancellablePromise<operation$0.NodePreview> {
+  return $Call.ByID(1087383469, id, req);
+}
+
+export function PrepareOperator(id: string, r: operation$0.OperatorRequest): $CancellablePromise<operation$0.WorkflowPreview> {
+  return $Call.ByID(2145826679, id, r);
+}
+
+export function PrepareProjectRequest(
+  id: string,
+  ref: model$0.ConnectionRef,
+  f: operation$0.ProjectFields,
+): $CancellablePromise<operation$0.ProjectRequestPreview> {
+  return $Call.ByID(4125648093, id, ref, f);
+}
+
 export function PrepareRestart(id: string, req: operation$0.RestartRequest): $CancellablePromise<operation$0.RestartPreview> {
   return $Call.ByID(1109198430, id, req);
 }
@@ -248,8 +323,24 @@ export function PrepareRollback(id: string, req: operation$0.RollbackRequest): $
   return $Call.ByID(1469834899, id, req);
 }
 
+export function PrepareRoute(id: string, r: operation$0.RouteRequest): $CancellablePromise<operation$0.WorkflowPreview> {
+  return $Call.ByID(3579969788, id, r);
+}
+
 export function PrepareScale(id: string, req: operation$0.ScaleRequest): $CancellablePromise<operation$0.ScalePreview> {
   return $Call.ByID(841288983, id, req);
+}
+
+export function ProjectCapabilities(
+  id: string,
+  ref: model$0.ConnectionRef,
+  refresh: boolean,
+): $CancellablePromise<kube$0.ProjectCapabilities> {
+  return $Call.ByID(2871240995, id, ref, refresh);
+}
+
+export function ProjectQuotas(id: string, r: kube$0.ResourceRef, cursor: string): $CancellablePromise<kube$0.ProjectQuotaPage> {
+  return $Call.ByID(1714698812, id, r, cursor);
 }
 
 export function ReadAPIGroups(id: string, req: kube$0.APIGroupRequest): $CancellablePromise<kube$0.APIGroupCatalog> {
@@ -337,8 +428,22 @@ export function ReadHelmValues(handle: string, offset: number): $CancellableProm
   return $Call.ByID(1976228650, handle, offset);
 }
 
+export function ReadHistoricalMetrics(id: string, r: kube$0.HistoryRequest): $CancellablePromise<kube$0.HistoricalMetrics> {
+  return $Call.ByID(1297345641, id, r);
+}
+
 export function ReadNetworking(id: string, req: kube$0.PageRequest): $CancellablePromise<kube$0.NetworkPage> {
   return $Call.ByID(2674488666, id, req);
+}
+
+export function ReadOperatorInstance(
+  id: string,
+  q: kube$0.WorkflowQuery,
+  a: kube$0.OperatorAPI,
+  ns: string,
+  name: string,
+): $CancellablePromise<kube$0.WorkflowItem> {
+  return $Call.ByID(1334376251, id, q, a, ns, name);
 }
 
 export function ReadPDBSelectedPods(id: string, req: kube$0.RelatedRequest): $CancellablePromise<kube$0.SelectedPodPage> {
@@ -347,6 +452,10 @@ export function ReadPDBSelectedPods(id: string, req: kube$0.RelatedRequest): $Ca
 
 export function ReadPods(ref: model$0.ConnectionRef, $namespace: string): $CancellablePromise<explorer$0.ConnectionView> {
   return $Call.ByID(4095964600, ref, $namespace);
+}
+
+export function ReadProject(id: string, ref: model$0.ConnectionRef, name: string, uid: string): $CancellablePromise<kube$0.Project> {
+  return $Call.ByID(2553994581, id, ref, name, uid);
 }
 
 export function ReadRelatedJobs(id: string, req: kube$0.RelatedRequest): $CancellablePromise<kube$0.RelatedJobPage> {
@@ -377,12 +486,24 @@ export function ReadRolloutHistory(id: string, req: kube$0.RolloutHistoryRequest
   return $Call.ByID(60729703, id, req);
 }
 
+export function ReadRouteService(id: string, q: kube$0.WorkflowQuery, name: string): $CancellablePromise<kube$0.RouteService> {
+  return $Call.ByID(980059996, id, q, name);
+}
+
 export function ReadServiceEndpointSlices(id: string, req: kube$0.RelatedRequest): $CancellablePromise<kube$0.ServiceSlicePage> {
   return $Call.ByID(414000693, id, req);
 }
 
 export function ReadStorage(id: string, req: kube$0.PageRequest): $CancellablePromise<kube$0.StoragePage> {
   return $Call.ByID(3352270225, id, req);
+}
+
+export function ReadWorkflow(id: string, q: kube$0.WorkflowQuery): $CancellablePromise<kube$0.WorkflowPage> {
+  return $Call.ByID(912226509, id, q);
+}
+
+export function ReadWorkflowLink(id: string, q: kube$0.WorkflowQuery, l: kube$0.WorkflowLink): $CancellablePromise<kube$0.WorkflowItem> {
+  return $Call.ByID(3351796753, id, q, l);
 }
 
 export function ReadWorkloads(id: string, req: kube$0.PageRequest): $CancellablePromise<kube$0.WorkloadPage> {
@@ -459,6 +580,10 @@ export function RevokeApply(token: string): $CancellablePromise<void> {
   return $Call.ByID(2987491866, token);
 }
 
+export function RevokeBuildAction(action: string, token: string): $CancellablePromise<void> {
+  return $Call.ByID(1298306216, action, token);
+}
+
 export function RevokeCreate(token: string): $CancellablePromise<void> {
   return $Call.ByID(1141606790, token);
 }
@@ -475,12 +600,28 @@ export function RevokeHelper(fp: string): $CancellablePromise<void> {
   return $Call.ByID(2437089190, fp);
 }
 
+export function RevokeNodeReview(token: string): $CancellablePromise<void> {
+  return $Call.ByID(2705877094, token);
+}
+
+export function RevokeOperator(action: string, token: string): $CancellablePromise<void> {
+  return $Call.ByID(4268657282, action, token);
+}
+
+export function RevokeProjectRequest(token: string): $CancellablePromise<void> {
+  return $Call.ByID(1920761196, token);
+}
+
 export function RevokeRestart(token: string): $CancellablePromise<void> {
   return $Call.ByID(2964379669, token);
 }
 
 export function RevokeRollback(token: string): $CancellablePromise<void> {
   return $Call.ByID(2971485738, token);
+}
+
+export function RevokeRoute(action: string, token: string): $CancellablePromise<void> {
+  return $Call.ByID(2898044243, action, token);
 }
 
 export function RevokeScale(token: string): $CancellablePromise<void> {
@@ -493,6 +634,14 @@ export function SaveHelmSource(source: helmmanager$0.Source): $CancellablePromis
 
 export function SetHelmCredentials(id: string, credentials: helmmanager$0.SourceCredentials): $CancellablePromise<void> {
   return $Call.ByID(2771571542, id, credentials);
+}
+
+export function SetHistorySource(
+  ref: model$0.ConnectionRef,
+  revision: string,
+  c: kube$0.HistoryConfig,
+): $CancellablePromise<kube$0.HistorySource> {
+  return $Call.ByID(2878221233, ref, revision, c);
 }
 
 export function SetLabel(source: string, name: string, label: string): $CancellablePromise<void> {
@@ -515,6 +664,14 @@ export function StopInteractive(ref: model$0.SessionRef): $CancellablePromise<vo
   return $Call.ByID(2434231096, ref);
 }
 
+export function SuggestHistorySource(id: string, ref: model$0.ConnectionRef): $CancellablePromise<string> {
+  return $Call.ByID(4144048867, id, ref);
+}
+
 export function TrustedHelpers(): $CancellablePromise<trust$0.Entry[] | null> {
   return $Call.ByID(229774336);
+}
+
+export function WorkflowDiscovery(id: string, ref: model$0.ConnectionRef, refresh: boolean): $CancellablePromise<kube$0.WorkflowDiscovery> {
+  return $Call.ByID(1932526065, id, ref, refresh);
 }

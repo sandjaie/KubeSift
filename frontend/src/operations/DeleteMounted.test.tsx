@@ -26,6 +26,8 @@ const bridge = vi.hoisted(() => ({
   executeRestart: vi.fn(),
   executeCreate: vi.fn(),
   executeScale: vi.fn(),
+  executeNode: vi.fn(),
+  executeProjectRequest: vi.fn(),
   listOperationResults: vi.fn(),
   readWorkloads: vi.fn(),
   readResource: vi.fn(),
@@ -104,7 +106,13 @@ test("a mounted review cancels and revokes late tokens on captured source change
     const pending = deferred<DeletePreview>();
     const cancel = vi.fn();
     bridge.prepareDelete.mockReturnValueOnce({ promise: pending.promise, cancel });
-    await click("Delete…");
+    const menu = host.querySelector<HTMLSelectElement>('select[aria-label="Deployment actions"]');
+    expect(menu).not.toBeNull();
+    expect([...menu!.options].map((option) => option.text)).toEqual(["Actions", "Scale…", "Restart…", "Delete…"]);
+    await act(async () => {
+      menu!.value = "delete";
+      menu!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
     await click("Review deletion");
     expect(host.querySelector("dialog")).not.toBeNull();
     await act(async () => render(capture, tab, refresh));
@@ -181,3 +189,21 @@ test.each(["inventory first", "acceptance first", "explicit selection", "lost re
     expect(controller.selection).toBeNull();
   },
 );
+
+test.each(["completed", "partial", "unknown"])("a terminal Node %s refreshes its target once after background polling", async (state) => {
+  const finished = { ...accepted, action: "node", state, resource: { ...resource, kind: "Node", apiVersion: "v1", namespace: "" } };
+  bridge.listOperationResults.mockResolvedValue([{ ...finished, state: "executing", finishedAt: null }]);
+  const onFinish = vi.fn();
+  let operations!: ReturnType<typeof useOperationResults>;
+  function ResultsController() {
+    operations = useOperationResults(onFinish);
+    return null;
+  }
+  await act(async () => root.render(<ResultsController />));
+  expect(onFinish).not.toHaveBeenCalled();
+  bridge.listOperationResults.mockResolvedValue([finished]);
+  await act(async () => operations.refresh());
+  await act(async () => operations.refresh());
+  expect(onFinish).toHaveBeenCalledTimes(1);
+  expect(onFinish).toHaveBeenCalledWith(finished);
+});

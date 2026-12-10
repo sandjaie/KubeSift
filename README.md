@@ -4,6 +4,8 @@ A Kubernetes desktop workspace for exploring clusters, operating workloads and i
 
 **Local-first · Multi-cluster · Go + React · Open source**
 
+[Visit the KubeSift website for screenshots and macOS downloads.](https://sandjaie.github.io/KubeSift/)
+
 KubeSift brings resource state, events, logs and configuration into one workspace, so understanding a failing Pod does not require switching between several tools. Inspired by the workflows of Lens and K9s, it combines a visual explorer with keyboard-driven interactions and a contextual AI assistant.
 
 > KubeSift is under active development. The capabilities below describe the intended product experience, not a guarantee that every feature is available in the current build.
@@ -14,7 +16,7 @@ KubeSift brings resource state, events, logs and configuration into one workspac
 - **Work across clusters:** use independent cluster tabs with visible context and namespace identity. Assign your own environment labels and keep each tab’s navigation separate.
 - **Operate:** edit YAML, restart and scale workloads, delete resources, inspect rollouts and roll back supported workloads. Review disruptive actions against an explicit target.
 - **Keep sessions together:** access Pod terminals, follow logs and manage port forwards from a persistent Sessions dock.
-- **Administer:** manage Helm releases, inspect available CPU/memory metrics and perform node maintenance. Dedicated OpenShift workflows cover Projects, Routes, Builds and Operators.
+- **Administer:** manage Helm releases, inspect available CPU/memory metrics and perform node maintenance. OpenShift workflows for Projects, Routes, Builds and Operators are experimental in 0.5.0. Live lifecycle verification is still open.
 - **Investigate with AI:** open a right-side assistant from any page, collect relevant evidence and inspect the sources behind a diagnosis. Configure a default AI provider with per-cluster overrides.
 
 Light and dark themes share the same workspace layout, with the system appearance as the default. The interface is designed for both laptop screens and external monitors.
@@ -40,6 +42,12 @@ The intended AI experience explains likely causes using resource status, events,
 Provider configuration uses your own API access, with a default profile and cluster-specific overrides. Data-sharing controls and payload inspection make model requests visible; credentials and Secret values are excluded from AI context. Redaction cannot guarantee detection of every sensitive value, so sharing remains an explicit product concern.
 
 See the [security model](docs/security/security-model.html) for credential handling, operation safeguards and AI data boundaries.
+
+## Install or upgrade on macOS
+
+The [v0.4.0 release](https://github.com/sandjaie/KubeSift/releases/tag/v0.4.0) offers an arm64 ZIP for Apple silicon. The v0.4.0 download matches the Developer ID-signed, notarized archive verified with Gatekeeper. The 0.5.0 candidate still requires its own signing and notarization checks. A clean browser-downloaded Finder launch and upgrade remain under verification. If Gatekeeper blocks the app, keep system security settings enabled. The [macOS readiness report](docs/superpowers/validation/phase-1g.html) tracks the tested configurations and outstanding checks.
+
+The intended installation is to extract the ZIP into your user Applications folder. Upgrades are manual: quit KubeSift before replacing the app bundle and preserve your settings and kubeconfig. Upgrade continuity still needs verification in an isolated profile.
 
 ## Develop locally
 

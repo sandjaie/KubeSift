@@ -57,13 +57,24 @@
           </tr>
           <tr>
             <td>Multi-cluster tabs, kubeconfig, CLI credentials</td>
-            <td>Required</td>
-            <td>Concurrent connections; independent targets; credential renewal failures</td>
+            <td>Implemented within the linked evidence scope</td>
+            <td>
+              <a href="../superpowers/validation/phase-1b.html">Independent connection tabs</a> and
+              <a href="../superpowers/validation/phase-1a.html">helper failure and reconnect evidence</a>. External credential renewal
+              remains open.
+            </td>
           </tr>
           <tr>
             <td>Core resources + generic CRs</td>
-            <td>Required</td>
-            <td>Discovery, partial RBAC, supported verbs, absent API handling</td>
+            <td>Implemented within the linked evidence scope</td>
+            <td>
+              <a href="../superpowers/validation/phase-1c3a.html">Workloads</a>,
+              <a href="../superpowers/validation/phase-1c3c.html">configuration</a>,
+              <a href="../superpowers/validation/phase-1c3d.html">storage</a>,
+              <a href="../superpowers/validation/phase-1c3e.html">access control</a>,
+              <a href="../superpowers/validation/phase-1c3f.html">availability</a> and
+              <a href="../superpowers/validation/phase-1c3g.html">cluster and generic API discovery</a>.
+            </td>
           </tr>
           <tr>
             <td>Read-only Pods, Deployments and ReplicaSets</td>
@@ -84,7 +95,7 @@
           </tr>
           <tr>
             <td>Details, YAML, logs, events, exec, port forwards</td>
-            <td>Required</td>
+            <td>Implemented within the linked evidence scope</td>
             <td>
               Correct container/target; bounded streams; explicit stop and cleanup.
               <a href="../superpowers/validation/phase-1d6.html">Interactive sessions</a> cover Pod-container terminals and fixed loopback
@@ -93,7 +104,7 @@
           </tr>
           <tr>
             <td>Named manifest creation and server-side apply</td>
-            <td>Required for Phase 1D closure</td>
+            <td>Implemented and reviewed</td>
             <td>
               <a href="../superpowers/specs/2026-11-16-phase-1d-completion-design.md">Specified single-object workflows</a>: no overwrite on
               create, explicit SSA field ownership and conflicts, server dry-run and immutable target review. See the
@@ -103,7 +114,7 @@
           </tr>
           <tr>
             <td>Edits, restarts, scaling, deletion, rollback</td>
-            <td>Required</td>
+            <td>Implemented within the linked evidence scope</td>
             <td>
               Exact-target reviews for <a href="../superpowers/validation/phase-1d1.html">Scale</a>,
               <a href="../superpowers/validation/phase-1d2.html">Restart</a> and
@@ -116,7 +127,7 @@
           </tr>
           <tr>
             <td>Helm lifecycle</td>
-            <td>Required</td>
+            <td>Implemented within the linked evidence scope</td>
             <td>
               <a href="../superpowers/validation/phase-1e1.html">Native release inspection</a> covers retained revisions, values, manifests,
               hooks, notes and current resource links. <a href="../superpowers/validation/phase-1e2.html">Reviewed Helm management</a> adds
@@ -125,21 +136,29 @@
           </tr>
           <tr>
             <td>Node maintenance</td>
-            <td>Required</td>
-            <td>Eviction/PDB behavior; local data warnings; no default bypass</td>
+            <td>Implemented within the linked evidence scope</td>
+            <td>
+              Reviewed Cordon, Uncordon and Drain with temporary-storage blockers, conditional eviction, disruption budgets and retained
+              progress. <a href="../superpowers/validation/phase-1e5.html">Node administration evidence</a>.
+            </td>
           </tr>
           <tr>
             <td>Current/historical CPU and memory</td>
-            <td>Required when sources available</td>
+            <td>Implemented for supported sources</td>
             <td>
               Source/freshness labeling; no data vs zero; missing-source fallback.
-              <a href="../superpowers/validation/phase-1e3.html">Current Pod/Node evidence</a>
+              <a href="../superpowers/validation/phase-1e3.html">Current Pod/Node evidence</a> and
+              <a href="../superpowers/validation/phase-1e4.html">historical metrics verification</a>
             </td>
           </tr>
           <tr>
             <td>Dedicated OpenShift workflows</td>
-            <td>Required</td>
-            <td>Routes, Projects, Builds, Operators; API/version detection</td>
+            <td>Implemented; live acceptance incomplete</td>
+            <td>
+              <a href="../superpowers/validation/phase-1f1.html">Projects and restricted live selection</a>. Self-service lifecycle remains
+              unverified.
+              <a href="../superpowers/validation/phase-1f.html">Routes, Builds and Operators, including live catalog failures</a>.
+            </td>
           </tr>
           <tr>
             <td>AI providers and evidence-based diagnosis</td>
@@ -148,8 +167,11 @@
           </tr>
           <tr>
             <td>Bulk actions, local shell, file copy, extensions</td>
-            <td>Unresolved</td>
-            <td>Explicitly include or defer during scope review</td>
+            <td>Deferred from the initial macOS distribution</td>
+            <td>
+              Review and run one resource action at a time. Use a separate local terminal for host commands and file transfers. The app
+              discovers installed Kubernetes APIs; users cannot load desktop plugins.
+            </td>
           </tr>
           <tr>
             <td>GitOps integrations, cost/security scanning</td>

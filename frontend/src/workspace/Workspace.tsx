@@ -50,6 +50,11 @@ export function Workspace({
   onCreate,
   onInteractive,
   operationResults,
+  projectsPane,
+  onProjects,
+  workflows,
+  workflow,
+  onWorkflow,
   helmPane,
   onHelm,
   onResourceDestination,
@@ -71,6 +76,11 @@ export function Workspace({
   onApply?: (target: EditTarget) => void;
   onInteractive?: (kind: "terminal" | "forward", data: CapturedDetail) => void;
   operationResults: OperationResult[];
+  projectsPane?: ReactNode;
+  onProjects?: () => void;
+  workflows?: string[];
+  workflow?: string;
+  onWorkflow?: (w: string) => void;
   helmPane?: ReactNode;
   onHelm: () => void;
   onResourceDestination: () => void;
@@ -115,11 +125,15 @@ export function Workspace({
           <>
             <div className="navigation-host">
               <ResourceNavigation
-                kind={helmPane ? "Helm" : kind}
+                projects={!!onProjects}
+                workflows={workflows}
+                kind={workflow ?? (projectsPane ? "Project" : helmPane ? "Helm" : kind)}
                 collapsedGroups={collapsedResourceGroups}
                 onToggleGroup={onToggleResourceGroup}
                 onSelect={(k) => {
-                  if (k === "Helm") onHelm();
+                  if (workflows?.includes(k)) onWorkflow?.(k);
+                  else if (k === "Project") onProjects?.();
+                  else if (k === "Helm") onHelm();
                   else if (isResourceKind(k)) {
                     onResourceDestination();
                     c.selectKind(k);
@@ -137,7 +151,9 @@ export function Workspace({
             />
           </>
         )}
-        {helmPane ? (
+        {projectsPane ? (
+          projectsPane
+        ) : helmPane ? (
           helmPane
         ) : kind === "APIResources" ? (
           tab.view?.ref && (

@@ -25,12 +25,15 @@ import { HelmOperationResults, useHelmOperationResults } from "./helm/HelmOperat
 import type { HelmAction } from "./helm/managementState";
 import type { Target as HelmTarget } from "../bindings/internal/helmmanager/models";
 import type { RecordRef } from "../bindings/internal/helmreader/models";
+import { useProjects } from "./openshift/useProjects";
+import { WorkflowWorkspace, destination, type Workflow } from "./openshift/WorkflowWorkspace";
+import { ProjectsWorkspace } from "./openshift/ProjectsWorkspace";
 import { Workspace } from "./workspace/Workspace";
 import { CommandPalette } from "./workspace/CommandPalette";
 import { commandForKey } from "./workspace/commands";
 import { Modal } from "./ui/ReviewDialog";
 import { ResizeHandle } from "./ui/ResizeHandle";
-import { ResourceIcon } from "./ui/ResourceIcon";
+import brandIcon from "../../build/branding/kubesift.svg?url";
 import { InvestigationPanel } from "./ai/InvestigationPanel";
 import { useLogSessions } from "./sessions/useLogSessions";
 import { PodLogs } from "./sessions/PodLogs";
@@ -46,7 +49,7 @@ import { CreateDialog } from "./operations/CreateDialog";
 import { ApplyResponseDialog } from "./operations/ApplyDialog";
 import { applyEditorHidden, settleApplyEditor } from "./operations/applyState";
 import { EditDialog } from "./operations/EditDialog";
-import { closeApply, closeEdit, type CreatedResourceOpening } from "./operations/api";
+import { listOperationResults, closeApply, closeEdit, type CreatedResourceOpening } from "./operations/api";
 import { OperationResults, useOperationResults } from "./operations/OperationResults";
 import "./styles.css";
 export default function App() {
@@ -125,14 +128,62 @@ export default function App() {
     return () => window.removeEventListener("keydown", listener);
   }, []);
   const active = state.active ? state.tabs[state.active] : null;
-  const [helmDestinations, setHelmDestinations] = useState<Record<string, { mode: "helm" | "resource"; source?: string }>>({});
+  const [helmDestinations, setHelmDestinations] = useState<
+    Record<string, { mode: "helm" | "resource" | "projects"; source?: string; projectKey?: string; workflow?: Workflow }>
+  >({});
   const helmDestination = state.active ? helmDestinations[state.active] : undefined;
   const showingHelm = helmDestination?.mode === "helm";
   const helmNamespace = helmDestination?.source ?? active?.namespace ?? "default";
   const helmConnection = active?.view?.state === "connected" || active?.view?.state === "restricted" ? active.view.ref : undefined;
+  const projectBrowser = useProjects(
+    helmConnection,
+    Object.values(state.tabs).map((t) => t.view?.ref),
+  );
+  const projectCaps = projectBrowser.inventory?.caps;
+  const projectKey = JSON.stringify([state.active, helmConnection?.id, helmConnection?.generation]);
+  const workflowResources = projectBrowser.workflows?.resources ?? [];
+  const workflowNames = [...new Set(workflowResources.map(destination))];
+  const workflow =
+    !active?.projectUnavailable &&
+    helmDestination?.projectKey === projectKey &&
+    helmDestination?.workflow &&
+    workflowNames.includes(helmDestination.workflow)
+      ? helmDestination.workflow
+      : undefined;
+  function openWorkflow(name: string) {
+    const tab = state.active;
+    if (tab && workflowNames.includes(name as Workflow))
+      setHelmDestinations((old) => ({ ...old, [tab]: { mode: "resource", projectKey, workflow: name as Workflow } }));
+    setPage("workspace");
+  }
+  const showingProjects =
+    ((helmDestination?.mode === "projects" && helmDestination?.projectKey === projectKey) || !!active?.projectUnavailable) &&
+    !!projectCaps?.projects;
+  const navigationEpoch = useRef(0);
+  useEffect(() => {
+    navigationEpoch.current++;
+    return () => {
+      navigationEpoch.current++;
+    };
+  }, [page, projectKey, showingProjects, showingHelm, workflow]);
+  function openProjects() {
+    const tab = state.active;
+    if (tab) setHelmDestinations((old) => ({ ...old, [tab]: { mode: "projects", projectKey } }));
+    setPage("workspace");
+  }
+  async function useProject(name: string, uid = "", current = () => true, onLost?: (error: string) => void) {
+    if (!state.active) return;
+    const epoch = ++navigationEpoch.current;
+    if (
+      await controller.selectNamespace(state.active, name, { uid, onLost, valid: () => current() && navigationEpoch.current === epoch })
+    ) {
+      leaveHelm(state.active);
+      workloads.selectKind("Pod");
+    }
+  }
   const helm = useHelm(
     state.active ?? "",
-    helmConnection ?? undefined,
+    active?.projectUnavailable ? undefined : (helmConnection ?? undefined),
     helmNamespace,
     showingHelm && page === "workspace" && active?.namespace === helmNamespace,
   );
@@ -143,12 +194,13 @@ export default function App() {
   }, [showingHelm, helmDestination?.source, active?.namespace, state.active]);
   const workloads = useWorkloads(
     state.active ?? "",
-    active?.view?.ref ?? null,
+    active?.projectUnavailable ? null : (active?.view?.ref ?? null),
     active?.namespace ?? "default",
-    page === "workspace" && !showingHelm,
+    page === "workspace" && !showingHelm && !showingProjects && !workflow,
     (tab, namespace) => void controller.selectNamespace(tab, namespace),
+    active?.projectUID,
   );
-  const clusterScoped = !showingHelm && workloads.clusterScoped;
+  const clusterScoped = showingProjects || (!workflow && !showingHelm && workloads.clusterScoped);
   function leaveHelm(tab: string) {
     setHelmDestinations((old) => {
       if (!old[tab]) return old;
@@ -165,7 +217,23 @@ export default function App() {
   const originConnection =
     origin?.view?.state === "connected" || origin?.view?.state === "restricted" ? (origin.view.ref ?? undefined) : undefined;
   const operationResults = useOperationResults((result) => {
-    if (result.state !== "accepted") return;
+    if (result.state !== "accepted" && !(result.action === "node" && result.state !== "executing")) return;
+    if (result.resource.kind === "Project") {
+      if (result.action === "delete") {
+        for (const [key, t] of Object.entries(state.tabs))
+          if (t.projectUID === result.resource.uid && sameConnection(result.resource.connection, t.view?.ref)) {
+            controller.commit({
+              type: "projectLost",
+              key,
+              uid: result.resource.uid,
+              epoch: t.epoch,
+              error: "Project deletion accepted. Select a Project to continue.",
+            });
+          }
+      }
+      if (sameConnection(result.resource.connection, helmConnection)) projectBrowser.refresh();
+      return;
+    }
     workloads.refreshOperationTarget(result.resource, result.action === "delete");
   });
   function resumeEditor() {
@@ -272,8 +340,11 @@ export default function App() {
     const ref = state.tabs[key]?.view?.ref;
     const pending = interactive.store.countTab(key) - sessions.length;
     if (pending > 0) labels.push(`${pending} session start${pending === 1 ? "" : "s"} in progress`);
-    void helmManagementAPI.ListHelmResults().then(
-      (results) => {
+    void Promise.all([helmManagementAPI.ListHelmResults(), listOperationResults()]).then(
+      ([results, operations]) => {
+        for (const r of operations ?? [])
+          if (r.node && !r.finishedAt && ref && sameConnection(r.resource.connection, ref))
+            labels.push(r.node.action + " · " + r.resource.name + " · cancellation stops future work; submitted changes may remain");
         for (const result of results ?? []) {
           if (result.state === "running" && ref && sameConnection(result.target.connection, ref))
             labels.push(
@@ -283,7 +354,7 @@ export default function App() {
         if (labels.length) setCloseTarget({ key, entries: labels, reconnect });
         else completeTabClose(key, reconnect);
       },
-      () => setStartupError("Could not check active Helm operations. Retry closing or reconnecting the tab."),
+      () => setStartupError("Could not check active operations. Retry closing or reconnecting the tab."),
     );
   }
   useEffect(() => {
@@ -331,7 +402,7 @@ export default function App() {
     >
       <header className="topbar compact-header">
         <button className="brand" aria-label="KubeSift clusters" onClick={() => setPage("clusters")}>
-          <ResourceIcon kind="Pod" size={23} /> KubeSift
+          <img src={brandIcon} width={23} height={23} alt="" /> KubeSift
         </button>
         <ClusterTabs
           tabs={state.tabs}
@@ -533,15 +604,31 @@ export default function App() {
             <NamespaceControl
               key={state.active}
               namespace={active.namespace}
-              names={active.view?.namespaces ?? []}
-              complete={active.view?.namespacesComplete ?? false}
+              project={projectCaps?.projects}
+              verified={!!active.projectUID && !active.projectUnavailable}
+              names={
+                projectCaps?.projects
+                  ? (projectBrowser.inventory?.items.map((p) => p.resource.name) ?? [])
+                  : (active.view?.namespaces ?? [])
+              }
+              complete={projectCaps?.projects ? false : (active.view?.namespacesComplete ?? false)}
               disabled={
+                !projectBrowser.inventory ||
+                (!!projectCaps?.projects && !projectCaps.get) ||
                 clusterScoped ||
                 !active.view?.ref ||
                 active.view.state === "connecting" ||
                 (!!active.view.problem && active.view.problem.code !== "forbidden")
               }
-              onSelect={(namespace) => void controller.selectNamespace(state.active!, namespace)}
+              onSelect={(namespace) =>
+                projectCaps?.projects
+                  ? void useProject(
+                      namespace,
+                      (namespace === active.namespace && !active.projectUnavailable ? active.projectUID : undefined) ??
+                        projectBrowser.inventory?.items.find((p) => p.resource.name === namespace)?.resource.uid,
+                    )
+                  : void controller.selectNamespace(state.active!, namespace)
+              }
             />
             <span className="spacer" />
             <ConnectionControls
@@ -638,6 +725,17 @@ export default function App() {
                   {workloads.navigationError}
                 </div>
               )}
+              {Object.entries(projectBrowser.workflows?.problems ?? {}).map(([group, problem]) => (
+                <p key={group} role="alert">
+                  {group} · {problem} <button onClick={projectBrowser.refresh}>Retry discovery</button>
+                </p>
+              ))}
+              {workloads.kind === "APIResources" && projectBrowser.inventory?.error && !projectCaps && (
+                <p role="alert">
+                  OpenShift discovery · {projectBrowser.inventory.error}{" "}
+                  <button onClick={projectBrowser.refresh}>Retry Project discovery</button>
+                </p>
+              )}
               <Workspace
                 key={state.active}
                 tab={active}
@@ -649,6 +747,60 @@ export default function App() {
                   )
                 }
                 controller={workloads}
+                onProjects={projectCaps?.projects ? openProjects : undefined}
+                workflows={workflowNames}
+                workflow={workflow}
+                onWorkflow={openWorkflow}
+                projectsPane={
+                  workflow && helmConnection ? (
+                    <WorkflowWorkspace
+                      openGeneric={(d) => {
+                        leaveHelm(state.active!);
+                        workloads.selectKind("APIResources");
+                        workloads.setCatalogRoute({ group: d.group, version: d.version, descriptor: d, namespace: "" });
+                      }}
+                      results={operationResults.results}
+                      actions={projectBrowser.workflows?.buildActions ?? {}}
+                      logs={logs}
+                      submit={operationResults.submit}
+                      key={JSON.stringify([projectKey, active.namespace, active.projectUID, workflow])}
+                      connection={helmConnection}
+                      namespace={active.namespace}
+                      projectUID={active.projectUID ?? ""}
+                      resources={workflowResources.filter((d) => destination(d) === workflow)}
+                      split={{
+                        widthPercent: preferences.detailWidthPercent,
+                        heightPercent: preferences.detailHeightPercent,
+                        onResize: (axis, value) => resize(axis === "x" ? "detailWidthPercent" : "detailHeightPercent", value),
+                        onCommit: commitSize,
+                      }}
+                    />
+                  ) : (
+                    showingProjects &&
+                    helmConnection &&
+                    projectBrowser.inventory &&
+                    projectCaps && (
+                      <ProjectsWorkspace
+                        key={projectKey}
+                        unavailableUID={active?.projectUnavailable ? active.projectUID : undefined}
+                        connection={helmConnection}
+                        caps={projectCaps}
+                        items={projectBrowser.inventory.items}
+                        partial={projectBrowser.inventory.partial}
+                        error={projectBrowser.inventory.error}
+                        refresh={projectBrowser.refresh}
+                        useProject={(p, current, onLost) => void useProject(p.resource.name, p.resource.uid, current, onLost)}
+                        submit={operationResults.submit}
+                        split={{
+                          widthPercent: preferences.detailWidthPercent,
+                          heightPercent: preferences.detailHeightPercent,
+                          onResize: (axis, value) => resize(axis === "x" ? "detailWidthPercent" : "detailHeightPercent", value),
+                          onCommit: commitSize,
+                        }}
+                      />
+                    )
+                  )
+                }
                 helmPane={
                   (showingHelm && (
                     <HelmWorkspace
@@ -834,7 +986,16 @@ export default function App() {
             </button>
           </div>
         ))}
-      {palette && <CommandPalette available={false} onCommand={() => setPage("clusters")} onClose={() => setPalette(false)} />}
+      {palette && (
+        <CommandPalette
+          workflows={workflowNames}
+          onWorkflow={openWorkflow}
+          projects={projectCaps?.projects ? openProjects : undefined}
+          available={false}
+          onCommand={() => setPage("clusters")}
+          onClose={() => setPalette(false)}
+        />
+      )}
     </div>
   );
 }

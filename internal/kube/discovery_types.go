@@ -32,6 +32,7 @@ type APIResourceDescriptor struct {
 	List       bool   `json:"list"`
 	Get        bool   `json:"get"`
 	Patch      bool   `json:"patch"`
+	Delete     bool   `json:"delete"`
 	Create     bool   `json:"create"`
 	Mode       string `json:"mode"`
 	Reason     string `json:"reason"`
@@ -45,9 +46,10 @@ func (d APIResourceDescriptor) api() apiResource {
 }
 
 type APIResourceCatalog struct {
-	Resources []APIResourceDescriptor `json:"resources"`
-	FetchedAt time.Time               `json:"fetchedAt"`
-	Epoch     string                  `json:"epoch"`
+	buildActions map[string]bool
+	Resources    []APIResourceDescriptor `json:"resources"`
+	FetchedAt    time.Time               `json:"fetchedAt"`
+	Epoch        string                  `json:"epoch"`
 }
 type APIGroupRequest struct {
 	Connection model.ConnectionRef `json:"connection"`

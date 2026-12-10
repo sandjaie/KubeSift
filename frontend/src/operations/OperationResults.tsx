@@ -9,6 +9,13 @@ import { message } from "../connections/api";
 import { Modal } from "../ui/ReviewDialog";
 import { isResourceKind, type ResourceRef } from "../workloads/model";
 import {
+  executeNode,
+  executeProjectRequest,
+  executeRoute,
+  executeBuildAction,
+  executeOperator,
+  cancelDrain,
+  getOperationResult,
   checkDeleteTarget,
   executeCreate,
   executeApply,
@@ -29,6 +36,20 @@ import {
 import { rollbackAcceptedText } from "./rollbackState";
 
 const submissions = {
+  "install-operator": (t: string, ack: string) => executeOperator("install-operator", t, ack),
+  "approve-plan": (t: string, ack: string) => executeOperator("approve-plan", t, ack),
+  "remove-subscription": (t: string, ack: string) => executeOperator("remove-subscription", t, ack),
+  "remove-csv": (t: string, ack: string) => executeOperator("remove-csv", t, ack),
+
+  "start-build": (t: string, ack: string) => executeBuildAction("start-build", t, ack),
+  rebuild: (t: string, ack: string) => executeBuildAction("rebuild", t, ack),
+  "cancel-build": (t: string, ack: string) => executeBuildAction("cancel-build", t, ack),
+
+  "create-route": (t: string, a: string) => executeRoute("create-route", t, a),
+  "edit-route": (t: string, a: string) => executeRoute("edit-route", t, a),
+  "delete-route": (t: string, a: string) => executeRoute("delete-route", t, a),
+  node: executeNode,
+  "request-project": executeProjectRequest,
   apply: executeApply,
   create: executeCreate,
   delete: executeDelete,
@@ -38,6 +59,10 @@ const submissions = {
   scale: executeScale,
 };
 const actionLabel: Record<string, string> = {
+  "request-project": "Request project",
+  "create-route": "Create Route",
+  "edit-route": "Edit Route",
+  "delete-route": "Delete Route",
   apply: "Apply configuration",
   create: "Create resource",
   delete: "Delete",
@@ -57,7 +82,7 @@ export function useOperationResults(onResult: (result: Pick<OperationResult, "re
   onFinish.current = onResult;
   const reportAcceptedMutation = useCallback((result: OperationResult) => {
     const seen = acceptedMutations.current;
-    if (result.state !== "accepted" || seen.has(result.operationID)) return;
+    if ((result.action === "node" ? !result.finishedAt : result.state !== "accepted") || seen.has(result.operationID)) return;
     seen.add(result.operationID);
     if (seen.size > 128) {
       const oldest = seen.values().next().value;
@@ -72,7 +97,13 @@ export function useOperationResults(onResult: (result: Pick<OperationResult, "re
         if (request !== query.current) return;
         const next = rows ?? [];
         for (const row of next) {
-          if (row.action === "delete" || row.action === "edit" || row.action === "rollback" || row.action === "apply")
+          if (
+            row.action === "node" ||
+            row.action === "delete" ||
+            row.action === "edit" ||
+            row.action === "rollback" ||
+            row.action === "apply"
+          )
             reportAcceptedMutation(row);
         }
         setResults(next);
@@ -155,8 +186,9 @@ export function OperationResults({
       {results.map((row) => (
         <section key={row.operationID} className="scale-result">
           <h3>
-            {actionLabel[row.action] ?? row.action} · {outcomes[row.state] ?? row.state}
+            {row.node?.action ?? actionLabel[row.action] ?? row.action} · {outcomes[row.state] ?? row.state}
           </h3>
+          {row.node && <NodeResult row={row} />}
           <p className="frozen-target">
             {row.cluster} / {row.resource.namespace || "Cluster scope"} / {row.resource.kind} / {row.resource.name}
           </p>
@@ -194,6 +226,11 @@ export function OperationResults({
               {row.state === "accepted" && <p>Kubernetes accepted deletion. The workload and its dependents may still be present.</p>}
             </>
           )}
+          {row.action === "request-project" && row.resource.uid && (
+            <p>
+              Returned Project UID {row.resource.uid} · version {row.create?.resourceVersion}
+            </p>
+          )}
           {row.create && row.state === "accepted" && <p>Kubernetes created this resource. Opening it requires read permission.</p>}
           {row.apply && (
             <p>
@@ -201,9 +238,24 @@ export function OperationResults({
               {row.apply.force ? " · Takeover requested" : ""}.
             </p>
           )}
+          {row.installedCSV && (
+            <p>
+              Installed CSV {row.installedCSV.name} · {row.installedCSV.uid}. Its removal needs a separate review.
+            </p>
+          )}
+          {row.returnedBuild && (
+            <p>
+              Returned Build {row.returnedBuild.namespace}/{row.returnedBuild.name} · UID {row.returnedBuild.uid}. Refresh Builds to observe
+              its phase.
+            </p>
+          )}
           {row.problem?.message && <p>{row.problem.message}</p>}
           <time dateTime={row.finishedAt ?? row.startedAt}>{new Date(row.finishedAt ?? row.startedAt).toLocaleTimeString()}</time>{" "}
-          {row.delete ? (
+          {row.action === "request-project" ? (
+            (row.state === "accepted" || row.state === "unknown") && (
+              <TargetCheck create operationID={row.operationID} canCheck={canOpen(row.resource)} />
+            )
+          ) : row.delete ? (
             row.finishedAt && <TargetCheck operationID={row.operationID} canCheck={canOpen(row.resource)} />
           ) : row.create && row.state !== "accepted" ? (
             row.finishedAt &&
@@ -234,14 +286,17 @@ export function OperationResults({
 }
 
 const observationText: Record<string, string> = {
-  present: "The original workload is present.",
-  terminating: "The original workload is terminating.",
-  absent: "The original workload is absent. Dependents may still be present.",
+  forbidden: "Access denied. The original target could still exist.",
+  present: "The original resource is present.",
+  terminating: "The original resource is terminating.",
+  absent: "The original resource is absent. Dependents may still be present.",
   replaced: "An object with a different UID now uses this name.",
   unavailable: "Target status is unavailable.",
 };
 
 const createObservationText: Record<string, string> = {
+  verified: "The named Project matches the UID returned at submission.",
+  replaced: "A different UID now uses this name.",
   present: "An object currently uses this name. Its presence does not establish what this create request did.",
   absent: "No object currently uses this name. The create outcome remains unknown.",
   unavailable: "The name could not be inspected. The create outcome remains unknown.",
@@ -294,6 +349,70 @@ function TargetCheck({ operationID, canCheck, create = false }: { operationID: s
           <time dateTime={observation.checkedAt}>{new Date(observation.checkedAt).toLocaleTimeString()}</time>
         </p>
       )}
+    </>
+  );
+}
+
+function NodeResult({ row }: { row: OperationResult }) {
+  const [open, setOpen] = useState(false),
+    [detail, setDetail] = useState<OperationResult>(),
+    [error, setError] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function load() {
+      try {
+        const next = await getOperationResult(row.operationID);
+        if (active) {
+          setDetail(next);
+          setError("");
+          if (!next.finishedAt) timer = setTimeout(load, 1000);
+        }
+      } catch {
+        if (active) setError("Detailed progress is unavailable or expired.");
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [open, row.operationID]);
+  const progress = detail?.node ?? row.node;
+  return (
+    <>
+      <p>
+        Observed scheduling: {row.node?.cordoned == null ? "unknown" : row.node.cordoned ? "cordoned" : "uncordoned"}. {row.node?.reason}
+      </p>
+      <p>
+        {Object.entries(row.node?.counts ?? {})
+          .map(([k, v]) => k + " " + v)
+          .join(" · ")}
+      </p>
+      {row.node?.action === "drain" && (
+        <>
+          <button onClick={() => setOpen(!open)} aria-expanded={open}>
+            Pod progress
+          </button>
+          {!row.finishedAt && (
+            <button onClick={() => void cancelDrain(row.operationID).catch(() => setError("Cancellation could not be sent."))}>
+              Cancel drain
+            </button>
+          )}
+          {open && progress?.detailsExpired && <p>Detailed Pod progress expired. Counts remain available.</p>}
+          {open && (
+            <ul>
+              {progress?.rows?.map((r) => (
+                <li key={r.uid}>
+                  {r.namespace}/{r.name} · {r.state} · {r.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
     </>
   );
 }

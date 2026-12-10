@@ -1,6 +1,32 @@
 # KubeSift resumable status
 
-Updated 2026-11-19. Current integration branch is `develop`.
+Updated 2026-12-10. Current integration branch is `develop`.
+
+## Phase 1G · macOS release readiness
+
+- [Design](../../docs/superpowers/specs/2026-11-23-phase-1g-release-readiness-design.md) and [execution plan](../../docs/superpowers/plans/2026-11-23-phase-1g-release-readiness.md) prepared. Developer ID signing and notarization are planned on the maintainer’s personal Mac. [First rehearsal](../../docs/superpowers/validation/phase-1g.html) completed the scope matrix, local checks and arm64 ad-hoc packaging. Developer ID signature, notarization, stapling and Gatekeeper assessment were verified for the v0.4.0 download. Candidate signing with the new identifier and notices remains open. The local sandboxed native client authenticated and forwarded HTTP with a readable kind fixture; a host kubeconfig and helper data were inaccessible. The local package includes dependency notices. Quarantined browser install and upgrade remain open. The maintainer authorized 0.5.0 for GitHub and the Mac App Store with experimental OpenShift support. Apple registered io.github.sandjaie.KubeSift and App Store Connect record 6845710403 is in preparation.
+
+## Phase 1F · Dedicated OpenShift workflows
+
+- Projects shipped in PR #32. [PR #33](https://github.com/sandjaie/KubeSift/pull/33) squash-merged Routes, Builds and Operators into develop as `cae0290`. The merge tree matches final reviewed head `a9d0bcb`.
+- Repository checks (147 frontend tests), race, bindings, build, signed package, both kind contexts and controlled desktop workflows passed. The independent reviewer cleared KSF-001–011 and verified the restricted-discovery regression.
+- **Phase 1F remains open.** The [23 November office run](../../docs/superpowers/validation/phase-1f.html#live-2026-11-23) observed Kubernetes `v1.35.6`. RBAC blocked verification of the OpenShift release. Scoped desktop Projects, Route and Build inventory, and OLM discovery ran. Classic PackageManifest list and lookup failed, and v1 object access was denied. Route, Build and Operator lifecycle cases remain unverified. The run created no cluster resources, left no cleanup UIDs and removed the temporary kubeconfig. Resume from the [phase plan](../../docs/superpowers/plans/2026-11-22-phase-1f-openshift-workflows.md).
+
+## Phase 1F.1 · OpenShift Projects
+
+- [Specification](../../docs/superpowers/specs/2026-11-22-phase-1f1-openshift-projects-design.md) and [implementation plan](../../docs/superpowers/plans/2026-11-22-phase-1f1-openshift-projects.md) prepared on develop baseline `6cd1d19`. Implementation on `feature/phase-1f1-openshift-projects` from `4cc1602`. [Validation evidence](../../docs/superpowers/validation/phase-1f1.html) covers deterministic contracts, both kind contexts and the packaged desktop. Repository checks passed with 141 frontend tests. Targeted native race, bindings, build, packaging and signature verification passed. One independent whole-PR review and two targeted follow-ups cleared KSF-001 through KSF-005 at 7fbe491. [PR #32](https://github.com/sandjaie/KubeSift/pull/32) squash-merged into develop as `b5e20c2`. Its tree matches reviewed head `cd6475e`.
+- [Live Projects results](../../docs/superpowers/validation/phase-1f1.html#live-2026-11-23) verified restricted discovery, exact lookup and selection, and the empty quota state. Access checks were partial, dedicated request review was denied, and generic YAML review redirected correctly. Project creation and deletion were skipped under the authorized scope.
+
+## Phase 1E.5 · Node administration
+
+- [PR #31](https://github.com/sandjaie/KubeSift/pull/31) squash-merged into `develop` as `cd0a585` on 2026-11-22 Dubai time. All five [plan tasks](../../docs/superpowers/plans/2026-11-22-phase-1e5-node-administration.md) are complete. The squash tree matches the reviewed head `d76b332`.
+- Both explicit kind v1.37.0 API servers proved conditional eviction and PDB enforcement on synthetic Nodes. Repository checks (137 frontend tests), race, bindings, build, packaging and the packaged walkthrough passed. Fixture cleanup and original host scheduling were verified. The independent reviewer cleared KSF-001–005. A subsequent signed-package check confirmed Cordon changed the selected Node’s menu to Uncordon with Auto-refresh off and no manual refresh.
+- [Validation and five-increment exit audit](../../docs/superpowers/validation/phase-1e5.html). **Phase 1E is complete for its specified scope.** OpenShift monitoring has contract coverage. The synthetic Nodes provided API evidence without a live kubelet.
+
+## Phase 1E.4 · Historical metrics
+
+- [PR #30](https://github.com/sandjaie/KubeSift/pull/30) squash-merged into `develop` as `ff97e40` on 2026-11-22 Dubai time. All four [plan tasks](../../docs/superpowers/plans/2026-11-21-phase-1e4-historical-metrics.md) are complete. Pod and Node Overview include on-demand CPU and working-set memory history. Pod and Deployment actions are grouped, and Pod Terminal is beside Logs.
+- The independent reviewer cleared KSF-001 through KSF-005 at `9728a6f`. Repository and race checks, bindings, build, signed packaging, real Prometheus verification on both kind contexts and the packaged macOS walkthrough passed. Temporary fixtures were removed. [Validation evidence and OpenShift contract coverage](../../docs/superpowers/validation/phase-1e4.html).
 
 ## Phase 1E.3 · Current CPU and memory metrics
 
