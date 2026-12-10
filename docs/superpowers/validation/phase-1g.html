@@ -72,10 +72,11 @@
           </td>
         </tr>
         <tr>
-          <td>Dependency notices · open</td>
+          <td>Dependency notices · local package verified</td>
           <td>
-            The Go executable reports 123 dependency module entries. The packaged NOTICE contains KubeSift’s own attribution. Reconcile
-            applicable redistribution notices for the executable, embedded Helm renderer and frontend assets before distribution.
+            The local bundle contains notice files for 123 Go modules used by the executable and embedded Helm renderer, the Go toolchain
+            license and patent grant, and license text for all six frontend dependencies reported by Vite. Strict local signature
+            verification passed. Recheck the final distribution archive.
           </td>
         </tr>
         <tr>
@@ -188,9 +189,13 @@
         </tr>
       </table>
       <p>
-        Resume with the dependency notice reconciliation and the quarantined installation/upgrade checks, then follow the
-        <a href="../../engineering/gitworkflow.md">distribution rehearsal</a>. Phase 1 closure also depends on the OpenShift exit or an
-        explicit change to its owning scope.
+        Apple registered the explicit bundle identifier io.github.sandjaie.KubeSift. App Store Connect record 6845710403 is in preparation
+        for 0.5.0. The listing has six live kind screenshots across both themes. Its public marketing, support and privacy URLs each
+        returned HTTP 200. The GitHub v0.4.0 asset digest matches the verified notarized archive. The maintainer approved shipping OpenShift
+        workflows as experimental while live lifecycle verification remains open. Continue with quarantined installation and upgrade checks
+        and the
+        <a href="../../engineering/gitworkflow.md">distribution rehearsal</a>. The Store build still needs sandboxed desktop acceptance and
+        App Review.
       </p>
     </main>
   </body>

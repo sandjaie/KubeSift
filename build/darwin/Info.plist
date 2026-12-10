@@ -8,7 +8,7 @@
         <key>CFBundleExecutable</key>
             <string>kubesift</string>
         <key>CFBundleIdentifier</key>
-            <string>com.example.kubesift</string>
+            <string>io.github.sandjaie.KubeSift</string>
         <key>CFBundleVersion</key>
             <string>0.4.0</string>
         <key>CFBundleGetInfoString</key>

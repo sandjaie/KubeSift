@@ -4,6 +4,8 @@ A Kubernetes desktop workspace for exploring clusters, operating workloads and i
 
 **Local-first · Multi-cluster · Go + React · Open source**
 
+[Visit the KubeSift website for screenshots and macOS downloads.](https://sandjaie.github.io/KubeSift/)
+
 KubeSift brings resource state, events, logs and configuration into one workspace, so understanding a failing Pod does not require switching between several tools. Inspired by the workflows of Lens and K9s, it combines a visual explorer with keyboard-driven interactions and a contextual AI assistant.
 
 > KubeSift is under active development. The capabilities below describe the intended product experience, not a guarantee that every feature is available in the current build.
@@ -14,7 +16,7 @@ KubeSift brings resource state, events, logs and configuration into one workspac
 - **Work across clusters:** use independent cluster tabs with visible context and namespace identity. Assign your own environment labels and keep each tab’s navigation separate.
 - **Operate:** edit YAML, restart and scale workloads, delete resources, inspect rollouts and roll back supported workloads. Review disruptive actions against an explicit target.
 - **Keep sessions together:** access Pod terminals, follow logs and manage port forwards from a persistent Sessions dock.
-- **Administer:** manage Helm releases, inspect available CPU/memory metrics and perform node maintenance. Dedicated OpenShift workflows cover Projects, Routes, Builds and Operators.
+- **Administer:** manage Helm releases, inspect available CPU/memory metrics and perform node maintenance. OpenShift workflows for Projects, Routes, Builds and Operators are experimental in 0.5.0. Live lifecycle verification is still open.
 - **Investigate with AI:** open a right-side assistant from any page, collect relevant evidence and inspect the sources behind a diagnosis. Configure a default AI provider with per-cluster overrides.
 
 Light and dark themes share the same workspace layout, with the system appearance as the default. The interface is designed for both laptop screens and external monitors.
