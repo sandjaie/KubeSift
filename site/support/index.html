@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KubeSift Support</title>
+    <meta name="description" content="Get help installing KubeSift on macOS, connecting your cluster or reporting a problem." />
+    <link rel="canonical" href="https://sandjaie.github.io/KubeSift/support/" />
+    <meta property="og:title" content="KubeSift Support" />
+    <meta property="og:description" content="Get help installing KubeSift on macOS, connecting your cluster or reporting a problem." />
+    <meta property="og:image" content="https://sandjaie.github.io/KubeSift/assets/deployment.webp" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="../assets/kubesift.png" />
+    <link rel="stylesheet" href="../assets/site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap mast">
+      <a class="brand" href="../" aria-label="KubeSift home"><img width="36" height="36" src="../assets/kubesift.png" alt="" />KubeSift</a>
+      <nav aria-label="Main navigation">
+        <a href="../">Overview</a><a href="../support/" aria-current="page">Support</a
+        ><a href="https://github.com/sandjaie/KubeSift">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main class="wrap" id="main">
+      <div class="doc">
+        <aside>
+          <a class="back" href="../">← Overview</a>
+          <p class="platform">KubeSift for macOS</p>
+          <h1>Support</h1>
+          <p>Get help with the desktop app, from your first download to a cluster connection.</p>
+          <a class="cta" href="mailto:sandjaie@gmail.com">Email support <span aria-hidden="true">↗</span></a
+          ><a class="contact" href="mailto:sandjaie@gmail.com">sandjaie@gmail.com</a>
+        </aside>
+        <div class="reading">
+          <section>
+            <h2>Install on your Mac</h2>
+            <p>
+              The GitHub download runs on Apple Silicon Macs with macOS 13 or later. In the Apple menu, open
+              <strong>About This Mac</strong> to check your chip and macOS version.
+            </p>
+            <ol>
+              <li>Download the ZIP from the <a href="https://github.com/sandjaie/KubeSift/releases">KubeSift releases page</a>.</li>
+              <li>Unzip it and drag KubeSift into Applications.</li>
+              <li>Open KubeSift from Applications. The published v0.4.0 download is signed and notarized.</li>
+            </ol>
+          </section>
+          <section>
+            <h2>Connect to a cluster</h2>
+            <p>
+              Use a trusted kubeconfig for a cluster you already access. Pick its context in KubeSift, then choose the namespace you want to
+              explore.
+            </p>
+            <p>
+              If a connection fails, check that your VPN or cluster network is reachable and that your credentials are current. A
+              “Forbidden” response means the cluster denied that request. Ask your cluster administrator about access to that resource and
+              namespace.
+            </p>
+          </section>
+          <section>
+            <h2>Report a problem</h2>
+            <p>
+              Email support or <a href="https://github.com/sandjaie/KubeSift/issues/new">open a public GitHub issue</a>. Include your
+              KubeSift version, macOS version, installation source and the steps that reproduce the issue.
+            </p>
+            <p>
+              Remove cluster addresses, account names and private workload data from screenshots. Keep kubeconfig files, credentials,
+              private keys and Secret values out of reports.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="wrap foot">
+      <a class="brand" href="../" aria-label="KubeSift home"><img width="36" height="36" src="../assets/kubesift.png" alt="" />KubeSift</a>
+      <nav aria-label="Footer navigation">
+        <a href="../support/" aria-current="page">Support</a><a href="../privacy/">Privacy</a
+        ><a href="https://github.com/sandjaie/KubeSift/blob/main/LICENSE">Apache 2.0</a>
+      </nav>
+    </footer>
+  </body>
+</html>
