@@ -18,3 +18,5 @@
 
 `generate-bindings.mjs` stages Wails output, rewrites project module paths to `frontend/bindings/internal`,
 checks relative references and publishes the complete generated tree. Run `npm run bindings` or `wails3 task bindings`.
+
+`package-notices.py` collects license and attribution files for the linked Go modules, the embedded Helm renderer and bundled frontend packages during macOS packaging.

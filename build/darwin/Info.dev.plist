@@ -8,7 +8,7 @@
         <key>CFBundleExecutable</key>
             <string>kubesift</string>
         <key>CFBundleIdentifier</key>
-            <string>com.example.kubesift</string>
+            <string>io.github.sandjaie.KubeSift.dev</string>
         <key>CFBundleVersion</key>
             <string>0.4.0</string>
         <key>CFBundleGetInfoString</key>
@@ -18,11 +18,11 @@
         <key>CFBundleIconFile</key>
             <string>icons</string>
         <key>LSMinimumSystemVersion</key>
-            <string>12.0.0</string>
+            <string>13.0</string>
         <key>NSHighResolutionCapable</key>
             <string>true</string>
         <key>NSHumanReadableCopyright</key>
-            <string>© 2026, My Company</string>
+            <string>© 2026, KubeSift contributors</string>
         <key>NSAppTransportSecurity</key>
         <dict>
             <key>NSAllowsLocalNetworking</key>

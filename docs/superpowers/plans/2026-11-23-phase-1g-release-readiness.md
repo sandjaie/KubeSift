@@ -4,14 +4,14 @@
 
 ## 1. Establish scope and evidence
 
-- [ ] Reconcile each Phase 1 capability with its implementation and best available evidence in [the capability matrix](../../product/feature-matrix.html). Decide include or defer for bulk actions, local shell, file copy and extensions. Record user impact.
-- [ ] Create the Phase 1G report in the validation directory and link it from the validation index. List the tested versions and hardware separately from build targets. Carry forward the recorded Phase 1F defects, RBAC limits and skipped lifecycle tests. Keep the phase dependency open until satisfied or explicitly rescoped.
+- [x] Reconcile each Phase 1 capability with its implementation and best available evidence in [the capability matrix](../../product/feature-matrix.html). Decide include or defer for bulk actions, local shell, file copy and extensions. Record user impact.
+- [x] Create the Phase 1G report in the validation directory and link it from the validation index. List the tested versions and hardware separately from build targets. Carry forward the recorded Phase 1F defects, RBAC limits and skipped lifecycle tests. Keep the phase dependency open until satisfied or explicitly rescoped.
 
 ## 2. Prepare the release artifact on the personal Mac
 
-- [ ] Extend the release instructions in the Git workflow using the existing Wails package task. Record source revision, version, architecture and deployment target. Run the repository checks and inspect the package for expected license and dependency notices.
-- [ ] On the personal Mac, confirm a usable Developer ID Application identity with its private key and local notarization credentials. Keep identifiers, secrets and credential setup out of shared logs. Missing credentials block the signed rehearsal.
-- [ ] Sign nested executable code where present, then the app, with hardened runtime and secure timestamp. Verify the signature. Archive for submission and use notarytool with the local Keychain profile. Require an accepted result and review the log. Staple and validate the ticket on the app, create the final distribution ZIP and record its SHA-256. Check the extracted app’s signature, ticket and Gatekeeper assessment. [Apple workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
+- [x] Extend the release instructions in the Git workflow using the existing Wails package task. Record source revision, version, architecture and deployment target. Run the repository checks and inspect the package for expected license and dependency notices.
+- [x] On the personal Mac, confirm a usable Developer ID Application identity with its private key and local notarization credentials. Keep identifiers, secrets and credential setup out of shared logs. Missing credentials block the signed rehearsal.
+- [ ] The prior v0.4.0 artifact passed these checks. For the candidate with the permanent identifier and dependency notices, sign nested executable code where present, then the app, with hardened runtime and secure timestamp. Verify the signature. Archive for submission and use notarytool with the local Keychain profile. Require an accepted result and review the log. Staple and validate the ticket on the app, create the final distribution ZIP and record its SHA-256. Check the extracted app’s signature, ticket and Gatekeeper assessment. [Apple workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
 
 ## 3. Verify installation and operations
 

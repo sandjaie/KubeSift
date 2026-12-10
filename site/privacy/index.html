@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KubeSift Privacy Policy</title>
+    <meta name="description" content="How the KubeSift desktop app, its website and support channels handle information." />
+    <link rel="canonical" href="https://sandjaie.github.io/KubeSift/privacy/" />
+    <meta property="og:title" content="KubeSift Privacy Policy" />
+    <meta property="og:description" content="How the KubeSift desktop app, its website and support channels handle information." />
+    <meta property="og:image" content="https://sandjaie.github.io/KubeSift/assets/deployment.webp" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="../assets/kubesift.png" />
+    <link rel="stylesheet" href="../assets/site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap mast">
+      <a class="brand" href="../" aria-label="KubeSift home"><img width="36" height="36" src="../assets/kubesift.png" alt="" />KubeSift</a>
+      <nav aria-label="Main navigation">
+        <a href="../">Overview</a><a href="../support/">Support</a
+        ><a href="https://github.com/sandjaie/KubeSift">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main class="wrap" id="main">
+      <div class="doc">
+        <aside>
+          <a class="back" href="../">← Overview</a>
+          <p class="platform">KubeSift for macOS</p>
+          <h1>Privacy<br /><em>policy.</em></h1>
+          <p>How KubeSift handles your cluster connection, workspace data and support requests.</p>
+          <p class="requirements">Effective December 10, 2026</p>
+        </aside>
+        <div class="reading">
+          <section>
+            <h2>Connecting to your cluster</h2>
+            <p>
+              KubeSift runs on your Mac. It uses the kubeconfig context you select to authenticate to the Kubernetes API and perform reads
+              or actions you request. Your configured authentication provider may also receive requests needed to sign in or renew access.
+            </p>
+            <p>
+              The app does not send kubeconfig credentials, resource contents, Secret values or logs to the KubeSift maintainer. It has no
+              KubeSift account requirement, advertising SDK or product analytics.
+            </p>
+          </section>
+          <section>
+            <h2>What stays on your Mac</h2>
+            <p>
+              KubeSift processes resource details and logs locally for display. Preferences such as appearance, window size and configured
+              sources are stored locally. Your original kubeconfig and any files you choose to save are under your control. Remove saved
+              files and local KubeSift settings on your Mac when you no longer need them.
+            </p>
+          </section>
+          <section>
+            <h2>Services you choose to use</h2>
+            <p>
+              Workflows that use a Helm chart source or a metrics provider can contact the endpoint configured for that feature. Those
+              services and your cluster may retain requests under their own policies. The desktop app does not send cluster data to an AI
+              provider in the current release.
+            </p>
+          </section>
+          <section>
+            <h2>This website and downloads</h2>
+            <p>
+              This site serves static pages without analytics scripts or advertising cookies. GitHub hosts the pages and release downloads.
+              GitHub Pages logs visitor IP addresses for security. See
+              <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+                >GitHub’s privacy statement</a
+              >. Apple handles App Store activity under <a href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a>.
+            </p>
+          </section>
+          <section>
+            <h2>Support and privacy requests</h2>
+            <p>
+              If you email Sandjaie Ravi at <a href="mailto:sandjaie@gmail.com">sandjaie@gmail.com</a>, your address and message are used to
+              answer your request. You can use the same address to request deletion of your support correspondence. Reports submitted to
+              <a href="https://github.com/sandjaie/KubeSift/issues">GitHub Issues</a> are public. Please remove credentials and private
+              cluster information before sharing.
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="wrap foot">
+      <a class="brand" href="../" aria-label="KubeSift home"><img width="36" height="36" src="../assets/kubesift.png" alt="" />KubeSift</a>
+      <nav aria-label="Footer navigation">
+        <a href="../support/">Support</a><a href="../privacy/" aria-current="page">Privacy</a
+        ><a href="https://github.com/sandjaie/KubeSift/blob/main/LICENSE">Apache 2.0</a>
+      </nav>
+    </footer>
+  </body>
+</html>
