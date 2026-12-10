@@ -389,3 +389,127 @@ h2 {
     font-size: clamp(3.6rem, 15vw, 4.25rem);
   }
 }
+.download-options {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.4rem 0 0.7rem;
+}
+.download-options .cta {
+  margin: 0;
+}
+.store-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.store-option small {
+  color: var(--muted);
+  font-weight: 450;
+}
+a.store-option {
+  text-decoration: none;
+}
+.screen {
+  cursor: zoom-in;
+}
+.screen::after {
+  content: "Enlarge ↗";
+  display: block;
+  position: absolute;
+  right: 1rem;
+  bottom: 0.65rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 4px;
+  color: #fff;
+  background: #163b34;
+  font-size: 0.75rem;
+}
+.screen {
+  position: relative;
+}
+.viewer {
+  width: fit-content;
+  max-width: 94vw;
+  padding: 0;
+  border: 1px solid #ffffff38;
+  border-radius: 12px;
+  background: #18211e;
+  color: white;
+  box-shadow: 0 24px 96px #08140e66;
+}
+.viewer::backdrop {
+  background: rgba(13, 26, 21, 0.76);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+body:has(.viewer[open]) {
+  overflow: hidden;
+}
+.viewer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  min-height: 3rem;
+  font-size: 0.88rem;
+}
+.viewer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.viewer button {
+  font: inherit;
+  white-space: nowrap;
+  background: transparent;
+  color: white;
+  border: 1px solid #74847c;
+  padding: 0.36rem 0.65rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.viewer button:hover,
+.viewer button[aria-pressed="true"] {
+  background: #374b42;
+}
+.viewer :focus-visible {
+  outline: 2px solid #a6e7ca;
+  outline-offset: -2px;
+}
+.viewer-image {
+  overflow: auto;
+  max-width: 93vw;
+  max-height: calc(91dvh - 3.6rem);
+}
+.viewer-image img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 93vw;
+  max-height: calc(91dvh - 3.6rem);
+}
+.viewer-image.actual-size img {
+  max-width: none;
+  max-height: none;
+}
+@media (max-width: 680px) {
+  .screen::after {
+    right: 0.35rem;
+    bottom: 0.2rem;
+    font-size: 0.65rem;
+  }
+  .viewer-bar {
+    font-size: 0.78rem;
+  }
+  .viewer button {
+    padding: 0.35rem 0.45rem;
+  }
+}

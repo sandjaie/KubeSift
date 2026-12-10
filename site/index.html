@@ -18,6 +18,7 @@
     <meta property="og:type" content="website" />
     <link rel="icon" href="./assets/kubesift.png" />
     <link rel="stylesheet" href="./assets/site.css" />
+    <script src="./assets/viewer.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -39,11 +40,14 @@
             Explore Kubernetes from your Mac. Follow a Deployment to its Pods, read container logs, and inspect the Service that routes
             traffic to your workload.
           </p>
-          <a class="cta" href="https://github.com/sandjaie/KubeSift/releases/download/v0.4.0/kubesift-0.4.0-darwin-arm64.zip"
-            ><span class="down" aria-hidden="true">↓</span> Download for Apple Silicon</a
-          >
+          <div class="download-options">
+            <a class="cta" href="https://github.com/sandjaie/KubeSift/releases/download/v0.4.0/kubesift-0.4.0-darwin-arm64.zip"
+              ><span class="down" aria-hidden="true">↓</span> Download for Apple Silicon</a
+            >
+            <span class="store-option" id="mac-app-store">Mac App Store <small>Coming soon</small></span>
+          </div>
           <p class="requirements">
-            macOS 13 or later <span>·</span> <a href="https://github.com/sandjaie/KubeSift/releases/tag/v0.4.0">Release notes</a>
+            macOS 13 or later <span>·</span> <a href="https://github.com/sandjaie/KubeSift/releases">All GitHub releases ↗</a>
           </p>
         </div>
       </section>
@@ -100,6 +104,16 @@
           </figure>
         </fieldset>
       </section>
+      <dialog class="viewer" aria-labelledby="viewer-title">
+        <div class="viewer-bar">
+          <strong id="viewer-title">Workspace screenshot</strong>
+          <div class="viewer-actions">
+            <button type="button" id="viewer-zoom" aria-pressed="false">Actual size</button>
+            <button type="button" id="viewer-close" autofocus aria-label="Close screenshot">Close ×</button>
+          </div>
+        </div>
+        <div class="viewer-image" tabindex="0" aria-label="Screenshot, scroll to inspect at actual size"><img alt="" /></div>
+      </dialog>
       <section class="features" aria-label="Workspace features">
         <article>
           <h2>One tab per cluster</h2>
