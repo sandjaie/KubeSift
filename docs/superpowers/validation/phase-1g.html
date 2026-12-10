@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>macOS readiness validation · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a
+      ><a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>Index</h2>
+      <a href="../../index.html">Planning index</a>
+      <h2>Product</h2>
+      <a href="../../product/requirements.html">Requirements</a><a href="../../product/feature-matrix.html">Capabilities</a>
+      <h2>Architecture</h2>
+      <a href="../../architecture/overview.html">Overview</a><a href="../../architecture/decisions.html">Decisions</a>
+      <h2>Safeguards</h2>
+      <a href="../../security/security-model.html">Security and AI</a>
+      <h2>Delivery</h2>
+      <a href="../../roadmap/roadmap.html">Roadmap</a><a href="../../ux/workflows.html">UX workflows</a
+      ><a href="../../ux/mocks/index.html">Mockups</a>
+      <h2>Engineering</h2>
+      <a href="../../engineering/engineering.html">Playbook</a><a href="../../engineering/local-development.html">Local development</a
+      ><a href="../../engineering/toolchain.html">Toolchain</a
+      ><a href="../../engineering/kubernetes-development.html">Kubernetes references</a>
+      <h2>Superpowers</h2>
+      <a href="../../superpowers/specs/2026-11-05-kubesift-design.md">Design specification</a
+      ><a href="../../superpowers/plans/README.html">Plans</a
+      ><a href="../../superpowers/validation/index.html" aria-current="page">Validation</a
+      ><a href="../../superpowers/evidence/index.html">Evidence</a>
+    </aside>
+
+    <header>
+      <a href="index.html">KubeSift / Validation</a>
+      <h1>Phase 1G · macOS release readiness</h1>
+    </header>
+    <main id="content">
+      <p>
+        10 December 2026. Distribution rehearsal in progress. Local checks passed. The signed download, clean install and upgrade gates
+        remain open. The <a href="../../product/feature-matrix.html">capability inventory</a> records initial distribution scope.
+      </p>
+      <h2>Artifact and platform</h2>
+      <table>
+        <tr>
+          <th>Gate</th>
+          <th>Observed result</th>
+        </tr>
+        <tr>
+          <td>Local build and checks · passed</td>
+          <td>
+            Baseline 22bf530 with Phase 1G bundle metadata changes. Mac17,9, Apple silicon arm64, macOS 27.0.1 (26A434). Repository check,
+            147 frontend tests, bindings, production build and Wails packaging passed. This tests one host.
+          </td>
+        </tr>
+        <tr>
+          <td>Deployment target · consistent</td>
+          <td>
+            The production executable reports minimum macOS 13.0 and SDK 27.0. The prior plist advertised 12.0. Both plist templates now
+            declare 13.0. Launch on macOS 13 remains unverified.
+          </td>
+        </tr>
+        <tr>
+          <td>Local archive · inspected</td>
+          <td>
+            Bundle version 0.4.0. Strict ad-hoc signature verification passed. LICENSE and NOTICE matched the repository copies and both
+            appeared in the ZIP. Local rehearsal ZIP SHA-256 <code>264d90d0dc7b237a19f84014386062cf86d0012420d7a742bce2ebee2a45cda3</code>.
+            This digest identifies only the local ad-hoc artifact.
+          </td>
+        </tr>
+        <tr>
+          <td>Dependency notices · open</td>
+          <td>
+            The Go executable reports 123 dependency module entries. The packaged NOTICE contains KubeSift’s own attribution. Reconcile
+            applicable redistribution notices for the executable, embedded Helm renderer and frontend assets before distribution.
+          </td>
+        </tr>
+        <tr>
+          <td>Developer ID and notarization · blocked at signing</td>
+          <td>
+            The active user Keychain search found zero matching Developer ID Application certificates and zero valid signing identities. The
+            maintainer has a developer account and needs local certificate setup. Xcode notarytool is installed. Credentials, submission,
+            stapling and Gatekeeper acceptance remain unverified.
+          </td>
+        </tr>
+        <tr>
+          <td>Installation and upgrade · pending</td>
+          <td>
+            The existing public release has a darwin-arm64 ZIP at v0.4.0. Use a separately identified candidate digest and clean profiles
+            for both browser downloads and Finder launches. Record quarantine, actual prompts, retained preference and approved kind
+            connection. No user-profile changes or public release were performed.
+          </td>
+        </tr>
+      </table>
+      <h2>Operational and compatibility gates</h2>
+      <table>
+        <tr>
+          <th>Area</th>
+          <th>Evidence and limits</th>
+        </tr>
+        <tr>
+          <td>Reconnect and helpers</td>
+          <td>
+            <a href="phase-1a.html">Packaged disconnect/reconnect and missing-helper checks</a>. Physical sleep/wake and real EKS, AKS and
+            oc credential renewal remain unverified.
+          </td>
+        </tr>
+        <tr>
+          <td>Window layout and accessibility</td>
+          <td>
+            Window placement and fallback tests reran successfully. Prior <a href="phase-1b.html">desktop walkthrough</a> and
+            <a href="phase-1c2.html">window/log retests</a> cover selected interactions. A physical monitor-change and assistive-technology
+            walkthrough on the distribution candidate remain open.
+          </td>
+        </tr>
+        <tr>
+          <td>Inventory and streams</td>
+          <td>
+            Bounded related-Pod traversal and session cancellation tests reran successfully.
+            <a href="phase-1c2.html">Packaged 1,000 lines/s log retest</a> passed its recorded scenario. Large live inventory on the
+            distribution candidate and sustained background load remain unverified.
+          </td>
+        </tr>
+        <tr>
+          <td>Credential handling</td>
+          <td>
+            Fresh helper-trust, source metadata persistence and Secret metadata wire checks passed with synthetic data. This covers those
+            code paths. A distribution-candidate diagnostic review is outstanding.
+          </td>
+        </tr>
+        <tr>
+          <td>Kubernetes and OpenShift</td>
+          <td>
+            <a href="phase-1e5.html">Two kind v1.37.0 API servers</a> supplied earlier feature evidence. The
+            <a href="phase-1f.html#live-2026-11-23">office run</a> observed Kubernetes v1.35.6. RBAC prevented OCP version and OLM v1
+            inspection. The Classic PackageManifest reader failed on an oversized page and an empty UID.
+            <a href="phase-1f1.html#live-2026-11-23">Restricted Projects</a> had partial success. Project, Route, Build and Operator
+            lifecycle acceptance remains open.
+          </td>
+        </tr>
+      </table>
+      <p>
+        Resume with a usable local signing identity and the dependency notice reconciliation, then follow the
+        <a href="../../engineering/gitworkflow.md">distribution rehearsal</a>. Phase 1 closure also depends on the OpenShift exit or an
+        explicit change to its owning scope.
+      </p>
+    </main>
+  </body>
+</html>
