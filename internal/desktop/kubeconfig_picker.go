@@ -7,6 +7,8 @@ Important: Only the native dialog chooses the file. Credentials stay in Go.
 package desktop
 
 import (
+	"path/filepath"
+
 	"github.com/sandjaie/KubeSift/internal/model"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -23,17 +25,38 @@ func (s *ExplorerService) ChooseKubeconfig() error {
 	if path == "" {
 		return nil
 	}
+	return s.registerChosenFile(path, rememberSourceFile)
+}
+
+func (s *ExplorerService) registerChosenFile(path string, remember func(string, string) bool) error {
 	c, err := s.get()
 	if err != nil {
 		return err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if canonical, err := filepath.EvalSymlinks(path); err == nil {
+		path = canonical
+	}
+	existing, err := c.ListSources()
+	if err != nil {
+		return err
+	}
+	for _, source := range existing {
+		if source.SourceID == "default" || source.Path != path {
+			continue
+		}
+		if !remember(source.SourceID, path) {
+			return model.Fail("invalid_source", "macOS could not renew access to this kubeconfig.")
+		}
+		_, err := c.ReloadSource(source.SourceID)
+		return err
+	}
 	source, err := c.AddSource(path)
 	if err != nil {
 		return err
 	}
-	if !rememberSourceFile(source.SourceID, source.Path) {
+	if !remember(source.SourceID, source.Path) {
 		if err := c.RemoveSource(source.SourceID, true); err != nil {
 			return err
 		}
