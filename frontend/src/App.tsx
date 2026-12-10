@@ -33,7 +33,7 @@ import { CommandPalette } from "./workspace/CommandPalette";
 import { commandForKey } from "./workspace/commands";
 import { Modal } from "./ui/ReviewDialog";
 import { ResizeHandle } from "./ui/ResizeHandle";
-import { ResourceIcon } from "./ui/ResourceIcon";
+import brandIcon from "../../build/branding/kubesift.svg?url";
 import { InvestigationPanel } from "./ai/InvestigationPanel";
 import { useLogSessions } from "./sessions/useLogSessions";
 import { PodLogs } from "./sessions/PodLogs";
@@ -402,7 +402,7 @@ export default function App() {
     >
       <header className="topbar compact-header">
         <button className="brand" aria-label="KubeSift clusters" onClick={() => setPage("clusters")}>
-          <ResourceIcon kind="Pod" size={23} /> KubeSift
+          <img src={brandIcon} width={23} height={23} alt="" /> KubeSift
         </button>
         <ClusterTabs
           tabs={state.tabs}
