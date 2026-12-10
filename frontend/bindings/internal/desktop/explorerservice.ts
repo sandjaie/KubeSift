@@ -64,6 +64,10 @@ export function CheckDeleteTarget(id: string, operationID: string): $Cancellable
   return $Call.ByID(1495043394, id, operationID);
 }
 
+export function ChooseKubeconfig(): $CancellablePromise<void> {
+  return $Call.ByID(3244363086);
+}
+
 export function ClearHistorySource(ref: model$0.ConnectionRef, revision: string): $CancellablePromise<kube$0.HistorySource> {
   return $Call.ByID(1911248038, ref, revision);
 }
