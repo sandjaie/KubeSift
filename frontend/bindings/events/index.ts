@@ -20,6 +20,11 @@ import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 export const MetricsVisibility = "metrics-visibility";
 
 /**
+ * Name of the custom event "open-settings".
+ */
+export const OpenSettings = "open-settings";
+
+/**
  * Name of the custom event "session".
  */
 export const Session = "session";

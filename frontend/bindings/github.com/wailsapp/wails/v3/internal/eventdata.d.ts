@@ -19,6 +19,7 @@ declare module "@wailsio/runtime" {
   namespace Events {
     interface CustomEvents {
       "metrics-visibility": boolean;
+      "open-settings": boolean;
       session: model$0.Event;
     }
   }

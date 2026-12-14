@@ -5,6 +5,7 @@ Responsibilities: Preserve appearance/layout and keep global navigation separate
 Important: Startup loads local summaries only; development validation and synthetic fixtures are excluded.
 */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Events } from "@wailsio/runtime";
 import { Service } from "../bindings/internal/desktop";
 import { useConnections } from "./connections/useConnections";
 import { ClusterList } from "./connections/ClusterList";
@@ -385,6 +386,13 @@ export default function App() {
         logs.store.disconnected(session.tab);
     }
   }, [state.tabs, logs.store, logs.sessions]);
+  useEffect(
+    () =>
+      Events.On("open-settings", () => {
+        if (page !== "settings") settings();
+      }),
+    [page],
+  );
   function settings() {
     setTrustTarget(null);
     setPage("settings");
