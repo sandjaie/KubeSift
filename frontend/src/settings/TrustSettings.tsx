@@ -100,7 +100,13 @@ export function TrustSettings({
       </div>
       {review && (
         <div className="helper-review">
-          <h3>Review executable</h3>
+          <h3>{review.preview.azureCLI ? "Allow KubeSift to use your existing Azure credentials?" : "Review executable"}</h3>
+          {review.preview.azureCLI && (
+            <p>
+              When you connect, KubeSift runs kubelogin to request a token through Azure CLI. Approval is remembered for this context and
+              helper configuration. It does not sign you in.
+            </p>
+          )}
           <p>{review.preview.executable}</p>
           <p>Context: {review.preview.context}</p>
           <p className="source-path">Source: {review.preview.source}</p>

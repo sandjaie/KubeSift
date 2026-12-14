@@ -14,6 +14,7 @@ export interface Entry {
 }
 
 export interface PreviewRecord {
+  azureCLI: boolean;
   id: string;
   fingerprint: string;
   source: string;

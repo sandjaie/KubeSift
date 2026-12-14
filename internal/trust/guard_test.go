@@ -182,3 +182,68 @@ func TestHelperTrustLifecycle(t *testing.T) {
 	})
 
 }
+
+func TestAzureReview(t *testing.T) {
+	dir := t.TempDir()
+	helper := filepath.Join(dir, "kubelogin")
+	if err := os.WriteFile(helper, []byte("fixture"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	store, err := OpenStore(filepath.Join(dir, "trust.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	guard := NewGuard(store)
+	guard.runner = func(context.Context, string, []string, []string) ([]byte, error) {
+		t.Fatal("review ran a helper")
+		return nil, nil
+	}
+	for _, tc := range []struct {
+		args  string
+		azure bool
+	}{
+		{"get-token, --login, azurecli", true}, {"get-token, -l, azurecli", true}, {"get-token, --login=azurecli", true},
+		{"get-token, --login, devicecode", false}, {"get-token, --login, azurecli, -l, devicecode", false},
+		{"get-token, --, --login=azurecli", false}, {"other, --login, azurecli", false},
+	} {
+		path := filepath.Join(dir, "config")
+		fixture := fmt.Sprintf(`apiVersion: v1
+kind: Config
+clusters:
+- name: c
+  cluster: {server: "https://127.0.0.1:1"}
+users:
+- name: u
+  user:
+    exec:
+      apiVersion: client.authentication.k8s.io/v1
+      command: %q
+      interactiveMode: Never
+      args: [%s, --tenant-id, private-fixture]
+contexts:
+- name: fixture
+  context: {cluster: c, user: u}
+`, helper, tc.args)
+		if err := os.WriteFile(path, []byte(fixture), 0600); err != nil {
+			t.Fatal(err)
+		}
+		s, err := config.Load([]string{path})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := s.Resolve("fixture")
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, err := guard.Review(r)
+		if err != nil || p.AzureCLI != tc.azure || strings.Contains(strings.Join(p.Args, " "), "private-fixture") {
+			t.Fatalf("preview for %s: %v", tc.args, err)
+		}
+		if err := guard.Check(r); err == nil || strings.Contains(err.Error(), "existing Azure credentials") != tc.azure {
+			t.Fatalf("check for %s: %v", tc.args, err)
+		}
+		if _, err := guard.Authenticate(context.Background(), r); err == nil {
+			t.Fatal("unapproved helper accepted")
+		}
+	}
+}

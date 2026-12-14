@@ -12,6 +12,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 	"io/fs"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -20,6 +21,7 @@ import (
 func init() {
 	application.RegisterEvent[model.Event]("session")
 	application.RegisterEvent[bool]("metrics-visibility")
+	application.RegisterEvent[bool]("open-settings")
 }
 func Run(assets fs.FS) error {
 	service := NewService()
@@ -51,6 +53,11 @@ func Run(assets fs.FS) error {
 		}
 		lock.Unlock()
 	}})
+	if runtime.GOOS == "darwin" {
+		menu := application.DefaultApplicationMenu()
+		addSettings(menu.ItemAt(0).GetSubmenu(), func() { app.Event.Emit("open-settings", true) })
+		app.Menu.Set(menu)
+	}
 	guard.quit = app.Quit
 	guard.warn = func(confirm, cancel func()) {
 		dialog := app.Dialog.Warning().SetTitle("Stop active operations and quit?").SetMessage("Quitting stops local work. Submitted Helm changes and hooks, Node scheduling changes and admitted Pod evictions may remain.")
@@ -148,4 +155,14 @@ func Run(assets fs.FS) error {
 		}
 	})
 	return app.Run()
+}
+
+// Keep the default About item and all system roles after its separator.
+func addSettings(menu *application.Menu, open func()) {
+	about := menu.ItemAt(0)
+	menu.RemoveMenuItem(about)
+	prefix := application.NewMenuFromItems(about)
+	prefix.AddSeparator()
+	prefix.Add("Settings…").SetAccelerator("Cmd+,").OnClick(func(*application.Context) { open() })
+	menu.Prepend(prefix)
 }

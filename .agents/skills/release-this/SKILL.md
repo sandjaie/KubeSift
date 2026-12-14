@@ -1,7 +1,7 @@
 ---
 name: release-this
 argument-hint: "[x.y.z | patch | minor | major]"
-description: Use when asked to release KubeSift, cut a release, or ship a version, including release notes, version bump, git tag and GitHub release. Implements the release process linked from CONTRIBUTING.md.
+description: Use when asked to release KubeSift, cut a release, or ship a version, including release notes, version bump, GitHub release, Mac App Store submission and public download verification. Implements the release process linked from CONTRIBUTING.md.
 ---
 
 # Release KubeSift
@@ -16,6 +16,7 @@ Read [CONTRIBUTING.md](../../../CONTRIBUTING.md), then execute the canonical [Gi
 - Run the documented checks, open the release PR into `main`, and follow it to merge. Failed checks, closed PRs and timeouts stop the release; none authorize proceeding to a tag.
 - After merge, preserve the order: annotated tag → Wails package → packaged-app smoke → GitHub release with tested asset → back-merge → branch cleanup. Failed or unrun package/smoke blocks publication even if the tag already exists.
 - Resume by inspecting existing state. Never move a published tag, overwrite an unverified asset, bypass CI or claim unrun checks passed.
+- Execute [Mac App Store delivery](../../../docs/engineering/gitworkflow.md#mac-app-store-delivery-for-every-release) for every release. Use the tagged signing and upload scripts, submit the processed build, and check Apple review daily through public download verification and publication of both download links. Resume an existing submission without uploading a duplicate build.
 - Report tag/release links, artifact/checksum, evidence and actual branch synchronization. Preserve signing/notarization/updater limitations.
 
 This repository uses GitHub, develop/main, and a macOS Wails bundle. Do not import another project's GitLab, Node SEA, Helm smoke, installer or artifact commands. Only add a .claude/skills/release-this directory symlink to this canonical skill directory if the repository adopts Claude skill loading; never maintain a second copy.
