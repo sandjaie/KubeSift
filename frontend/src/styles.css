@@ -2015,6 +2015,10 @@ textarea::placeholder {
 }
 .ai-form input,
 .ai-form select {
+  box-sizing: border-box;
+  height: 36px;
+  margin: 0;
+  font: inherit;
   width: 100%;
   min-width: 0;
   background: var(--panel);
@@ -2022,6 +2026,16 @@ textarea::placeholder {
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 9px;
+}
+.ai-form select {
+  appearance: none;
+  padding-right: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 16px center,
+    right 11px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }
 .ai-results {
   max-height: 160px;

@@ -4,7 +4,7 @@ Updated 2026-12-14. Current integration branch is `develop`.
 
 ## Phase 2A.1 · AI provider configuration
 
-- [Plan](../../docs/superpowers/plans/2026-12-14-phase-2a1-ai-provider-configuration.md) · Task 6 · All 15 focused mounted tests, lint and typecheck passed. Packaged desktop acceptance and independent review remain.
+- [Plan](../../docs/superpowers/plans/2026-12-14-phase-2a1-ai-provider-configuration.md) · Task 7 · [Packaged acceptance](../../docs/superpowers/validation/phase-2a1.html) and automated checks passed with synthetic data. Independent review and integration remain.
 
 
 ## Phase 1G · macOS release readiness
