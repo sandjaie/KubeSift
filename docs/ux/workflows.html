@@ -372,6 +372,23 @@
         Active logs can appear in Sessions while their detail remains visible. Terminals and forwards stay in Sessions until stopped or
         closed.
       </p>
+      <h2 id="ai-providers">AI Providers · Phase 2A.1</h2>
+      <p>
+        In Settings, put AI Providers and Cluster assignments above Appearance.
+        <strong>Add API Key</strong> opens one dialog with provider, masked key and searchable model selection. Users can enter a model ID
+        directly. Advanced settings holds the profile name, HTTPS base URL and authentication choice. Show the destination before contacting
+        a custom gateway. Saving a profile is local.
+      </p>
+      <p>
+        Each cluster can inherit the application default, use a specific profile or disable AI. Show the effective profile and model or the
+        reason AI is unavailable. The cluster card shortcut edits the same assignment without connecting. See the
+        <a href="mocks/ai-providers.html">approved Settings reference</a> and
+        <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">interaction specification</a>.
+      </p>
+      <p>
+        During configuration alone the right panel links to Settings and explains that investigation is unavailable. In the later
+        conversation workflow, model selection stays within the bound profile and affects only that conversation.
+      </p>
       <h2>Global AI panel · Phase 2</h2>
       <p>
         Ask AI is a consistent global button on every page, including settings and non-resource views. Clicking it opens a resizable panel

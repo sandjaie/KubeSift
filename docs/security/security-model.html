@@ -207,15 +207,18 @@
         operations. Drafts, Secret values and ownership details remain memory-only; retained results contain no manifests. An uncertain
         write is never replayed automatically.
       </p>
-      <h2>AI availability and provider routing</h2>
+      <h2 id="ai-provider-routing">AI availability and provider routing</h2>
       <p>
-        AI investigation is available in Phase 2. Application default provider plus per-cluster overrides references profiles stored
-        securely. Show effective cluster/provider/model before submission. A missing or invalid override fails clearly; never silently fall
-        back to another provider.
+        <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">Phase 2A.1</a> supports configuration and
+        explicit model discovery for Claude, OpenAI and OpenRouter. Keep non-synchronizing credentials in macOS Keychain. Bind each secret
+        to its profile, provider, authentication method and exact HTTPS destination. Require a fresh key on changes to that binding. Require
+        explicit confirmation before contacting a custom destination. Reject redirects. Never include cluster data in discovery.
       </p>
       <p>
-        Claude is the first adapter. OpenAI API, OpenRouter and other supported providers follow a provider abstraction; arbitrary API keys
-        and consumer subscriptions do not imply compatible APIs or model capabilities.
+        Untouched contexts inherit the application default. A saved assignment binds to source, context and reviewed identity. A disabled,
+        missing, stale or invalid binding must block use. Never silently substitute another provider, key or model. Show effective cluster,
+        provider and model before later submissions. Model listings establish neither inference permission nor compatibility with tools.
+        Subscription sign-in requires separate design.
       </p>
       <h2 id="configuration-read-boundary">Configuration read boundary</h2>
       <p>

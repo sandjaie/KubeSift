@@ -825,8 +825,9 @@ npx tsc --noEmit</code></pre>
           forward cluster tokens to an arbitrary discovered URL.
         </li>
         <li>
-          AI starts in Phase 2: Claude first, then other adapters behind one contract. Profiles support an application default and
-          per-cluster overrides, with no silent cross-provider fallback.
+          Keep AI profile configuration separate from inference. Follow the
+          <a href="../security/security-model.html#ai-provider-routing">provider routing safeguards</a> and
+          <a href="../roadmap/roadmap.html#phase-2a">Phase 2 sequence</a>.
         </li>
         <li>
           Disposable local clusters for mutation tests. The local-cluster tool is still an open choice. External integration environments

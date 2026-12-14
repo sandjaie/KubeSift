@@ -688,8 +688,10 @@
         </p>
         <ul>
           <li>
-            Application-wide default provider with per-cluster overrides; secure API-key storage, model configuration and clear effective
-            routing. Claude first; design adapters for later providers without embedding Claude assumptions in domain services.
+            <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">2A.1</a> covers Claude, OpenAI and
+            OpenRouter API-key profiles, model discovery and manual entry, secure storage, application defaults and per-cluster routing.
+            Exit requires verified configuration, isolation and explicit destination handling. Begin inference with Claude in a later
+            increment.
           </li>
           <li>
             Enable Ask AI on every page as a right-side resizable panel. Show explicit target/no-target states; existing investigations do
@@ -759,8 +761,8 @@
         </p>
         <ul>
           <li>
-            Add OpenAI and OpenRouter adapters; evaluate further APIs against explicit compatibility contracts. An arbitrary API key alone
-            does not guarantee a provider/model supports the necessary operations.
+            Extend OpenAI and OpenRouter from configuration and discovery to inference. Evaluate further APIs against explicit compatibility
+            contracts. A listed model may lack the necessary operations.
           </li>
           <li>
             Validate streaming, tool calls, cancellation, errors, context limits and model capability negotiation per adapter. Make
@@ -819,9 +821,8 @@
           </table>
         </div>
         <p>
-          2A–2C remain proposed subdivisions of the accepted Phase 2 AI scope. Each needs its own reviewed specification before
-          implementation. Future integrations, Windows/Linux, extensions and AI remediation require explicit scope decisions; they are not
-          promised by this sequence.
+          Each Phase 2 increment requires a reviewed specification before implementation. Future integrations, Windows/Linux, extensions and
+          AI remediation require explicit scope decisions.
         </p>
       </section>
       <footer>
