@@ -79,7 +79,7 @@ Use `Change{ExpectedRevision, SourceRevision, Action, ProfileID, Draft, Target, 
 
 Use `DiscoveryRequest{ExpectedRevision, ProfileID, Endpoint, DraftKey, ConfirmedEndpoint}`. A saved-key lookup requires an existing ID and the exact persisted tuple. A draft lookup uses only DraftKey, including during replacement. Never fall back to the saved key on failure. Treat ConfirmedEndpoint as optional only for the provider's official destination. Keep the key out of URLs, logs, test failure messages and result types.
 
-- [ ] Write a counting synthetic transport, including sentinel secrets and hostile responses. Assert the following request expectations against captured requests without printing header values.
+- [x] Write a counting synthetic transport, including sentinel secrets and hostile responses. Assert the following request expectations against captured requests without printing header values.
 
 ```go
 cases := []struct{ name, path, header string }{
@@ -92,10 +92,10 @@ cases := []struct{ name, path, header string }{
 
   Assert GET, exactly one credential header, Bearer scheme for Authorization and `anthropic-version: 2023-06-01` for Claude. Assert no gateway contact before tuple confirmation. In `TestRedirect`, a 307 to a second origin produces zero requests there.
 
-- [ ] Run `go test ./internal/ai -run 'Catalog|OpenAIList|RouterList|Gateway|Redirect'` and verify RED.
-- [ ] Implement one bounded GET pipeline. Parse `data[].id` plus optional Claude `display_name` or OpenRouter `name`. Follow Claude `has_more` with a bounded nonrepeating `last_id` as `after_id` on the same path. Treat the other two catalogs as single responses. Enforce aggregate decoded limits before allocation, close every body and reject redirects even within an origin. Use system TLS trust and no cookies. A custom base requires fresh explicit consent for its provider, canonical destination and auth before contact. Reject a saved key reference on any tuple mismatch before transport.
-- [ ] Validate all output strings, exclude credential echoes, ignore invalid records, deduplicate by exact ID and signal partial results. Map 401, 403, 404/405, 429, malformed response, offline, deadline and cancellation to stable safe outcomes. Distinguish a valid empty catalog. Test repeated cursors, oversized decoded data, hostile HTML, error/URL leakage, delayed bodies and every global bound. Reject superseded draft results. No retries or generation calls.
-- [ ] Run `go test -race ./internal/ai`. Verify zero dispatch for invalid destinations, locked keys and stale profiles. Commit **feat: phase2a1-task3 discover models through bounded provider catalogs**.
+- [x] Run `go test ./internal/ai -run 'Catalog|OpenAIList|RouterList|Gateway|Redirect'` and verify RED.
+- [x] Implement one bounded GET pipeline. Parse `data[].id` plus optional Claude `display_name` or OpenRouter `name`. Follow Claude `has_more` with a bounded nonrepeating `last_id` as `after_id` on the same path. Treat the other two catalogs as single responses. Enforce aggregate decoded limits before allocation, close every body and reject redirects even within an origin. Use system TLS trust and no cookies. A custom base requires fresh explicit consent for its provider, canonical destination and auth before contact. Reject a saved key reference on any tuple mismatch before transport.
+- [x] Validate all output strings, exclude credential echoes, ignore invalid records, deduplicate by exact ID and signal partial results. Map 401, 403, 404/405, 429, malformed response, offline, deadline and cancellation to stable safe outcomes. Distinguish a valid empty catalog. Test repeated cursors, oversized decoded data, hostile HTML, error/URL leakage, delayed bodies and every global bound. Reject superseded draft results. No retries or generation calls.
+- [x] Run `go test -race ./internal/ai`. Verify zero dispatch for invalid destinations, locked keys and stale profiles. Commit **feat: phase2a1-task3 discover models through bounded provider catalogs**.
 
 ## Task 4 · Source identity and desktop service
 

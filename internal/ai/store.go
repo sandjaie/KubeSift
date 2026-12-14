@@ -12,10 +12,12 @@ import (
 	"errors"
 	"github.com/sandjaie/KubeSift/internal/model"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"syscall"
+	"time"
 )
 
 const maxFile = 4 << 20
@@ -34,9 +36,11 @@ type disk struct {
 	Pending      []pending
 }
 type Service struct {
-	path   string
-	vault  Vault
-	rename func(string, string) error
+	transport http.RoundTripper
+	timeout   time.Duration
+	path      string
+	vault     Vault
+	rename    func(string, string) error
 }
 
 var opaque = regexp.MustCompile("^[a-f0-9]{32}$")
