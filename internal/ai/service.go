@@ -56,6 +56,15 @@ func (s *Service) Apply(x Change, guard IdentityGuard) (Config, error) {
 		if !assignment && (x.Target != (Target{}) || x.Mode != "") {
 			return invalid
 		}
+		// Reject credential echoes before staging a key or touching the cleanup journal.
+		if draft := x.Draft; draft != nil && draft.Key != "" {
+			ep, err := canonical(draft.Endpoint)
+			key := draft.Key
+			if err != nil || !validKey(key) || strings.Contains(draft.Endpoint.BaseURL, key) || strings.Contains(ep.BaseURL, key) ||
+				strings.Contains(draft.Model, key) || draft.Name != nil && strings.Contains(*draft.Name, key) {
+				return invalid
+			}
+		}
 		s.cleanup(d)
 		next := *d
 		next.Refs = map[string]string{}
@@ -93,7 +102,7 @@ func (s *Service) Apply(x Change, guard IdentityGuard) (Config, error) {
 					return errors.New("Enter a new API key for this destination.")
 				}
 			} else {
-				if !validKey(x.Draft.Key) || len(d.Pending) >= 128 {
+				if strings.Contains(p.Name, x.Draft.Key) || len(d.Pending) >= 128 {
 					return invalid
 				}
 				ref := model.ID()

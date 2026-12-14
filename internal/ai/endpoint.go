@@ -23,6 +23,7 @@ var providers = map[Provider]struct {
 	"openrouter": {"OpenRouter", "https://openrouter.ai/api", "/v1/models/user", "bearer"},
 }
 var prefix = regexp.MustCompile("^[A-Za-z0-9._~/-]*$")
+var numericLabel = regexp.MustCompile("^(?:[0-9]+|0x[0-9a-f]*)$")
 var label = regexp.MustCompile("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 
 func canonical(e Endpoint) (Endpoint, error) {
@@ -36,6 +37,10 @@ func canonical(e Endpoint) (Endpoint, error) {
 	}
 	host := strings.ToLower(u.Hostname())
 	if net.ParseIP(host) == nil {
+		// Reject legacy IPv4 spellings that web views parse differently from Go.
+		if numericLabel.MatchString(host[strings.LastIndexByte(host, '.')+1:]) {
+			return Endpoint{}, invalid
+		}
 		for _, part := range strings.Split(host, ".") {
 			if !label.MatchString(part) {
 				return Endpoint{}, invalid

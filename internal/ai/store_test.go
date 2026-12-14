@@ -7,6 +7,7 @@ Important: Use only synthetic fixtures and isolated storage.
 package ai
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -119,7 +120,7 @@ func TestTamperedBase(t *testing.T) {
 		t.Fatal("plaintext")
 	}
 	os.WriteFile(s.path, []byte(strings.ReplaceAll(string(b), claude.BaseURL, "https://other.invalid")), 0600)
-	if _, err := s.saved(c.Revision, c.DefaultID, Endpoint{"claude", "https://other.invalid", "apiKey"}); err == nil {
+	if _, err := s.saved(context.Background(), c.Revision, c.DefaultID, Endpoint{"claude", "https://other.invalid", "apiKey"}); err == nil {
 		t.Fatal("redirected secret")
 	}
 	os.WriteFile(s.path, []byte("{}"), 0600)
@@ -203,5 +204,52 @@ func TestSecondProfileAndLockedVault(t *testing.T) {
 	current, err := after.Snapshot()
 	if err != nil || current.Revision != second.Revision {
 		t.Fatal("stale revision")
+	}
+}
+
+func TestRejectCredentialInMetadata(t *testing.T) {
+	for _, field := range []string{"url", "name", "model"} {
+		t.Run(field, func(t *testing.T) {
+			s, v, c := fixture(t)
+			x := save(c, sentinel)
+			switch field {
+			case "url":
+				x.Draft.Endpoint.BaseURL = "https://gateway.invalid/" + sentinel
+			case "name":
+				name := "office " + sentinel
+				x.Draft.Name = &name
+			case "model":
+				x.Draft.Model = "org/" + sentinel
+			}
+			s.rename = func(string, string) error { t.Fatal("attempted to journal unsafe draft"); return storage }
+			result, err := s.Apply(x, guard)
+			if err != invalid || len(v.items) != 0 || len(result.Profiles) != 0 {
+				t.Fatal("unsafe draft was accepted")
+			}
+		})
+	}
+}
+func TestMissingAssignmentsFailClosed(t *testing.T) {
+	for _, replacement := range []string{"", `"assignments":null,`} {
+		s, _, c := fixture(t)
+		c = apply(t, s, save(c, "synthetic-key"))
+		b, err := os.ReadFile(s.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		damaged := strings.Replace(string(b), `"assignments":[],`, replacement, 1)
+		if damaged == string(b) || os.WriteFile(s.path, []byte(damaged), 0600) != nil {
+			t.Fatal("fixture")
+		}
+		if _, err := s.Snapshot(); err != storage {
+			t.Error("accepted damaged assignments")
+		}
+		if _, err := s.Apply(save(c, "synthetic-next"), guard); err != storage {
+			t.Error("accepted change")
+		}
+		after, e := os.ReadFile(s.path)
+		if e != nil || string(after) != damaged {
+			t.Fatal("overwrote damaged metadata")
+		}
 	}
 }

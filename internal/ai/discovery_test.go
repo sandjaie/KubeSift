@@ -10,7 +10,9 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -88,5 +90,57 @@ func TestCatalogPartialAndNoDispatch(t *testing.T) {
 	out, e = s.Discover(context.Background(), q)
 	if e != nil || len(out.Models) != 0 || out.Truncated {
 		t.Fatal("empty catalog")
+	}
+}
+
+type waitVault struct {
+	Vault
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (v waitVault) Get(ref string) (Credential, error) {
+	v.entered <- struct{}{}
+	<-v.release
+	return v.Vault.Get(ref)
+}
+
+func TestDiscoveryBoundedWaits(t *testing.T) {
+	for _, block := range []string{"file", "keychain"} {
+		t.Run(block, func(t *testing.T) {
+			s, v, c := fixture(t)
+			c = apply(t, s, save(c, sentinel))
+			s.timeout = 75 * time.Millisecond
+			s.transport = transport(func(*http.Request) (*http.Response, error) { return reply(200, `{"data":[]}`), nil })
+			gate := waitVault{v, make(chan struct{}, 4), make(chan struct{})}
+			s.vault = gate
+			defer close(gate.release)
+			if block == "file" {
+				f, err := os.OpenFile(s.path+".lock", os.O_RDWR, 0600)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer f.Close()
+				if err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+					t.Fatal(err)
+				}
+			}
+			q := DiscoveryRequest{ProfileID: c.DefaultID, ExpectedRevision: c.Revision, Endpoint: claude}
+			for i := 0; i < 2; i++ {
+				done := make(chan error, 1)
+				go func() { _, e := s.Discover(context.Background(), q); done <- e }()
+				select {
+				case e := <-done:
+					if e == nil || !strings.Contains(e.Error(), "timed out") {
+						t.Fatal("expected discovery timeout", e)
+					}
+				case <-time.After(time.Second):
+					t.Fatal("discovery outlived deadline")
+				}
+			}
+			if block == "file" && len(gate.entered) != 0 || block == "keychain" && len(gate.entered) != 1 {
+				t.Fatal("unexpected vault access")
+			}
+		})
 	}
 }

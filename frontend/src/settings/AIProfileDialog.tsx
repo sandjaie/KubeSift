@@ -70,7 +70,8 @@ export function AIProfileDialog({
   const changed =
     original && (original.endpoint.provider !== provider || original.endpoint.baseURL !== base || original.endpoint.auth !== auth);
   const modified = original && profiles.find((p) => p.id === original.id)?.revision !== original.revision;
-  const ready = (!replace || !!key) && base.startsWith("https://") && !modified;
+  const containsCredential = !!key && [baseURL, model, name ?? ""].some((value) => value.includes(key));
+  const ready = !containsCredential && (!replace || !!key) && base.startsWith("https://") && !modified;
   const blocked =
     original && impact(view, original.id).some((r) => r.mode === "profile")
       ? "Reassign or disable pinned contexts first."
@@ -212,6 +213,7 @@ export function AIProfileDialog({
                 </label>
               </details>
             </fieldset>
+            {containsCredential && <div role="alert">Remove the API key from other fields.</div>}
             {blocked && <small>{blocked}</small>}
             {(error || modified) && <div role="alert">{modified ? "Profile changed. Close and reopen to review." : error}</div>}
             <div className="ai-line ai-footer">

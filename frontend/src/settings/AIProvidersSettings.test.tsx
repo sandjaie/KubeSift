@@ -200,3 +200,30 @@ test("provider edits leave appearance unchanged", async () => {
   expect(change).not.toHaveBeenCalled();
   expect(host.querySelector('[aria-pressed="true"]')?.textContent).toContain("Dark");
 });
+test("renders the native gateway authority without reinterpreting numeric labels", async () => {
+  bridge.GetAISettings.mockResolvedValue({
+    ...view,
+    defaultID: "p",
+    profiles: [
+      {
+        id: "p",
+        name: "Office",
+        revision: "r",
+        model: "demo",
+        endpoint: { provider: "claude", baseURL: "https://foo.123/path", auth: "apiKey" },
+      },
+    ],
+  });
+  await act(async () => root.render(<Harness />));
+  expect(host.textContent).toContain("foo.123");
+});
+test("a credential embedded in the gateway cannot be confirmed or saved", async () => {
+  await open();
+  await type("Base URL", "https://gateway.invalid/" + sentinel);
+  await type("API key", sentinel);
+  await type("Model", "example");
+  expect(button("Refresh").disabled).toBe(true);
+  expect(button("Save").disabled).toBe(true);
+  expect(host.textContent).not.toContain(sentinel);
+  expect(bridge.DiscoverAIModels).not.toHaveBeenCalled();
+});

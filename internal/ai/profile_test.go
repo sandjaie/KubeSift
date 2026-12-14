@@ -60,7 +60,7 @@ func TestEndpoint(t *testing.T) {
 	if got, _ := CatalogURL(e); got != "https://gateway.invalid:8443/t/v1/models" {
 		t.Fatal(got)
 	}
-	for _, bad := range []string{"http://host", "https://", "https://x:y@host", "https://host?a", "https://host#", "https://host/..", "https://host/a%2fb", "https://host/%252e", "https://host/v1/models", "https://host/v1/models/user/", "https://host/a\\b", "https://host:99999", claude.BaseURL, "https://host/" + strings.Repeat("x", 2049)} {
+	for _, bad := range []string{"https://foo.123", "https://010.0.0.1", "https://192.168.2.999", "https://0x7f000001", "http://host", "https://", "https://x:y@host", "https://host?a", "https://host#", "https://host/..", "https://host/a%2fb", "https://host/%252e", "https://host/v1/models", "https://host/v1/models/user/", "https://host/a\\b", "https://host:99999", claude.BaseURL, "https://host/" + strings.Repeat("x", 2049)} {
 		e.BaseURL = bad
 		if _, err := CatalogURL(e); err == nil {
 			t.Error("accepted", bad[:min(len(bad), 35)])

@@ -47,12 +47,12 @@ func (s *Service) Discover(parent context.Context, q DiscoveryRequest) (Catalog,
 	base, _ := CatalogURL(endpoint)
 	key := q.DraftKey
 	if key == "" {
-		key, err = s.saved(q.ExpectedRevision, q.ProfileID, endpoint)
+		key, err = s.saved(ctx, q.ExpectedRevision, q.ProfileID, endpoint)
 		if err != nil {
 			return Catalog{}, err
 		}
 	} else {
-		c, e := s.Snapshot()
+		c, e := s.snapshot(ctx)
 		if e != nil {
 			return Catalog{}, e
 		}
@@ -107,7 +107,7 @@ func (s *Service) Discover(parent context.Context, q DiscoveryRequest) (Catalog,
 		cursors[cursor] = true
 		dest = base + "?after_id=" + url.QueryEscape(cursor)
 	}
-	c, e := s.Snapshot()
+	c, e := s.snapshot(ctx)
 	if ctx.Err() != nil {
 		return Catalog{}, networkError(ctx)
 	}

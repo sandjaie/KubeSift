@@ -8,6 +8,7 @@ package ai
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"github.com/sandjaie/KubeSift/internal/model"
@@ -36,6 +37,7 @@ type disk struct {
 	Pending      []pending
 }
 type Service struct {
+	readSlot  chan struct{}
 	transport http.RoundTripper
 	timeout   time.Duration
 	path      string
@@ -47,7 +49,7 @@ var opaque = regexp.MustCompile("^[a-f0-9]{32}$")
 
 func (d *disk) valid() bool {
 	c := d.Config
-	if d.Version != 1 || !opaque.MatchString(d.Installation) || !opaque.MatchString(c.Revision) || c.Profiles == nil || len(c.Profiles) > 32 || d.Refs == nil || len(d.Refs) != len(c.Profiles) || len(c.Warnings) > 0 || len(d.Pending) > 128 {
+	if d.Version != 1 || !opaque.MatchString(d.Installation) || !opaque.MatchString(c.Revision) || c.Profiles == nil || c.Assignments == nil || len(c.Profiles) > 32 || d.Refs == nil || len(d.Refs) != len(c.Profiles) || len(c.Warnings) > 0 || len(d.Pending) > 128 {
 		return false
 	}
 	if len(c.Profiles) == 0 && c.DefaultID != "" || len(c.Profiles) > 0 && c.index(c.DefaultID) < 0 {
@@ -83,7 +85,7 @@ func Open(path string, v Vault) (*Service, error) {
 	if !filepath.IsAbs(path) || v == nil || os.MkdirAll(filepath.Dir(path), 0700) != nil {
 		return nil, storage
 	}
-	s := &Service{path: path, vault: v, rename: os.Rename}
+	s := &Service{readSlot: make(chan struct{}, 1), path: path, vault: v, rename: os.Rename}
 	err := s.locked(func(d *disk) error { s.cleanup(d); return nil })
 	if err != nil {
 		return nil, err
@@ -91,13 +93,30 @@ func Open(path string, v Vault) (*Service, error) {
 	return s, nil
 }
 func (s *Service) locked(fn func(*disk) error) error {
+	return s.lockedContext(context.Background(), fn)
+}
+func (s *Service) lockedContext(ctx context.Context, fn func(*disk) error) error {
 	lock, err := os.OpenFile(s.path+".lock", os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0600)
 	if err != nil {
 		return storage
 	}
 	defer lock.Close()
-	if syscall.Flock(int(lock.Fd()), syscall.LOCK_EX) != nil {
-		return storage
+	for {
+		if ctx.Err() != nil {
+			return networkError(ctx)
+		}
+		err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		if err == nil {
+			break
+		}
+		if err != syscall.EWOULDBLOCK {
+			return storage
+		}
+		select {
+		case <-ctx.Done():
+			return networkError(ctx)
+		case <-time.After(10 * time.Millisecond):
+		}
 	}
 	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
 	marker, err := io.ReadAll(io.LimitReader(lock, 33))
@@ -174,7 +193,10 @@ func (d *disk) view() Config {
 	return c
 }
 func (s *Service) Snapshot() (Config, error) {
+	return s.snapshot(context.Background())
+}
+func (s *Service) snapshot(ctx context.Context) (Config, error) {
 	var c Config
-	err := s.locked(func(d *disk) error { c = d.view(); return nil })
+	err := s.lockedContext(ctx, func(d *disk) error { c = d.view(); return nil })
 	return c, err
 }

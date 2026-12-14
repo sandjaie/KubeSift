@@ -62,7 +62,7 @@ export function AIProvidersSettings({ controller: c }: { controller: AIControlle
                 <strong>{p.name}</strong> {p.id === view.defaultID && <span className="ai-badge">Default</span>}
                 <small>
                   {def.name} · {p.model}
-                  {def.baseURL !== p.endpoint.baseURL && " · Custom gateway · " + new URL(p.endpoint.baseURL).host}
+                  {def.baseURL !== p.endpoint.baseURL && " · Custom gateway · " + p.endpoint.baseURL.slice("https://".length).split("/")[0]}
                 </small>
               </div>
               {p.id !== view.defaultID && (
