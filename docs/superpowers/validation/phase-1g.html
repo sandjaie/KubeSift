@@ -38,6 +38,19 @@
       <h1>Phase 1G · macOS release readiness</h1>
     </header>
     <main id="content">
+      <h2 id="azure-cli">Azure CLI selection · 14 December 2026</h2>
+      <p>
+        On macOS 27.2 with Finder's limited PATH and Homebrew Azure CLI 2.89.1, selecting a synthetic standard AKS context skipped helper
+        approval. An isolated empty CLI profile reported External login required with Retry. A custom fixture showed the Azure review, the
+        resolved local executable and redacted arguments and environment. Unit tests covered token retrieval with a fake runner, expiry,
+        cancellation, origin restrictions, alternate sources and helper lookup. Repository checks passed with 147 frontend tests. No live
+        AKS, signed installer or Store sandbox test ran.
+      </p>
+      <p>
+        Independent reviewer <code>aks_review</code> reviewed <code>410370a</code> through <code>d662b25</code>. KSF-001 (P1) found that an
+        unrelated executable at a candidate Azure CLI path could run. The fix resolves the link and requires a matching Homebrew Azure CLI
+        formula path. Regression tests cover a standalone file, an unrelated link and a formula link.
+      </p>
       <h2 id="settings-menu">macOS Settings menu · 14 December 2026</h2>
       <p>
         In an isolated development build, Settings… appeared between About and Services. The menu and Command–comma opened the existing

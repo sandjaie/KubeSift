@@ -27,6 +27,7 @@ import (
 )
 
 type PreviewRecord struct {
+	AzureCLI    bool     `json:"azureCLI"`
 	ID          string   `json:"id"`
 	Fingerprint string   `json:"fingerprint"`
 	Source      string   `json:"source"`
@@ -52,23 +53,22 @@ func NewGuard(store *Store) *Guard {
 }
 
 func Preview(r config.Resolved) (PreviewRecord, error) {
+	if r.StandardAKS() {
+		return PreviewRecord{}, model.Fail("invalid", "This context uses Azure CLI directly. Select the cluster to connect.")
+	}
 	if !r.HasHelper() {
 		return PreviewRecord{}, model.Fail("invalid", "Context has no credential helper")
 	}
-	cfg := r.RESTConfig()
+	return preview(r, r.RESTConfig())
+}
+func preview(r config.Resolved, cfg *rest.Config) (PreviewRecord, error) {
+	frozen, err := r.FreezeHelper()
+	if err != nil {
+		return PreviewRecord{}, err
+	}
+	path := frozen.HelperPath()
 	helper := cfg.ExecProvider
-	path, err := exec.LookPath(helper.Command)
-	if err != nil {
-		return PreviewRecord{}, model.Fail("helper_missing", "Credential helper executable is missing")
-	}
-	path, err = filepath.Abs(path)
-	if err != nil {
-		return PreviewRecord{}, model.Fail("invalid", "Invalid helper path")
-	}
-	path, err = filepath.EvalSymlinks(path)
-	if err != nil {
-		return PreviewRecord{}, model.Fail("invalid", "Cannot resolve helper executable")
-	}
+	azure := config.UsesAzureCLI(helper)
 	if r.HelperPath() != "" && r.HelperPath() != path {
 		return PreviewRecord{}, model.Fail("trust_required", "Helper executable resolution changed")
 	}
@@ -97,7 +97,7 @@ func Preview(r config.Resolved) (PreviewRecord, error) {
 		return PreviewRecord{}, model.Fail("invalid", "Invalid helper configuration")
 	}
 	hash := sha256.Sum256(encoded)
-	p := PreviewRecord{ID: model.ID(), Fingerprint: hex.EncodeToString(hash[:]), Source: r.SourceDisplay(), Context: r.Name(), Executable: path, Args: []string{}, Env: []string{}}
+	p := PreviewRecord{AzureCLI: azure, ID: model.ID(), Fingerprint: hex.EncodeToString(hash[:]), Source: r.SourceDisplay(), Context: r.Name(), Executable: path, Args: []string{}, Env: []string{}}
 	for range helper.Args {
 		p.Args = append(p.Args, "[redacted]")
 	}
@@ -141,8 +141,14 @@ func (g *Guard) ApprovePreview(id string, current config.Resolved) error {
 	}
 	return g.store.approve(latest.Fingerprint, filepath.Base(latest.Executable)+" · "+latest.Context)
 }
+func (p PreviewRecord) reviewRequired() error {
+	if p.AzureCLI {
+		return model.Fail("trust_required", "Allow KubeSift to use your existing Azure credentials? Review kubelogin before connecting.")
+	}
+	return model.Fail("trust_required", "Review credential helper")
+}
 func (g *Guard) Check(r config.Resolved) error {
-	if !r.HasHelper() {
+	if !r.HasHelper() || r.StandardAKS() {
 		return nil
 	}
 	p, err := Preview(r)
@@ -150,12 +156,12 @@ func (g *Guard) Check(r config.Resolved) error {
 		return err
 	}
 	if g.store == nil {
-		return model.Fail("trust_required", "Review credential helper")
+		return p.reviewRequired()
 	}
 	g.store.mu.Lock()
 	defer g.store.mu.Unlock()
 	if !g.store.allowedLocked(p.Fingerprint) {
-		return model.Fail("trust_required", "Review credential helper")
+		return p.reviewRequired()
 	}
 	return nil
 }
@@ -173,7 +179,10 @@ func (g *Guard) Authenticate(ctx context.Context, r config.Resolved) (*rest.Conf
 	if !r.HasHelper() {
 		return cfg, nil
 	}
-	p, err := Preview(r)
+	if r.StandardAKS() {
+		return g.azureToken(ctx, cfg)
+	}
+	p, err := preview(r, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -216,12 +225,12 @@ func (g *Guard) Authenticate(ctx context.Context, r config.Resolved) (*rest.Conf
 	var data []byte
 	// Serialize authorization with process start: revocation blocks every future invocation.
 	if g.store == nil {
-		return nil, model.Fail("trust_required", "Review credential helper")
+		return nil, p.reviewRequired()
 	}
 	g.store.mu.Lock()
 	if !g.store.allowedLocked(p.Fingerprint) {
 		g.store.mu.Unlock()
-		return nil, model.Fail("trust_required", "Review credential helper")
+		return nil, p.reviewRequired()
 	}
 	if runCtx.Err() != nil {
 		g.store.mu.Unlock()

@@ -31,6 +31,10 @@ Light and dark themes share the same workspace layout, with the system appearanc
 
 KubeSift is designed to reuse local kubeconfig files and their authentication flows, including OpenShift `oc login`, AWS CLI/SSO for EKS and Azure CLI credentials for AKS. Credential helpers require review before execution; remembered trust can be revoked and executable configuration changes require another review.
 
+On macOS, select a standard public-cloud AKS context in your default `~/.kube/config` to use the existing Homebrew Azure CLI session directly. KubeSift requests an AKS token without starting SSO or executing the configured helper. Custom configurations and imported files still require review.
+
+For reviewed helpers, if Finder cannot locate a bare `kubelogin` on PATH, KubeSift also checks `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`. For Azure CLI mode it can add the directory containing `az` to the helper’s PATH unless the kubeconfig overrides PATH. Use **Settings → Credential-helper trust** to review the context, source and executable. Only approve a helper you trust, then select **Connect**. If Azure CLI sign-in has expired, renew it in Terminal and retry.
+
 Kubernetes RBAC remains authoritative. Every operation belongs to an explicit cluster and resource target, so switching tabs cannot silently redirect an action.
 
 KubeSift does not install agents, monitoring stacks or other infrastructure for its own functionality. Metrics come from services already available in the cluster. User-initiated Helm chart and Operator installations are separate, explicit operations with permission checks and confirmations.

@@ -75,7 +75,7 @@
           </tr>
         </table>
       </div>
-      <h2>Credential-helper trust</h2>
+      <h2 id="credential-helper-trust">Credential-helper trust</h2>
       <p>
         Review the resolved executable, arguments, kubeconfig source and configured environment overrides before the first run. Remember
         approval; prompt again when executable configuration changes. Resolve paths before matching trust so a PATH change cannot silently
@@ -86,6 +86,12 @@
         baseline: a routine binary upgrade at the same path does not count as configuration change; executable integrity checking can be
         evaluated separately. This trust mechanism is not a sandbox for an approved helper. Never execute a helper merely to preview an
         untrusted kubeconfig.
+      </p>
+      <p>
+        For the standard macOS AKS path, selecting a context in the default <code>~/.kube/config</code> uses a built-in Azure CLI request.
+        Require a verified HTTPS endpoint under <code>.azmk8s.io</code>, cluster CA, standard public AKS audience and the exact Azure CLI
+        login configuration without environment, proxy or TLS overrides. Run only Homebrew Azure CLI with fixed token arguments, never a
+        command supplied by the file. Restrict token use to the selected origin. All other executable helpers retain review.
       </p>
       <h2>RBAC and mutations</h2>
       <p>

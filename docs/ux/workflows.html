@@ -124,9 +124,11 @@
         invalidates stale requests/targets as required by the architecture. Never replay commands or mutations when reconnecting.
       </p>
       <p>
-        Configured, approved credential helpers may retrieve credentials for an explicitly selected connection under the existing trust
-        policy. This is separate from an app-managed interactive login. If a helper requires login or interaction, report that the user must
-        complete it externally. Do not silently open a browser or prompt for credentials.
+        Selecting a standard AKS context on macOS uses the existing CLI session without an approval prompt. For other kubelogin
+        configurations using Azure CLI, explain that KubeSift can use existing Azure credentials. Show the executable and source before
+        approval. Keep Connect separate from approval. Configured, approved credential helpers may retrieve credentials for an explicitly
+        selected connection under the existing trust policy. This is separate from an app-managed interactive login. If a helper requires
+        login or interaction, report that the user must complete it externally. Do not silently open a browser or prompt for credentials.
       </p>
       <p>
         Phase 1C.1 is implemented. Later Phase 1C capabilities remain separate. The

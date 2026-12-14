@@ -95,8 +95,10 @@
       <p>
         Use Kubernetes kubeconfig loading semantics for default paths, KUBECONFIG and added files. Reuse configured tokens/certificates and
         trusted exec helpers rather than scraping cloud credential caches. Support helper-path configuration for Finder-launched apps; test
-        expiry, missing helpers, externally completed login and reload. AKS may require a configured helper such as kubelogin. Honor
-        configured CA/proxy settings; surface VPN/network failures distinctly. See the security model for trust rules.
+        expiry, missing helpers, externally completed login and reload. On macOS the standard AKS context uses the existing Azure CLI
+        session directly under the <a href="../security/security-model.html#credential-helper-trust">helper trust policy</a>. Other AKS
+        contexts may require kubelogin. Honor configured CA/proxy settings; surface VPN/network failures distinctly. See the security model
+        for trust rules.
       </p>
       <p>
         Users own interactive login and renewal in their terminal. KubeSift does not run oc login, AWS SSO login or Azure login, accept
