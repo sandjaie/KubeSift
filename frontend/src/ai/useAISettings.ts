@@ -76,6 +76,6 @@ export function useAISettings(sources: SourceResult[]) {
       setSaving(false);
     }
   }
-  return { view, error, loading, saving, refresh, apply, discover: api.DiscoverAIModels, cancel: api.CancelAIDiscovery };
+  return { sources, view, error, loading, saving, refresh, apply, discover: api.DiscoverAIModels, cancel: api.CancelAIDiscovery };
 }
 export type AIController = ReturnType<typeof useAISettings>;

@@ -54,6 +54,7 @@ import { listOperationResults, closeApply, closeEdit, type CreatedResourceOpenin
 import { OperationResults, useOperationResults } from "./operations/OperationResults";
 import { useAISettings } from "./ai/useAISettings";
 import { AIProvidersSettings } from "./settings/AIProvidersSettings";
+import { ClusterAssignments, AssignmentDialog } from "./settings/ClusterAssignments";
 import "./styles.css";
 export default function App() {
   const controller = useConnections();
@@ -63,6 +64,7 @@ export default function App() {
   const [dockSession, setDockSession] = useState("");
   const [startSession, setStartSession] = useState<{ kind: "terminal" | "forward"; data: ResourceDetail; tab: string; cluster: string }>();
   const { state } = controller;
+  const [aiTarget, setAiTarget] = useState<CatalogEntry>();
   const aiSettings = useAISettings(state.sources);
   const [page, setPage] = useState<"clusters" | "workspace" | "settings">("clusters");
   const [aiOpen, setAiOpen] = useState(false);
@@ -702,7 +704,12 @@ export default function App() {
         <div className="page-body">
           {page === "settings" ? (
             <SettingsPage
-              ai={<AIProvidersSettings controller={aiSettings} />}
+              ai={
+                <>
+                  <AIProvidersSettings controller={aiSettings} />
+                  <ClusterAssignments controller={aiSettings} onClusters={() => setPage("clusters")} />
+                </>
+              }
               preferences={preferences}
               error={settingsError}
               saving={saving || !loaded}
@@ -921,6 +928,8 @@ export default function App() {
             </>
           ) : (
             <ClusterList
+              aiView={aiSettings.view}
+              onAISettings={setAiTarget}
               sources={state.sources}
               connections={state.tabs}
               loading={state.loading}
@@ -941,6 +950,11 @@ export default function App() {
             onCommit={commitSize}
           />
           <InvestigationPanel
+            onSettings={() => {
+              setAiOpen(false);
+              settings();
+              requestAnimationFrame(() => document.getElementById("ai-providers")?.focus());
+            }}
             onClose={() => {
               setAiOpen(false);
               aiButton.current?.focus();
@@ -948,6 +962,7 @@ export default function App() {
           />
         </div>
       </div>
+      {aiTarget && <AssignmentDialog controller={aiSettings} entry={aiTarget} onClose={() => setAiTarget(undefined)} />}
       <InteractiveSessions
         controller={interactive}
         logs={logs}
