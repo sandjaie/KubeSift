@@ -16,7 +16,6 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	api "k8s.io/client-go/tools/clientcmd/api"
 	"net/url"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -45,10 +44,10 @@ func (r Resolved) Source() string        { return r.source }
 func (r Resolved) SourceDisplay() string { return r.sources }
 func (r Resolved) HelperPath() string    { return r.helperPath }
 func (r Resolved) FreezeHelper() (Resolved, error) {
-	if !r.HasHelper() {
+	if !r.HasHelper() || r.StandardAKS() {
 		return r, nil
 	}
-	path, err := exec.LookPath(r.cfg.ExecProvider.Command)
+	path, err := findLocalTool(r.cfg.ExecProvider.Command)
 	if err != nil {
 		return r, model.Fail("helper_missing", "Credential helper executable is missing")
 	}
@@ -68,6 +67,9 @@ func (r Resolved) RESTConfig() *rest.Config {
 	copy := rest.CopyConfig(r.cfg)
 	if copy.ExecProvider != nil {
 		copy.ExecProvider = copy.ExecProvider.DeepCopy()
+		if !r.StandardAKS() {
+			configureAzureCLI(copy.ExecProvider)
+		}
 	}
 	copy.CAData = append([]byte(nil), copy.CAData...)
 	copy.CertData = append([]byte(nil), copy.CertData...)

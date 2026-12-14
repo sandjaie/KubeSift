@@ -4,6 +4,7 @@ Updated 2026-12-14. Current integration branch is `develop`.
 
 ## Phase 1G · macOS release readiness
 
+- [Azure CLI selection](../../docs/superpowers/validation/phase-1g.html#azure-cli) verified with synthetic contexts for 0.5.1. Distribution requires the personal signing Mac. See the [plan](../../docs/superpowers/plans/2026-12-14-azure-helper.md).
 - [macOS Settings menu](../../docs/superpowers/validation/phase-1g.html#settings-menu) verified for the next release. See the [plan](../../docs/superpowers/plans/2026-12-14-macos-settings-menu.md).
 - KubeSift 0.5.0 is [available on GitHub](https://github.com/sandjaie/KubeSift/releases/tag/v0.5.0). Apple shows **Waiting for Review** for [the submitted macOS build](https://appstoreconnect.apple.com/apps/6845710403/distribution/reviewsubmissions/details/1b871440-7f67-4cd5-8ecf-e63c9c2fc1ca). Automatic release is enabled. Check daily, then verify the public download and publish both Store links. Resume from the [release workflow](../../docs/engineering/gitworkflow.md#mac-app-store-delivery-for-every-release) and [0.5.0 evidence](../../docs/superpowers/validation/phase-1g.html#release-050). Feature development can continue on current `origin/develop`. OpenShift remains experimental. The [plan](../../docs/superpowers/plans/2026-11-23-phase-1g-release-readiness.md) retains outstanding acceptance coverage.
 
