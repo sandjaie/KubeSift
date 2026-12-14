@@ -52,6 +52,8 @@ import { applyEditorHidden, settleApplyEditor } from "./operations/applyState";
 import { EditDialog } from "./operations/EditDialog";
 import { listOperationResults, closeApply, closeEdit, type CreatedResourceOpening } from "./operations/api";
 import { OperationResults, useOperationResults } from "./operations/OperationResults";
+import { useAISettings } from "./ai/useAISettings";
+import { AIProvidersSettings } from "./settings/AIProvidersSettings";
 import "./styles.css";
 export default function App() {
   const controller = useConnections();
@@ -61,6 +63,7 @@ export default function App() {
   const [dockSession, setDockSession] = useState("");
   const [startSession, setStartSession] = useState<{ kind: "terminal" | "forward"; data: ResourceDetail; tab: string; cluster: string }>();
   const { state } = controller;
+  const aiSettings = useAISettings(state.sources);
   const [page, setPage] = useState<"clusters" | "workspace" | "settings">("clusters");
   const [aiOpen, setAiOpen] = useState(false);
   const [collapsedResourceGroups, setCollapsedResourceGroups] = useState<string[]>([]);
@@ -699,6 +702,7 @@ export default function App() {
         <div className="page-body">
           {page === "settings" ? (
             <SettingsPage
+              ai={<AIProvidersSettings controller={aiSettings} />}
               preferences={preferences}
               error={settingsError}
               saving={saving || !loaded}

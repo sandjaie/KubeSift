@@ -1945,3 +1945,116 @@ textarea::placeholder {
   max-height: 16rem;
   overflow: auto;
 }
+
+/* Provider settings and bounded catalog results */
+.ai-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.ai-line > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.ai-line h2 {
+  margin: 0;
+}
+.ai-rows:not(:empty),
+.ai-confirm {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin-top: 14px;
+}
+.ai-rows > .ai-line,
+.ai-confirm {
+  padding: 13px 16px;
+}
+.ai-rows > .ai-line + .ai-line {
+  border-top: 1px solid var(--line);
+}
+.ai-badge {
+  color: var(--accent-ink);
+  background: var(--selection);
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 5px;
+}
+.ai-add::before {
+  content: "+ ";
+}
+.ai-line small,
+.ai-form small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 5px;
+}
+.ai-form fieldset {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.ai-form,
+.ai-form label,
+.ai-form details[open] label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.ai-form summary {
+  cursor: pointer;
+  color: var(--accent-ink);
+}
+.ai-form input,
+.ai-form select {
+  width: 100%;
+  min-width: 0;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px;
+}
+.ai-results {
+  max-height: 160px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.ai-results button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ai-results button[aria-selected="true"] {
+  background: var(--selection);
+}
+.ai-form [role="alert"] {
+  color: var(--danger);
+}
+.ai-footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--overlay);
+  padding: 10px 0;
+  justify-content: flex-end;
+}
+.ai-footer > button:first-child {
+  flex: none;
+}
+dialog:has(.ai-form) .modal-header {
+  position: sticky;
+  top: 0;
+  background: var(--overlay);
+  z-index: 1;
+  padding-bottom: 8px;
+}
