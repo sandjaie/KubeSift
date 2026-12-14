@@ -36,7 +36,7 @@
 
 **Interfaces:** Define `Provider` values `claude|openai|openrouter`, `Auth` values `apiKey|bearer`, `Endpoint{Provider, BaseURL, Auth}`, `Profile{ID, Revision, Name, Endpoint, Model}`, `Target{SourceID, SnapshotID, Context}` and native `Identity{Target, Fingerprint}`. Use opaque strings for IDs and revisions. `Assignment` stores source, context, fingerprint, mode (`inherit|profile|disabled`) and optional profile ID. `Config` holds a revision, default ID, profiles and assignments. `Resolution` contains only the spec's safe routing fields and status.
 
-- [ ] Write table tests first. Include these assertions using local fixture helpers and the same typed inputs as production.
+- [x] Write table tests first. Include these assertions using local fixture helpers and the same typed inputs as production.
 
 - `TestNormalizeProfile` expects the next generated name after Claude and claude 2 to be Claude 3.
 - `TestProfileBounds` rejects profile 33 and permits editing profile 32.
@@ -50,10 +50,10 @@ if err != nil || got != "https://gateway.invalid/team/v1/models" { t.Fatal("unex
 - `TestIdentityReview` expects review for a changed fingerprint, even on saved inheritance.
 - `TestRouting` expects an unavailable result for a missing pin despite a valid default.
 
-- [ ] Run `go test ./internal/ai -run 'Profile|Endpoint|Routing|Identity'`. Confirm the missing policy fails the tests.
-- [ ] Implement `NormalizeProfile(p Profile, existing []Profile) (Profile, error)`, `CatalogURL(e Endpoint) (string, error)` and `Resolve(c Config, id Identity) Resolution`. Match the spec table exactly. Lowercase scheme and host, preserve path prefix and nondefault port, reject secrets in URI components, encoded separators, backslashes, traversal and full catalog URLs. Only official authentication at the default destination. Compare canonical endpoint tuples. Do not accept a credential as a URL or interpolate model IDs into paths.
-- [ ] Add tests for both sides of every limit, duplicate explicit names, controls, whitespace, default ports, malformed URLs and missing default. Exercise duplicate context names across sources, untouched inheritance, disabled, stale and unavailable identities, pinned profile surviving default change, refresh with matching fingerprint and returning to explicit inheritance. Validate profile references and reject invalid mode combinations. Never bind by active tab.
-- [ ] Run `go test ./internal/ai` and confirm PASS. Commit **feat: phase2a1-task1 define AI profile and routing policy**.
+- [x] Run `go test ./internal/ai -run 'Profile|Endpoint|Routing|Identity'`. Confirm the missing policy fails the tests.
+- [x] Implement `NormalizeProfile(p Profile, existing []Profile) (Profile, error)`, `CatalogURL(e Endpoint) (string, error)` and `Resolve(c Config, id Identity) Resolution`. Match the spec table exactly. Lowercase scheme and host, preserve path prefix and nondefault port, reject secrets in URI components, encoded separators, backslashes, traversal and full catalog URLs. Only official authentication at the default destination. Compare canonical endpoint tuples. Do not accept a credential as a URL or interpolate model IDs into paths.
+- [x] Add tests for both sides of every limit, duplicate explicit names, controls, whitespace, default ports, malformed URLs and missing default. Exercise duplicate context names across sources, untouched inheritance, disabled, stale and unavailable identities, pinned profile surviving default change, refresh with matching fingerprint and returning to explicit inheritance. Validate profile references and reject invalid mode combinations. Never bind by active tab.
+- [x] Run `go test ./internal/ai` and confirm PASS. Commit **feat: phase2a1-task1 define AI profile and routing policy**.
 
 ## Task 2 · Durable configuration and macOS credentials
 
