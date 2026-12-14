@@ -97,3 +97,36 @@ contexts:
 		t.Fatal("imported config skipped trust")
 	}
 }
+
+func TestHomebrewAzureCLI(t *testing.T) {
+	for _, target := range []string{"bin/az", "Cellar/other/1/bin/az", "Cellar/azure-cli/1/bin/az"} {
+		t.Run(target, func(t *testing.T) {
+			prefix, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			link := filepath.Join(prefix, "bin", "az")
+			path := filepath.Join(prefix, target)
+			for _, p := range []string{link, path} {
+				if err := os.MkdirAll(filepath.Dir(p), 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.WriteFile(path, []byte("fixture"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if link != path {
+				if err := os.Symlink(path, link); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want := ""
+			if target == "Cellar/azure-cli/1/bin/az" {
+				want = path
+			}
+			if got := homebrewAzureCLI(prefix); got != want {
+				t.Fatalf("resolved %q, wanted %q", got, want)
+			}
+		})
+	}
+}

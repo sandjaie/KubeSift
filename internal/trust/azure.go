@@ -14,6 +14,8 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/sandjaie/KubeSift/internal/config"
@@ -31,11 +33,9 @@ func (g *Guard) azureToken(ctx context.Context, cfg *rest.Config) (*rest.Config,
 	if g.runner != nil {
 		data, err = g.runner(ctx, path, args, nil)
 	} else {
-		if _, e := exec.LookPath(path); e != nil {
-			path = "/usr/local/bin/az"
-			if _, e := exec.LookPath(path); e != nil {
-				return nil, model.Fail("helper_missing", "Azure CLI is missing. Install Azure CLI with Homebrew.")
-			}
+		path = homebrewAzureCLI("/opt/homebrew", "/usr/local")
+		if path == "" {
+			return nil, model.Fail("helper_missing", "Azure CLI is missing. Install Azure CLI with Homebrew.")
 		}
 		cmd := exec.CommandContext(ctx, path, args...)
 		cmd.Dir = "/"
@@ -83,3 +83,26 @@ func (t aksTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return t.next.RoundTrip(req)
 }
 func (t aksTransport) WrappedRoundTripper() http.RoundTripper { return t.next }
+
+// Follow the formula link once and execute only its canonical Cellar entry.
+func homebrewAzureCLI(prefixes ...string) string {
+	for _, prefix := range prefixes {
+		path, err := filepath.EvalSymlinks(filepath.Join(prefix, "bin", "az"))
+		if err != nil {
+			continue
+		}
+		root := filepath.Join(prefix, "Cellar", "azure-cli")
+		rel, err := filepath.Rel(root, path)
+		if err != nil || !filepath.IsLocal(rel) {
+			continue
+		}
+		parts := strings.Split(rel, string(filepath.Separator))
+		if len(parts) != 3 || parts[1] != "bin" || parts[2] != "az" {
+			continue
+		}
+		if _, err = exec.LookPath(path); err == nil {
+			return path
+		}
+	}
+	return ""
+}
