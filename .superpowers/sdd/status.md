@@ -4,7 +4,7 @@ Updated 2026-12-14. Current integration branch is `develop`.
 
 ## Phase 2A.1 · AI provider configuration
 
-- [Plan](../../docs/superpowers/plans/2026-12-14-phase-2a1-ai-provider-configuration.md) · Task 3 · Synthetic provider requests, cancellation and catalog bounds passed race tests. Next is the desktop bridge.
+- [Plan](../../docs/superpowers/plans/2026-12-14-phase-2a1-ai-provider-configuration.md) · Task 4 · Source and desktop tests, race checks, stable bindings and typecheck passed. Next is the profile editor.
 
 
 ## Phase 1G · macOS release readiness

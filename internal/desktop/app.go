@@ -28,6 +28,7 @@ func Run(assets fs.FS) error {
 	prefs := newPreferencesService()
 	explorerService := newExplorerService(service)
 	explorerService.prefs = prefs
+	aiService := newAIService(explorerService)
 	var lock sync.Mutex
 	var timer *time.Timer
 	closing := false
@@ -45,7 +46,8 @@ func Run(assets fs.FS) error {
 		}
 		return false
 	}}
-	app := application.New(application.Options{Name: "KubeSift", Description: "Cluster workspace", Services: []application.Service{application.NewService(service), application.NewService(prefs), application.NewService(explorerService)}, Assets: application.AssetOptions{Handler: application.AssetFileServerFS(assets)}, Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true}, ShouldQuit: guard.shouldQuit, OnShutdown: func() {
+	app := application.New(application.Options{Name: "KubeSift", Description: "Cluster workspace", Services: []application.Service{application.NewService(service), application.NewService(prefs), application.NewService(explorerService), application.NewService(aiService)}, Assets: application.AssetOptions{Handler: application.AssetFileServerFS(assets)}, Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true}, ShouldQuit: guard.shouldQuit, OnShutdown: func() {
+		aiService.shutdown()
 		lock.Lock()
 		closing = true
 		if timer != nil {
