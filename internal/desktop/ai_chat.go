@@ -83,3 +83,32 @@ func (s *AIService) ResetChat(id string) error {
 	}
 	return a.Reset(id)
 }
+
+func (s *AIService) NewChat(target ai.ChatTarget) (ai.ChatView, error) {
+	a, e := s.chatStore()
+	if e != nil {
+		return ai.ChatView{}, e
+	}
+	return a.New(target)
+}
+func (s *AIService) ListChats(anchorID, query string) ([]ai.ThreadSummary, error) {
+	a, e := s.chatStore()
+	if e != nil {
+		return nil, e
+	}
+	return a.List(anchorID, query)
+}
+func (s *AIService) RenameChat(id, title string) (ai.ThreadSummary, error) {
+	a, e := s.chatStore()
+	if e != nil {
+		return ai.ThreadSummary{}, e
+	}
+	return a.Rename(id, title)
+}
+func (s *AIService) DeleteChat(id string) error {
+	a, e := s.chatStore()
+	if e != nil {
+		return e
+	}
+	return a.Delete(id)
+}

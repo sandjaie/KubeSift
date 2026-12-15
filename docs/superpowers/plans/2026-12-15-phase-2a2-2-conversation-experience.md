@@ -45,8 +45,8 @@ Rename(id, title string) (ThreadSummary, error)
 Delete(id string) error
 ```
 
-- [ ] Write `TestChatHistoryScope` with two chats on A, another source with the same context label, a changed fingerprint and General. Search by title and text. Verify no queries, titles or other chats enter a provider payload. Test concurrent requests under one profile with distinct models.
-- [ ] Add `TestChatHistoryDelete` for deletion during streaming, queued callbacks, payload removal and released capacity. Test deleting the active, inactive and last thread. Use a blocked transport and release it after deletion.
+- [x] Write `TestChatHistoryScope` with two chats on A, another source with the same context label, a changed fingerprint and General. Search by title and text. Verify no queries, titles or other chats enter a provider payload. Test concurrent requests under one profile with distinct models.
+- [x] Add `TestChatHistoryDelete` for deletion during streaming, queued callbacks, payload removal and released capacity. Test deleting the active, inactive and last thread. Use a blocked transport and release it after deletion.
 
 ```go
 if _, err := chats.Sent(a.ThreadID, requestID); err == nil { t.Fatal("payload retained") }
@@ -54,11 +54,11 @@ if _, err := chats.View(a.ThreadID); err == nil { t.Fatal("deleted thread return
 if v, err := chats.View(b.ThreadID); err != nil || v.Model != otherModel { t.Fatal("sibling changed") }
 ```
 
-- [ ] Run `go test ./internal/ai ./internal/desktop -run ChatHistory` and confirm RED.
-- [ ] Index threads by their opaque ID and group by the native identity from the first plan, excluding snapshot churn. General is a separate group. `Open` returns an existing thread for that target or creates the first. The controller restores the last deliberate selection by ID. `New` always creates a fresh ID with current routing, no inherited text, drafts, overrides or consent. Preserve stale chats as readable only. Reuse the existing cancellation and cleanup operation for Delete. Keep Reset available until Task 2 migrates its callers.
-- [ ] Derive list scope from the native anchor thread, including for read-only groups. Use monotonically numbered local titles such as Chat 1. Accept trimmed titles of 1–80 Unicode characters without controls or recognizable credentials. Bound query length to 256 characters. Use case-insensitive literal matching on titles and visible message text, newest-created first. Return summaries only. Test blank, Unicode, duplicate and oversized titles, regex characters as text, removed targets and capacity exhaustion.
-- [ ] Add `TestChatHistoryBridge` for safe generated fields and no vault, network, disk writes or implicit connections on history operations. Run `wails3 task bindings`, `go test -race ./internal/ai ./internal/desktop` and `npm run typecheck`. Require PASS and inspect generated changes.
-- [ ] Commit **feat: phase2a2-2-task1 manage isolated session threads**.
+- [x] Run `go test ./internal/ai ./internal/desktop -run ChatHistory` and confirm RED.
+- [x] Index threads by their opaque ID and group by the native identity from the first plan, excluding snapshot churn. General is a separate group. `Open` returns an existing thread for that target or creates the first. The controller restores the last deliberate selection by ID. `New` always creates a fresh ID with current routing, no inherited text, drafts, overrides or consent. Preserve stale chats as readable only. Reuse the existing cancellation and cleanup operation for Delete. Keep Reset available until Task 2 migrates its callers.
+- [x] Derive list scope from the native anchor thread, including for read-only groups. Use monotonically numbered local titles such as Chat 1. Accept trimmed titles of 1–80 Unicode characters without controls or recognizable credentials. Bound query length to 256 characters. Use case-insensitive literal matching on titles and visible message text, newest-created first. Return summaries only. Test blank, Unicode, duplicate and oversized titles, regex characters as text, removed targets and capacity exhaustion.
+- [x] Add `TestChatHistoryBridge` for safe generated fields and no vault, network, disk writes or implicit connections on history operations. Run `wails3 task bindings`, `go test -race ./internal/ai ./internal/desktop` and `npm run typecheck`. Require PASS and inspect generated changes.
+- [x] Commit **feat: phase2a2-2-task1 manage isolated session threads**.
 
 ### Task 2 · Present local history and independent conversations
 

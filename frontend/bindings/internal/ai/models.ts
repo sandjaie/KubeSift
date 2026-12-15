@@ -30,6 +30,7 @@ export interface ChatTarget {
 }
 
 export interface ChatView {
+  groupID: string;
   threadID: string;
   version: number;
   target: ChatTarget;
@@ -117,6 +118,14 @@ export interface Target {
   sourceID: string;
   snapshotID: string;
   context: string;
+}
+
+export interface ThreadSummary {
+  threadID: string;
+  title: string;
+  status: string;
+  model: string;
+  version: number;
 }
 
 export interface Turn {

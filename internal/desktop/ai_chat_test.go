@@ -160,3 +160,32 @@ func TestAIChatInvalidationOnImplicitReload(t *testing.T) {
 		})
 	}
 }
+
+func TestChatHistoryBridge(t *testing.T) {
+	s, target, path := chatDesktop(t)
+	before, _ := os.ReadFile(filepath.Join(filepath.Dir(path), "ai.json"))
+	x, e := s.NewChat(ai.ChatTarget{Cluster: target})
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.RenameChat(x.ThreadID, "local title"); e != nil {
+		t.Fatal(e)
+	}
+	rows, e := s.ListChats(x.ThreadID, "LOCAL")
+	if e != nil || len(rows) != 1 {
+		t.Fatal("search")
+	}
+	data, _ := json.Marshal(rows)
+	for _, v := range []string{"fingerprint", "question", "endpoint", "fixture-private", "sourceID", "target"} {
+		if strings.Contains(string(data), v) {
+			t.Fatal("unsafe summary")
+		}
+	}
+	if e = s.DeleteChat(x.ThreadID); e != nil {
+		t.Fatal(e)
+	}
+	after, _ := os.ReadFile(filepath.Join(filepath.Dir(path), "ai.json"))
+	if len(before) == 0 || string(before) != string(after) {
+		t.Fatal("changed metadata")
+	}
+}

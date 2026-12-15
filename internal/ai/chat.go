@@ -31,6 +31,7 @@ type Submission struct {
 	ConfirmedEndpoint *Endpoint `json:"confirmedEndpoint"`
 }
 type ChatView struct {
+	GroupID         string     `json:"groupID"`
 	ThreadID        string     `json:"threadID"`
 	Version         uint64     `json:"version"`
 	Target          ChatTarget `json:"target"`
@@ -50,6 +51,8 @@ type Payload struct {
 	Destination string `json:"destination"`
 }
 type thread struct {
+	number uint64
+	title  string
 	ChatView
 	bound            binding
 	sent             map[string]Payload
@@ -60,6 +63,7 @@ type thread struct {
 	charge, reserved int
 }
 type Chats struct {
+	next    uint64
 	s       *Service
 	guard   IdentityGuard
 	notify  func(ChatEvent)
@@ -72,7 +76,7 @@ type Chats struct {
 
 const sessionLimit = 16 << 20
 
-var capacity = errors.New("Chat capacity reached. Clear a chat with New chat to continue.")
+var capacity = errors.New("Chat capacity reached. Delete a chat from history to continue.")
 var reviewAgain = errors.New("Request changed. Review the payload again.")
 
 func NewChats(s *Service, guard IdentityGuard, notify func(ChatEvent)) *Chats {
@@ -98,36 +102,6 @@ func (a *Chats) withRoutes(ctx context.Context, fn func(Config, []Identity) erro
 			return fn(d.Config, ids)
 		})
 	})
-}
-func (a *Chats) Open(target ChatTarget) (view ChatView, err error) {
-	err = a.withRoutes(context.Background(), func(c Config, ids []Identity) error {
-		b, e := bindChat(c, ids, target)
-		if e != nil {
-			return e
-		}
-		for _, t := range a.threads {
-			if t.Target.General == target.General && t.Target.Cluster.SourceID == target.Cluster.SourceID && t.Target.Cluster.Context == target.Cluster.Context {
-				if t.Status != "blocked" {
-					if _, e = t.bound.recheck(c, ids); e != nil {
-						return e
-					}
-					t.bound = b
-					t.Target = target
-					t.Route = b.route
-				}
-				view = t.view()
-				return nil
-			}
-		}
-		if len(a.threads) >= 64 || a.used+maxRequest > sessionLimit {
-			return capacity
-		}
-		view = ChatView{ThreadID: model.ID(), Version: 1, Target: target, Route: b.route, Model: b.route.Model, Turns: []Turn{}, Status: "ready"}
-		a.threads[view.ThreadID] = &thread{ChatView: view, bound: b, sent: map[string]Payload{}, charge: maxRequest}
-		a.used += maxRequest
-		return nil
-	})
-	return
 }
 func (a *Chats) View(id string) (ChatView, error) {
 	a.mu.Lock()
@@ -224,7 +198,8 @@ func (a *Chats) prepare(q Submission, send bool) (payload Payload, v ChatView, e
 	}
 	return
 }
-func (a *Chats) Reset(id string) error {
+func (a *Chats) Reset(id string) error { return a.Delete(id) }
+func (a *Chats) Delete(id string) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if t := a.threads[id]; t != nil {

@@ -27,6 +27,10 @@ export function CancelAIDiscovery(id: string): $CancellablePromise<void> {
   return $Call.ByID(3886094097, id);
 }
 
+export function DeleteChat(id: string): $CancellablePromise<void> {
+  return $Call.ByID(2827842280, id);
+}
+
 export function DiscoverAIModels(id: string, q: ai$0.DiscoveryRequest): $CancellablePromise<ai$0.Catalog> {
   return $Call.ByID(1284847026, id, q);
 }
@@ -35,12 +39,24 @@ export function GetAISettings(): $CancellablePromise<$models.AIView> {
   return $Call.ByID(2849567344);
 }
 
+export function ListChats(anchorID: string, query: string): $CancellablePromise<ai$0.ThreadSummary[] | null> {
+  return $Call.ByID(2255728624, anchorID, query);
+}
+
+export function NewChat(target: ai$0.ChatTarget): $CancellablePromise<ai$0.ChatView> {
+  return $Call.ByID(1069110819, target);
+}
+
 export function OpenChat(target: ai$0.ChatTarget): $CancellablePromise<ai$0.ChatView> {
   return $Call.ByID(1649904291, target);
 }
 
 export function PreviewChat(q: ai$0.Submission): $CancellablePromise<ai$0.Payload> {
   return $Call.ByID(565989509, q);
+}
+
+export function RenameChat(id: string, title: string): $CancellablePromise<ai$0.ThreadSummary> {
+  return $Call.ByID(664417793, id, title);
 }
 
 export function ResetChat(id: string): $CancellablePromise<void> {
