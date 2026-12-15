@@ -8,13 +8,19 @@ Selecting a cluster should feel like selecting a working CLI context. The user c
 KubeSift   [open cluster tabs]    Operation results    View clusters    Settings    Ask AI
 ```
 
-Move **View clusters** from the AI assignments section to immediately before **Settings**. Keep it available with crowded tabs. The brand still opens the same page. One click on a cluster opens or focuses its tab. Keep the namespace and connection state visible. Identical names from different files still need a visible source distinction. Operation results keeps its existing session history and progress behavior.
+Place **View clusters** immediately before **Settings**. Keep it available with crowded tabs. The brand and the single Settings shortcut lead to the same page. Operation results keeps its session history and progress behavior.
+
+## One Clusters page
+
+Keep the existing searchable cluster cards. Clicking a card opens or focuses its tab. Show the real context name, optional label, namespace, connection state and effective model. Keep source information available to distinguish identical names from different files. Give each card a separate **Manage** action. It opens controls for that cluster without connecting or changing the active tab.
+
+- Edit or clear a custom label. Keep the existing 30-character limit, search and tab display. Keep the real context name visible.
+- Choose **Application default**, a saved provider profile and model, or **Disable AI**. Allow choosing a different model for that cluster using the existing model picker without changing the shared profile. Show the effective provider and model before saving. Bind an override to the selected profile and target identity. Preserve existing assignments. Never silently change credentials or models. Clearing the override restores the profile model. Returning to the application default clears the explicit choice.
+- Keep disconnected and unavailable assignments manageable here. Keep stale identity checks and explicit confirmation. Never connect, discover models, send a chat or invoke a helper merely by opening Manage. Only load models on an explicit request, preserving destination confirmation and manual entry.
 
 ## Settings
 
-- **Kubeconfig files** shows where clusters come from, how many contexts each file provides and how to reload or add a file. Explain the default path. Put optional environment labels in each cluster’s details under its source. Preserve saved labels and identity checks.
-- **AI → AI profiles by cluster** controls provider selection or disabling AI. Keep those controls distinct from connecting and make the list collapsible. Preserve all assignments and explicit disablement.
-- **Advanced → Credential helpers** keeps trusted program management and revocation available. Direct review from a blocked custom connection opens the relevant controls. Explain which local program needs permission.
+Keep one **View clusters** shortcut. Remove the standalone Cluster labels and Cluster assignments lists and the general helper context selector. Do not duplicate the cluster catalog. Keep provider credentials, application default, appearance, Helm and kubeconfig file management here. Show the effective default file and counts, reload, add, disable and remove actions. Preserve scoped impact confirmations for changes that affect existing assignments or tabs. Preserve trusted program revocation under Advanced. Only show executable review in response to a specific connection that requires it.
 
 ## Connection rules
 
@@ -24,4 +30,4 @@ Use the [standard AKS connection](2026-12-14-azure-helper-design.md) for eligibl
 
 ## Verification and boundaries
 
-Use synthetic files and fake token responses. Cover a repeated default file, symlinks, an independent file with the same context name, disabled and stale sources, AI disabled on one copy, tab focus, header overflow and custom helper review. Verify the normal launch separately from the local-only AI test launcher. No corporate cluster or provider calls, changes to user sources, new clusters, release or AI feature work.
+Use synthetic files and fake token responses. Cover a repeated default file, symlinks, an independent file with the same context name, disabled and stale sources, AI disabled on one copy, tab focus, header overflow, label changes, isolation between two clusters sharing a provider, model clearing, stale settings and custom helper review. Verify the normal launch separately from the local-only AI test launcher. No corporate cluster or provider calls, changes to user sources, new clusters, release or changes to investigation behavior.
