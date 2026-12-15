@@ -25,27 +25,36 @@ var missing = errors.New("Key missing. Replace it in Settings.")
 var vaultError = errors.New("Keychain unavailable. Unlock and retry or replace the key.")
 
 func (s *Service) saved(ctx context.Context, revision, id string, ep Endpoint) (string, error) {
-	var secret string
-	err := s.lockedContext(ctx, func(d *disk) error {
+	var ref, installation string
+	validate := func(d *disk) error {
 		i := d.Config.index(id)
 		if d.Config.Revision != revision || i < 0 || d.Config.Profiles[i].Endpoint != ep {
 			return stale
 		}
-		ref := d.Refs[id]
-		item, e := s.readCredential(ctx, ref)
-		if ctx.Err() != nil {
-			return networkError(ctx)
+		if ref != "" && (ref != d.Refs[id] || installation != d.Installation) {
+			return stale
 		}
-		if e == missing {
-			return missing
-		}
-		if e != nil || item.Ref != ref || item.ProfileID != id || item.Installation != d.Installation || item.Endpoint != ep || !validKey(item.Secret) {
-			return vaultError
-		}
-		secret = item.Secret
+		ref = d.Refs[id]
+		installation = d.Installation
 		return nil
-	})
-	return secret, err
+	}
+	if err := s.lockedContext(ctx, validate); err != nil {
+		return "", err
+	}
+	item, e := s.readCredential(ctx, ref)
+	if ctx.Err() != nil {
+		return "", networkError(ctx)
+	}
+	if e == missing {
+		return "", missing
+	}
+	if e != nil || item.Ref != ref || item.ProfileID != id || item.Installation != installation || item.Endpoint != ep || !validKey(item.Secret) {
+		return "", vaultError
+	}
+	if err := s.lockedContext(ctx, validate); err != nil {
+		return "", err
+	}
+	return item.Secret, nil
 }
 func (s *Service) cleanup(d *disk) {
 	pending := d.Pending

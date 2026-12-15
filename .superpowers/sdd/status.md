@@ -4,7 +4,7 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.2 · Ask AI conversations
 
-- [Foundation plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md) · Task 3 · Provider transport and fragmented stream tests passed under race detection. Next are thread lifetimes.
+- [Foundation plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md) · Task 4 · Session, retry, stale route, credential and reply checks passed with race detection. Next is desktop integration.
 
 ## Phase 2A.1 · AI provider configuration
 
