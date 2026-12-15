@@ -39,4 +39,4 @@ Check stale snapshots, duplicate paths, conflicting assignments, explicit model 
 **Files** · UX workflows and mocks, phase evidence and checkpoint.
 **Interfaces** · Review the delta with the original whole-branch reviewer. Keep live acceptance open.
 
-- [ ] Run scripts/check.sh, race tests, binding stability checks and package checks. Document verification limits and obtain targeted rechecks. Leave live Phase 2A testing to the user.
+- [x] Run scripts/check.sh, race tests, binding stability checks and package checks. Document verification limits and obtain targeted rechecks. Leave live Phase 2A testing to the user.

@@ -106,6 +106,39 @@
         No open code findings. Packaged truncation, complete payload inspection and the three live investigations remain outstanding.
         Publication and merge await this evidence and review of any remaining changes.
       </p>
+      <h2 id="cluster-access">Cluster access and Settings follow-up</h2>
+      <p>
+        The user requested this <a href="../specs/2026-12-15-cluster-access-design.md">redesign</a> on the existing feature branch before
+        resuming live testing. See the <a href="../plans/2026-12-15-cluster-access.md">implementation plan</a>. Revision
+        64c791782b5be4cbeda5eae056ecb62e5699172e produced local build 0.5.0.201. The check script, Go vet and tests, 211 frontend tests in
+        51 files, lint, type checking and production frontend build passed. Race checks covered config, trust and the seven packages above.
+        The macappstore tests covered AI, investigation and desktop.
+      </p>
+      <p>
+        Mounted component tests covered both View clusters entry points, a single searchable list, separate Manage actions, label and model
+        changes, unavailable clusters and stale snapshots. An isolated test used the synthetic AKS fixture with both a default and an added
+        registration. The default used the fixed Azure CLI request with an injected token response and no approval. The separate
+        registration stayed outside automatic authentication. No live cluster, real token or provider was used in this check.
+      </p>
+      <p>
+        The same reviewer, agent_pr_review, examined the added scope from 444b42d8d0d8e7e3e63cb2824677c0152cc4e224 through
+        23ef6f4e7f32aaed1fff553e3eeb39a7a02b3c11. KSF-008 and KSF-009 blocked integration. The targeted follow-up through
+        64c791782b5be4cbeda5eae056ecb62e5699172e cleared all three findings without a merge-base change.
+      </p>
+      <ul>
+        <li>KSF-008 keeps explicit Connect bound to the new snapshot verified during custom helper approval.</li>
+        <li>KSF-009 compares underlying file identities to catch equivalent paths and hard links.</li>
+        <li>KSF-010 shows both source and assigned profile when disabling an unavailable cluster.</li>
+      </ul>
+      <p>
+        Regenerated bindings were stable. The local direct package and the temporary macappstore package passed strict signature checks. The
+        applied sandbox entitlements matched the repository file. The direct binary contains the expected build and cluster controls.
+        Neither package was launched. The temporary sandbox package was removed.
+      </p>
+      <p>
+        Desktop interaction on the updated build and live AKS access remain unverified. Earlier packaged UI observations apply only to the
+        revisions identified above. The live AI cases remain paused.
+      </p>
     </main>
   </body>
 </html>

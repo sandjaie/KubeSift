@@ -4,6 +4,8 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.3 · Read-only AI agent
 
+- [Cluster access follow-up](../../docs/superpowers/plans/2026-12-15-cluster-access.md) on the same branch · [Validation](../../docs/superpowers/validation/phase-2a3.html#cluster-access) records automated checks and KSF-008–010 clearance through `64c7917`. Live AI testing is paused. The user will try the updated Clusters page first. Live AKS access and interactive desktop checks on this build remain unverified.
+
 - [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · Task 8 · [Validation](../../docs/superpowers/validation/phase-2a3.html) records passing automated checks at `f89f8fa`, earlier desktop fixture coverage and review clearance of KSF-001–007. The corrected packages passed signature checks without launching. Packaged truncation and complete payload inspection remain open. The user will configure OpenAI later and run the three live cases. No PR or merge yet.
 
 ## Phase 2A.2 · Ask AI conversations
