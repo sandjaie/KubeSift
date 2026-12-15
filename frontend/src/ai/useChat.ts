@@ -119,26 +119,26 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       s.listAgain = true;
       return;
     }
+    const epoch = s.searchEpoch;
+    const id = anchor()?.view.threadID;
+    if (!id) {
+      s.results = [];
+      draw();
+      return;
+    }
     s.listing = true;
     try {
-      do {
-        s.listAgain = false;
-        const epoch = s.searchEpoch;
-        const id = anchor()?.view.threadID;
-        if (!id) {
-          s.results = [];
-        } else {
-          try {
-            const rows = await api.ListChats(id, s.query);
-            if (epoch === s.searchEpoch) s.results = rows ?? [];
-          } catch (e) {
-            if (epoch === s.searchEpoch) s.error = problem(e);
-          }
-        }
-        draw();
-      } while (s.listAgain);
+      const rows = await api.ListChats(id, query);
+      if (epoch === s.searchEpoch) s.results = rows ?? [];
+    } catch (e) {
+      if (epoch === s.searchEpoch) s.error = problem(e);
     } finally {
       s.listing = false;
+      draw();
+      if (s.listAgain) {
+        s.listAgain = false;
+        void search(s.query);
+      }
     }
   }
   function leave() {
@@ -276,6 +276,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
         s.query = "";
       }
       s.results = s.results.filter((t) => t.threadID !== id);
+      draw();
       await search(s.query);
     } catch (e) {
       if (group === s.group) s.error = problem(e);

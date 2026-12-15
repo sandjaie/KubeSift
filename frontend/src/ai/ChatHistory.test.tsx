@@ -177,3 +177,40 @@ test("rejects oversized title edits before the bridge and accepts 80 Unicode cha
   expect(api.RenameChat).toHaveBeenCalledWith("a", "😀".repeat(80));
   expect(host.querySelector('[aria-label="Chat title"]')).toBeNull();
 });
+
+test("removing the selected thread clears its draft before pending history returns", async () => {
+  await click("New chat");
+  act(() => chat.draft("remove me"));
+  let list!: (value: unknown) => void;
+  api.ListChats.mockReturnValueOnce(
+    new Promise((resolve) => {
+      list = resolve;
+    }),
+  );
+  await act(async () => {
+    void chat.search("");
+  });
+  await act(async () => chat.remove("b"));
+  expect(host.querySelector("textarea")).toBeNull();
+  expect(host.textContent).not.toContain("Chat 2");
+  expect(host.textContent).toContain("Chat 1");
+  api.ListChats.mockResolvedValue([{ threadID: "a", title: "Chat 1", status: "ready" }]);
+  await act(async () => list([{ threadID: "b", title: "Chat 2", status: "ready" }]));
+  expect(host.textContent).not.toContain("Chat 2");
+});
+
+test("new chat completes while a follow-up history read is pending", async () => {
+  const reads: ((value: unknown) => void)[] = [];
+  api.ListChats.mockImplementation(() => new Promise((resolve) => reads.push(resolve)));
+  await act(async () => {
+    void chat.newChat();
+  });
+  await act(async () => {
+    void chat.search("");
+    reads[0]([]);
+  });
+  expect(reads).toHaveLength(2);
+  expect(chat.creating).toBe(false);
+  expect(host.querySelector("textarea")).toBeTruthy();
+  await act(async () => reads[1]([]));
+});
