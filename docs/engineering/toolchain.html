@@ -71,6 +71,12 @@
         </table>
       </div>
       <p>The <a href="../../.github/workflows/check.yml">CI workflow</a> records the Go and Node.js versions used for automated checks.</p>
+      <p>
+        Settings displays the frontend package version followed by a numeric build suffix padded to at least three digits. Set
+        <code>KUBESIFT_BUILD_NUMBER</code> when building to supply a build sequence. Local builds use the available Git commit count, or 000
+        without Git history. This count can repeat across branches and rebuilds. The display suffix does not change the macOS bundle version
+        or Store build number.
+      </p>
       <h2 id="package-pins">Build and verify</h2>
       <p>Run these commands from the repository root.</p>
       <pre><code>npm ci

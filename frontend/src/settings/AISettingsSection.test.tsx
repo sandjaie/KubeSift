@@ -41,3 +41,13 @@ test("groups AI before Appearance", async () => {
   expect(c.discover).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });
+
+test("Settings identifies the running version and numeric build", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await act(async () =>
+    root.render(<SettingsPage preferences={defaultPreferences()} error="" saving={false} onReset={vi.fn()} onChange={vi.fn()} />),
+  );
+  expect(host.textContent).toMatch(/KubeSift \d+\.\d+\.\d+\.\d{3,}/);
+  await act(async () => root.unmount());
+});

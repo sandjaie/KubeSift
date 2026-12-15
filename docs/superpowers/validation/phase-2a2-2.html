@@ -49,7 +49,7 @@
       </p>
       <p>
         Wails bindings regenerated without drift. The production build, scripts/check.sh (including Go tests and vet, frontend lint,
-        typecheck and 186 tests across 49 files), race tests for ai, desktop, explorer and sources, and macappstore tests for ai and desktop
+        typecheck and 187 tests across 49 files), race tests for ai, desktop, explorer and sources, and macappstore tests for ai and desktop
         passed. Wails packaging and strict deep signature verification passed on the standard app. The linker reported duplicate libraries
         and deployment target warnings. This run covers the local OS only.
       </p>
@@ -126,6 +126,13 @@
         credential markers. No new crash reports appeared for the two packages. Verified eight synthetic Keychain deletions per package over
         two runs, zero pending references, and removal of the isolated state, temporary context files, fixture TLS material, listener and QA
         bundles.
+      </p>
+      <h3>Settings build label</h3>
+      <p>
+        After desktop acceptance, the requested version and build label passed a mounted Settings test. Reran the automated suite and
+        verified the generated frontend and both signed executables contained the expected label <code>0.5.0.185</code> for the tested
+        checkout. Inspected the sandbox entitlements again. The label itself was not visually rechecked in the running app to avoid further
+        desktop disruption. The local suffix follows the <a href="../../engineering/toolchain.html">build configuration</a>.
       </p>
       <h2>Limits</h2>
       <p>

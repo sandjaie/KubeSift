@@ -27,7 +27,7 @@ export function SettingsPage({
     <main className="settings-page">
       <span className="eyebrow">WORKSPACE PREFERENCES</span>
       <h1>Settings</h1>
-      <p className="muted">Make this workspace yours. Resource and session targets stay unchanged.</p>
+      <p className="muted">KubeSift {import.meta.env.KUBESIFT_VERSION}</p>
       {error && (
         <div role="alert" className="settings-error">
           <p>{error}</p>
