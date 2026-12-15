@@ -4,7 +4,7 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.3 · Read-only AI agent
 
-- [Design for review](../../docs/superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md). Model-led investigation precedes [approved actions and provider qualification](../../docs/roadmap/roadmap.html#phase-2a4). Include a live OpenAI check with synthetic evidence on the two existing development kind clusters. Implementation and live verification have not started.
+- [Design approved](../../docs/superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md). Start the [eight-task implementation plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) in a separate session. Implementation and live OpenAI verification on both local kind clusters remain pending. [Approved actions](../../docs/roadmap/roadmap.html#phase-2a4) follow separately.
 
 ## Phase 2A.2 · Ask AI conversations
 

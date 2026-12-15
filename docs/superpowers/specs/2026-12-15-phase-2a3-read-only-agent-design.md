@@ -1,6 +1,6 @@
 # Phase 2A.3 · Read-only AI agent
 
-15 December 2026 · Proposed design for review
+15 December 2026 · Approved design · [Implementation plan](../plans/2026-12-15-phase-2a3-read-only-agent.md)
 
 ## Outcome
 
@@ -20,7 +20,7 @@ Use the existing Ask AI thread, native Kubernetes services and provider adapters
 4. Show observations with clickable source references, likely causes, unknowns and next checks. Each reference opens the local snapshot with target, capture time, source and any truncation. Render only references issued for this run as citations. An unknown reference cannot support a claim. State when evidence is insufficient. Never report a change as performed.
 5. Keep the result in the session thread. A follow-up that needs more reads starts a new reviewed investigation. Ordinary chat keeps the 2A.2 data boundary. Never include tool results or evidence-bearing responses in ordinary history replay.
 
-## Proposed defaults for scope and follow-ups
+## Approved defaults for scope and follow-ups
 
 - **Allow once** covers exactly the displayed extra read, including its operation, object or list filter, namespace and bounds. It expires after that call. A Node lookup cannot enable a cluster scan. A wider investigation requested up front can cover multiple reads within the explicitly reviewed scope. Omit out-of-scope resource names from results. Provide only a kind and opaque reference for a possible next read. Show the resolved target locally when requesting approval.
 - **Helm status** may use a status summary already captured through the [explicit Helm view](../../security/security-model.html#helm-inspection) in the same live connection and namespace. Show its capture time. If unavailable, ask the engineer to open Helm. Investigation approval cannot authorize reading Secret-backed release records. Never pass the release payload to the model.
@@ -58,4 +58,4 @@ Use one local evidence ID per snapshot, scoped to the run. Never serialize nativ
 
 ## Implementation choices left open
 
-Choose internal method names, adapter parsing details, layout within the existing panel and task boundaries during planning. The proposed Investigate action, first-pass field limits and run budgets are design choices for review. No new cluster components, persistent history, specialist diagnosis engine or per-kind AI tool catalog.
+The implementation plan owns method names, adapter parsing details, panel integration and task boundaries. No new cluster components, persistent history, specialist diagnosis engine or per-kind AI tool catalog.
