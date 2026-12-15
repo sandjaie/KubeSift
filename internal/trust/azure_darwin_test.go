@@ -124,9 +124,79 @@ func TestHomebrewAzureCLI(t *testing.T) {
 			if target == "Cellar/azure-cli/1/bin/az" {
 				want = path
 			}
-			if got := homebrewAzureCLI(prefix); got != want {
+			if got, root := homebrewAzureCLI(prefix); got != want || (got != "" && root != prefix) {
 				t.Fatalf("resolved %q, wanted %q", got, want)
 			}
 		})
+	}
+}
+
+func TestAzureChildTrust(t *testing.T) {
+	prefix, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundle := filepath.Join(prefix, "etc", "ca-certificates", "cert.pem")
+	if err := os.MkdirAll(filepath.Dir(bundle), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "SSL_CERT_FILE"} {
+		t.Setenv(key, "")
+	}
+	t.Setenv("AZURE_CLI_DISABLE_CONNECTION_VERIFICATION", "1")
+	check := func(want string) {
+		t.Helper()
+		got := ""
+		for _, entry := range azureEnvironment(prefix) {
+			if strings.HasPrefix(entry, "AZURE_CLI_DISABLE_CONNECTION_VERIFICATION=") {
+				t.Fatal("TLS bypass inherited")
+			}
+			if value, ok := strings.CutPrefix(entry, "REQUESTS_CA_BUNDLE="); ok {
+				got = value
+			}
+		}
+		if got != want {
+			t.Fatalf("child bundle %q, want %q", got, want)
+		}
+	}
+	check("")
+	if err := os.WriteFile(bundle, []byte("synthetic"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check(bundle)
+	if os.Getenv("REQUESTS_CA_BUNDLE") != "" {
+		t.Fatal("modified parent trust")
+	}
+	t.Setenv("SSL_CERT_FILE", "/explicit.pem")
+	check("/explicit.pem")
+	t.Setenv("CURL_CA_BUNDLE", "/curl.pem")
+	check("")
+	t.Setenv("REQUESTS_CA_BUNDLE", "/requests.pem")
+	check("/requests.pem")
+	for _, key := range []string{"REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "SSL_CERT_FILE"} {
+		t.Setenv(key, "")
+	}
+	if err := os.Chmod(bundle, 0666); err != nil {
+		t.Fatal(err)
+	}
+	check("")
+	if err := os.Rename(bundle, bundle+".other"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(bundle+".other", 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(bundle+".other", bundle); err != nil {
+		t.Fatal(err)
+	}
+	check("")
+}
+
+func TestAzureErrorRedaction(t *testing.T) {
+	for _, msg := range []string{"[SSL: CERTIFICATE_VERIFY_FAILED] private-detail", "private-detail certificate verify failed", "other private-detail"} {
+		err := azureFailure([]byte(msg))
+		if strings.Contains(err.Error(), "private-detail") || strings.Contains(err.Error(), "certificate") != !strings.HasPrefix(msg, "other") {
+			t.Fatalf("wrong diagnosis %v", err)
+		}
 	}
 }

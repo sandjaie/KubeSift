@@ -91,7 +91,10 @@
         For the standard macOS AKS path, selecting a context in the default <code>~/.kube/config</code> uses a built-in Azure CLI request.
         Require a verified HTTPS endpoint under <code>.azmk8s.io</code>, cluster CA, standard public AKS audience and the exact Azure CLI
         login configuration without environment, proxy or TLS overrides. Run only Homebrew Azure CLI with fixed token arguments, never a
-        command supplied by the file. Restrict token use to the selected origin. All other executable helpers retain review.
+        command supplied by the file. Restrict token use to the selected origin. All other executable helpers retain review. Preserve
+        explicit CA settings for the Azure CLI process. If absent, use the regular, non-symlink CA bundle in the same Homebrew prefix when
+        it is neither group nor world writable. Do not pass the Azure CLI verification bypass. Keep failures generic except for a fixed
+        certificate error. Never display or log diagnostic output.
       </p>
       <h2>RBAC and mutations</h2>
       <p>

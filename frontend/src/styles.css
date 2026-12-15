@@ -2264,6 +2264,21 @@ dialog:has(.ai-form) .modal-header {
 .chat-navigation .chat-link {
   font-size: 13px;
 }
+.chat-options {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  min-width: 0;
+}
+.chat-options button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.chat-options button[aria-label="Chat settings"] {
+  margin-left: auto;
+}
 .chat-panel .chat-body {
   flex: 1;
   min-height: 435px;

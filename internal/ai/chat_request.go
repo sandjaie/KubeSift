@@ -42,6 +42,9 @@ var helpText string
 
 func guidance(b binding, q string, h Hints) string {
 	text := instruction
+	if b.identity.Fingerprint != "" {
+		text += " This is text-only chat. Screen and Kind are navigation hints, not evidence or limits on what can be investigated. For live status, suggest using Investigate on the connected cluster and reviewing the scope and destination. Do not ask the user to paste kubectl output."
+	}
 	if b.identity.Fingerprint == "" || b.target() != h.Target {
 		h = Hints{}
 	}

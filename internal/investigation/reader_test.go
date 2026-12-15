@@ -194,6 +194,8 @@ func TestAgentInventoryFamilies(t *testing.T) {
 			}
 			name, fields, raw := "sample", "", ""
 			switch tc.kind {
+			case "Deployment":
+				fields = `,"spec":{"replicas":3},"status":{"replicas":3,"readyReplicas":0,"availableReplicas":0,"conditions":[{"type":"Progressing","status":"False","reason":"ProgressDeadlineExceeded","message":"private"}]}`
 			case "Role":
 				name = "system:basic-user"
 			case "APIService":
@@ -257,6 +259,17 @@ func TestAgentInventoryFamilies(t *testing.T) {
 					continue
 				}
 				row := s.Result.Items[0]
+				if tc.kind == "Deployment" {
+					if row["ready"] != int32(0) || row["desired"] != int32(3) || row["available"] != int32(0) {
+						t.Fatal(row)
+					}
+					detail := readFixture(t, b, a, Read{Action: "inspect", Ref: row["ref"].(string), Section: "overview"})
+					data, err := Project(detail)
+					if err != nil || !strings.Contains(string(data), "ProgressDeadlineExceeded") || strings.Contains(string(data), "private") {
+						t.Fatal(err, string(data))
+					}
+					continue
+				}
 				detail := readFixture(t, b, a, Read{Action: "inspect", Ref: row["ref"].(string), Section: "relationships"})
 				if len(detail.Result.Items) != 2 {
 					t.Fatal(detail)

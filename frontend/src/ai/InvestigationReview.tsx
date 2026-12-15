@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Modal } from "../ui/ReviewDialog";
 import { providers } from "../settings/AIProfileDialog";
 import { targetName, type ChatController } from "./useChat";
-export function InvestigationReview({ chat }: { chat: ChatController }) {
+export function InvestigationReview({ chat, profileName }: { chat: ChatController; profileName?: string }) {
   const [confirmed, set] = useState(false);
   if (!chat.review || !chat.current) return null;
   const { review: r, request: q } = chat.review;
@@ -27,6 +27,7 @@ export function InvestigationReview({ chat }: { chat: ChatController }) {
         )}
       </div>
       <p>
+        {profileName && profileName + " · "}
         {r.endpoint.provider} · {q.model}
         <br />
         {r.payload.destination}

@@ -40,3 +40,10 @@ Check stale snapshots, duplicate paths, conflicting assignments, explicit model 
 **Interfaces** · Review the delta with the original whole-branch reviewer. Keep live acceptance open.
 
 - [x] Run scripts/check.sh, race tests, binding stability checks and package checks. Document verification limits and obtain targeted rechecks. Leave live Phase 2A testing to the user.
+
+### Task 5 · Address desktop certificate failures and compact Ask AI
+
+- [x] Verify certificate precedence and sanitized failure reporting with synthetic files. Apply CA selection only to the standard AKS Azure CLI child process.
+- [x] Reproduce the Pod screen and Deployment question. Collapse model settings and route Enter to local review on a valid cluster. Test explicit Text only, General chat, stale scope and cancellation.
+- [x] Check deployment counts and projected rollout conditions against a controlled reader fixture. Preserve model-directed investigation and separate text-only guidance.
+- [ ] Run repository and package checks and request a targeted follow-up for the implementation and planning merge.
