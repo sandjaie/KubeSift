@@ -128,3 +128,19 @@ func TestChatReviewHintsAndConsent(t *testing.T) {
 		t.Fatal("output echo")
 	}
 }
+
+func TestChatUnrelatedAssignmentDuringLookup(t *testing.T) {
+	a, g, s, c := chatFixture(t)
+	gate := waitVault{s.vault, make(chan struct{}, 1), make(chan struct{})}
+	s.vault = gate
+	var calls atomic.Int32
+	s.transport = transport(func(*http.Request) (*http.Response, error) { calls.Add(1); return sse(claudeSuccess), nil })
+	submit(t, a, Submission{ThreadID: g.ThreadID, Question: "hi", Model: "m"})
+	<-gate.entered
+	apply(t, s, Change{ExpectedRevision: c.Revision, SourceRevision: SourceRevision([]Identity{identity}), Action: "assign", Target: identity.Target, Mode: "disabled"})
+	a.Revalidate()
+	close(gate.release)
+	if v := settled(t, a, g.ThreadID); calls.Load() != 1 || len(v.Turns) != 1 || v.Turns[0].Status != "complete" {
+		t.Fatal("unrelated change cancelled dispatch")
+	}
+}

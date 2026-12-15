@@ -120,6 +120,9 @@ func (s *ExplorerService) SetLabel(source, name, label string) error {
 	return c.SetLabel(source, name, label)
 }
 func (s *ExplorerService) StartConnection(req explorer.ConnectRequest) (explorer.Attempt, error) {
+	if s.sourcesChanged != nil {
+		defer s.sourcesChanged()
+	}
 	c, e := s.get()
 	if e != nil {
 		return explorer.Attempt{}, e
@@ -180,6 +183,9 @@ func (s *ExplorerService) ReviewHelper(source, snapshot, name string) (trust.Pre
 	return c.ReviewHelper(g, source, snapshot, name)
 }
 func (s *ExplorerService) ApproveHelper(source, snapshot, name, review string) error {
+	if s.sourcesChanged != nil {
+		defer s.sourcesChanged()
+	}
 	c, e := s.get()
 	if e != nil {
 		return e

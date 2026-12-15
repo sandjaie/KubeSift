@@ -123,3 +123,52 @@ test("review while switching target never dispatches in the background", async (
   await act(async () => finish({ body: "question", model: "m", reviewID: "rev", omitted: 0 }));
   expect(api.SendChat).not.toHaveBeenCalled();
 });
+
+test("reopening during reset does not leave a missing selection", async () => {
+  await act(async () => chat.open());
+  let finish!: () => void;
+  api.ResetChat.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  await act(async () => {
+    void chat.reset();
+  });
+  await act(async () => chat.open());
+  api.OpenChat.mockResolvedValue({ ...view, threadID: "fresh" });
+  await act(async () => finish());
+  expect(chat.current?.view.threadID).toBe("fresh");
+});
+test("an obsolete open cannot recreate a cleared thread", async () => {
+  let finish!: (v: unknown) => void;
+  api.OpenChat.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  await act(async () => {
+    void chat.open();
+  });
+  await act(async () => chat.open(general));
+  api.OpenChat.mockResolvedValue({ ...view, threadID: "fresh" });
+  await act(async () => chat.reset());
+  await act(async () => finish(view));
+  expect(chat.sessions.map((s) => s.view.threadID)).toEqual(["fresh"]);
+});
+test("clearing at capacity frees a slot for another target", async () => {
+  await act(async () => chat.open());
+  const other = { general: false, cluster: { sourceID: "s", snapshotID: "snapshot", context: "B" } };
+  api.OpenChat.mockRejectedValueOnce(new Error("Chat capacity reached. Clear a chat with New chat to continue."));
+  await act(async () => chat.open(other));
+  expect(chat.error).toContain("capacity");
+  await act(async () => chat.open(general));
+  await act(async () => chat.reset());
+  expect(chat.sessions).toHaveLength(0);
+  expect(chat.error).toContain("cleared");
+  api.OpenChat.mockResolvedValue({ ...view, target: other, threadID: "b" });
+  await act(async () => chat.open(other));
+  expect(chat.current?.view.threadID).toBe("b");
+});

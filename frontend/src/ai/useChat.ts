@@ -44,6 +44,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     sessions: new Map<string, Session>(),
     selected: "",
     opening: 0,
+    pending: new Map<string, number>(),
+    atCapacity: false,
     error: "",
     reads: new Map<string, boolean>(),
     wanted: target,
@@ -105,27 +107,39 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       await refresh(s.selected);
       return;
     }
+    // Keep background opens addressable, but ignore superseded opens for the same target.
+    const key = JSON.stringify([desired.general, desired.cluster.sourceID, desired.cluster.context]);
+    s.pending.set(key, epoch);
     try {
       const v = await api.OpenChat(desired);
+      if (s.pending.get(key) !== epoch) return;
       if (!s.sessions.has(v.threadID)) s.sessions.set(v.threadID, { view: v, draft: "", model: v.model, busy: false, error: "" });
       if (epoch === s.opening) s.selected = v.threadID;
     } catch (e) {
-      if (epoch === s.opening) s.error = problem(e);
+      if (epoch === s.opening) {
+        s.error = problem(e);
+        if (s.error.startsWith("Chat capacity reached")) s.atCapacity = true;
+      }
+    } finally {
+      if (s.pending.get(key) === epoch) s.pending.delete(key);
     }
     draw();
   }
   async function reset() {
     if (!current) return;
-    const id = current.view.threadID,
-      epoch = ++s.opening;
+    const id = current.view.threadID;
     current.busy = true;
     draw();
     try {
       await api.ResetChat(id);
       s.sessions.delete(id);
-      if (s.selected === id && s.opening === epoch) {
+      const freeSlot = s.atCapacity;
+      s.atCapacity = false;
+      if (s.selected === id) {
         s.selected = "";
-        await open(matches(current.view.target, target) ? target : current.view.target);
+        s.wanted = matches(current.view.target, live.current.target) ? live.current.target : current.view.target;
+        if (freeSlot) s.error = "Chat cleared. Choose another target or try again to reopen this chat.";
+        else await open(s.wanted);
       }
     } catch (e) {
       current.error = problem(e);

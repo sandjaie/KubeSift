@@ -55,3 +55,33 @@ func TestChatSafetyAmbiguousTail(t *testing.T) {
 		}
 	}
 }
+
+func TestChatAmbiguousBoundary(t *testing.T) {
+	for _, suffix := range []string{"\n", "  ", "\r\n```", "\tmore", "\u0060."} {
+		prefix := strings.Repeat("safe ", 8)
+		reply := prefix + "synthetic-pri" + suffix
+		for split := len(prefix); split <= len(reply); split++ {
+			g := outputGate{key: sentinel}
+			first, e := g.push(reply[:split], false)
+			next, err := g.push(reply[split:], true)
+			if e == nil && err == nil || strings.Contains(first+next, "synthetic") {
+				t.Fatal("ambiguous fragment escaped", split)
+			}
+		}
+	}
+}
+func TestChatEnvCredential(t *testing.T) {
+	for _, bad := range []string{"TEAM_API_KEY=abc-private", "DB_PASSWORD=abc-private", "AWS_SESSION_TOKEN=abc-private"} {
+		if checkText(bad) == nil {
+			t.Fatal("missed assignment")
+		}
+		if _, e := buildRequest(binding{endpoint: claude}, "m", "next", []Turn{{Question: bad, Answer: "ok", Status: "complete"}}, Hints{}); e != unsafeText {
+			t.Fatal("replay")
+		}
+		var g outputGate
+		g.push(strings.Repeat("safe ", 8)+bad[:6], false)
+		if out, e := g.push(bad[6:], true); out != "" || e != unsafeText {
+			t.Fatal("stream")
+		}
+	}
+}

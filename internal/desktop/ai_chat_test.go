@@ -127,3 +127,36 @@ func TestAIChatInvalidationSettings(t *testing.T) {
 		t.Fatal("disabled chat")
 	}
 }
+
+func TestAIChatInvalidationOnImplicitReload(t *testing.T) {
+	for _, name := range []string{"connect", "approve"} {
+		t.Run(name, func(t *testing.T) {
+			s, target, path := chatDesktop(t)
+			v, e := s.OpenChat(ai.ChatTarget{Cluster: target})
+			if e != nil {
+				t.Fatal(e)
+			}
+			data, e := os.ReadFile(path)
+			if e != nil {
+				t.Fatal(e)
+			}
+			if e = os.WriteFile(path, []byte(strings.Replace(string(data), "fixture.invalid", "changed.invalid", 1)), 0600); e != nil {
+				t.Fatal(e)
+			}
+			if name == "connect" {
+				_, e = s.explorer.StartConnection(explorer.ConnectRequest{SourceID: target.SourceID, SnapshotID: target.SnapshotID, Context: target.Context})
+			} else {
+				// The stale identity must stop approval before a trust store is needed.
+				s.explorer.core = &Service{auth: &lazyAuth{}}
+				s.explorer.core.auth.once.Do(func() {})
+				e = s.explorer.ApproveHelper(target.SourceID, target.SnapshotID, target.Context, "unused")
+			}
+			if e == nil || !strings.Contains(e.Error(), "changed") {
+				t.Fatalf("expected stale target, got %v", e)
+			}
+			if fresh, e := s.ViewChat(v.ThreadID); e != nil || fresh.Status != "blocked" {
+				t.Fatal("old chat still available after reload")
+			}
+		})
+	}
+}

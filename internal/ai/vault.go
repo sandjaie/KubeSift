@@ -25,10 +25,22 @@ var missing = errors.New("Key missing. Replace it in Settings.")
 var vaultError = errors.New("Keychain unavailable. Unlock and retry or replace the key.")
 
 func (s *Service) saved(ctx context.Context, revision, id string, ep Endpoint) (string, error) {
+	return s.savedCredential(ctx, revision, "", id, ep)
+}
+
+// Discovery reviews the whole configuration. A chat pins its individual profile.
+func (s *Service) savedCredential(ctx context.Context, revision, profileRevision, id string, ep Endpoint) (string, error) {
 	var ref, installation string
 	validate := func(d *disk) error {
 		i := d.Config.index(id)
-		if d.Config.Revision != revision || i < 0 || d.Config.Profiles[i].Endpoint != ep {
+		if i < 0 || d.Config.Profiles[i].Endpoint != ep {
+			return stale
+		}
+		if profileRevision != "" {
+			if d.Config.Profiles[i].Revision != profileRevision {
+				return stale
+			}
+		} else if d.Config.Revision != revision {
 			return stale
 		}
 		if ref != "" && (ref != d.Refs[id] || installation != d.Installation) {

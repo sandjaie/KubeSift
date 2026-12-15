@@ -107,7 +107,7 @@ func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, 
 		a.mu.Unlock()
 		a.emit(ev)
 	}()
-	key, e := a.s.saved(ctx, b.route.Revision, b.route.ProfileID, b.endpoint)
+	key, e := a.s.savedCredential(ctx, b.route.Revision, b.route.ProfileRevision, b.route.ProfileID, b.endpoint)
 	if e != nil {
 		err = e
 		return
