@@ -36,13 +36,13 @@ export function InvestigationPanel({
   const active = !!v?.activeRequestID,
     disabled = t?.busy || active || v?.status === "blocked" || !profile;
   const bytes = new TextEncoder().encode(t?.draft ?? "").length;
-  const options = [chat.target, general, ...chat.sessions.map((s) => s.view.target)].filter(
+  const selected = v?.target ?? chat.wanted;
+  const options = [chat.target, general, ...chat.sessions.map((s) => s.view.target), selected].filter(
     (x, i, list) =>
       list.findIndex(
         (y) => y.general === x.general && y.cluster.sourceID === x.cluster.sourceID && y.cluster.context === x.cluster.context,
       ) === i,
   );
-  const selected = v?.target ?? chat.wanted;
   const pending = chat.sessions.filter((s) => s.view.activeRequestID).length;
   return (
     <aside className="ai-panel chat-panel" tabIndex={-1} aria-label="Ask AI">

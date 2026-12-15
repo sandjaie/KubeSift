@@ -43,3 +43,27 @@ test("opens without provider traffic", async () => {
   expect(api.DiscoverAIModels).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });
+
+test("keeps an unavailable target selected after its tab closes", async () => {
+  const host = document.createElement("div"),
+    root = createRoot(host);
+  const settings = {} as AIController;
+  function Harness() {
+    const chat = useChat(settings, general, { target: general, screen: "", kind: "" });
+    return (
+      <>
+        <button onClick={() => void chat.open({ general: false, cluster: { sourceID: "source", context: "test-a", snapshotID: "old" } })}>
+          Ask
+        </button>
+        <InvestigationPanel chat={chat} settings={settings} onClose={vi.fn()} onSettings={vi.fn()} />
+      </>
+    );
+  }
+  api.OpenChat.mockRejectedValueOnce(new Error("AI is disabled for this context in Settings."));
+  await act(async () => root.render(<Harness />));
+  await act(async () => host.querySelector("button")!.click());
+  expect(host.textContent).toContain("AI is disabled");
+  const select = host.querySelector("select")!;
+  expect(select.options[select.selectedIndex]?.textContent).toBe("test-a · source");
+  await act(async () => root.unmount());
+});
