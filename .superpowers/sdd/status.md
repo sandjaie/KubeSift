@@ -4,7 +4,7 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.2 · Ask AI conversations
 
-- Two-PR scope selected. [Written design](../../docs/superpowers/specs/2026-12-15-phase-2a2-ask-ai-design.md) awaiting approval before detailed plans for 2A.2-1 and 2A.2-2. [Optional follow-ups](../../docs/roadmap/roadmap.html#ai-follow-ups) are separate. No implementation started.
+- [Design approved](../../docs/superpowers/specs/2026-12-15-phase-2a2-ask-ai-design.md). Implementation has not started. Begin with [2A.2-1 · AI conversation foundation](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md). After its verified merge into develop, use [2A.2-2 · Conversation experience](../../docs/superpowers/plans/2026-12-15-phase-2a2-2-conversation-experience.md) in a separate session. [Optional follow-ups](../../docs/roadmap/roadmap.html#ai-follow-ups) remain separate.
 
 ## Phase 2A.1 · AI provider configuration
 

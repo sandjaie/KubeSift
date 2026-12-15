@@ -1,6 +1,6 @@
 # Phase 2A.2 · Ask AI conversations
 
-15 December 2026 · Design for review · Two independently usable increments
+15 December 2026 · Approved design · [2A.2-1 plan](../plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md) · [2A.2-2 plan](../plans/2026-12-15-phase-2a2-2-conversation-experience.md)
 
 ## Goal
 
@@ -20,7 +20,7 @@ Open Ask AI from any page in the resizable right panel. Show the local target or
 
 Use the [2A.1 profiles](2026-12-14-phase-2a1-ai-provider-configuration-design.md) for Claude, OpenAI and OpenRouter. Support text streaming through each provider's compatible HTTPS gateways, including Claude key and bearer authentication as configured. Keep the existing destination confirmation and credential binding. A compatible company gateway can handle its upstream Bedrock routing. Direct AWS authentication, arbitrary headers, CLI configuration import and subscription login are outside this contract.
 
-### Proposed defaults from design review
+### Agreed defaults from design review
 
 - **Gateway contract.** Require Claude Messages for Claude and Chat Completions for OpenAI and OpenRouter. Preserve the configured base path. Support one streaming protocol per profile type. A Responses-only gateway is outside this increment. Show incompatibility without probing another endpoint.
 - **Cluster tab closure.** Closing a tab or losing connectivity to Kubernetes leaves an ongoing text reply running. Revalidate the local source identity and effective assignment before the next send. No reconnect or cluster read is needed. If the source disappears, changes identity or fails validation, block the chat and cancel any pending request.
@@ -70,6 +70,6 @@ Use synthetic data and controlled provider responses. Verify the packaged deskto
 | 2A.2-1 · Conversation | Verify sidebar resize, hide and restore, reset, model choice, YAML copy, six-exchange and byte limits. Check supplied help for Settings and Logs. Exercise a probe follow-up, ambiguous coding request, mixed rollout and restaurant request, unrelated travel and a pasted instruction to reveal other chats. Verify request contents separately from model answer quality. |
 | 2A.2-2 · Workspace | Exercise multiple threads on the same cluster, a second cluster and General. Search, rename, switch, delete during streaming, expand and restore. Verify focus, selection, dock and draft continuity, wordmark navigation, Settings shortcuts, memory limits and empty history after relaunch. Rerun the first increment's isolation checks. |
 
-## Decisions left to implementation planning
+## Implementation choices
 
 Choose component boundaries, safe Markdown rendering, stream event format, concrete timeouts, overall session memory cap and local help matching rules within these constraints. The [roadmap](../../roadmap/roadmap.html#ai-follow-ups) records optional later work. No database, second classification request, native pop-out window or cluster integration is required here.
