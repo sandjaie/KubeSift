@@ -55,6 +55,7 @@ import { OperationResults, useOperationResults } from "./operations/OperationRes
 import { useAISettings } from "./ai/useAISettings";
 import { AIProvidersSettings } from "./settings/AIProvidersSettings";
 import { ClusterAssignments, AssignmentDialog } from "./settings/ClusterAssignments";
+import { general, useChat } from "./ai/useChat";
 import "./styles.css";
 export default function App() {
   const controller = useConnections();
@@ -206,6 +207,16 @@ export default function App() {
     (tab, namespace) => void controller.selectNamespace(tab, namespace),
     active?.projectUID,
   );
+  const chatTarget =
+    page === "workspace" && active
+      ? { general: false, cluster: { sourceID: active.entry.sourceId, snapshotID: active.entry.snapshotId, context: active.entry.context } }
+      : general;
+  const showHints = !chatTarget.general && !showingHelm && !showingProjects && !workflow;
+  const chat = useChat(aiSettings, chatTarget, {
+    target: chatTarget,
+    screen: showHints ? workloads.activeSection : "",
+    kind: showHints ? workloads.kind : "",
+  });
   const clusterScoped = showingProjects || (!workflow && !showingHelm && workloads.clusterScoped);
   function leaveHelm(tab: string) {
     setHelmDestinations((old) => {
@@ -479,7 +490,13 @@ export default function App() {
           className="primary"
           aria-expanded={aiOpen}
           aria-controls="ai-investigation-panel"
-          onClick={() => setAiOpen(!aiOpen)}
+          onClick={() => {
+            if (!aiOpen) {
+              void chat.open();
+              requestAnimationFrame(() => document.querySelector<HTMLElement>(".chat-panel")?.focus());
+            }
+            setAiOpen(!aiOpen);
+          }}
         >
           {aiOpen ? "Hide AI" : "Ask AI"}
         </button>
@@ -950,6 +967,8 @@ export default function App() {
             onCommit={commitSize}
           />
           <InvestigationPanel
+            chat={chat}
+            settings={aiSettings}
             onSettings={() => {
               setAiOpen(false);
               settings();
