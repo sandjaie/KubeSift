@@ -78,8 +78,8 @@
             <td>AI services, Phase 2</td>
             <td>
               <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">Native profile service</a> with a
-              credential vault, source-bound routing and provider catalogs. Later services own read-only evidence, sharing policy, inference
-              and citations.
+              credential vault, source-bound routing and provider catalogs. The <a href="#ai-conversations">conversation service</a>
+              owns text inference. Later services own read-only evidence, sharing policy and citations.
             </td>
           </tr>
         </table>
@@ -158,6 +158,20 @@
         Discovery suggests candidates; users can configure an endpoint when discovery is unavailable. Connections may use authorized API
         proxy, temporary port forwarding or configured HTTPS. Never forward cluster tokens to arbitrary discovered URLs. Bound query range,
         resolution, concurrency, timeout and response size. No metrics stack is installed by KubeSift.
+      </p>
+      <h2 id="ai-conversations">Ask AI conversations · Phase 2A.2</h2>
+      <p>
+        Keep the native conversation service independent of the desktop bridge. Resolve the existing profile and explicit target for each
+        request. Own thread state, request checks, bounded replay, cancellation and provider adapters here. Route streamed text by thread
+        and request ID. The panel and expanded workspace share a presentation state. Neither needs credentials, Kubernetes tools or a
+        separate backend deployment.
+      </p>
+      <p>
+        Package a small versioned set of reviewed Markdown help passages with the app. Select relevant sections locally. Consider indexed
+        retrieval or embeddings only if measured help gaps justify the cost and a privacy review. Revisit token-aware budgeting and optional
+        summaries only if long investigations routinely lose needed context. Evaluate a model-specific threshold such as 75% with six recent
+        exchanges retained against simpler replay. Follow the
+        <a href="../security/security-model.html#future-ai-storage">summary safeguards</a>.
       </p>
       <h2>Packaging and storage</h2>
       <p>

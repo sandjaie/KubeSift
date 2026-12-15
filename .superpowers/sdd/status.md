@@ -2,6 +2,10 @@
 
 Updated 2026-12-15. Current integration branch is `develop`.
 
+## Phase 2A.2 · Ask AI conversations
+
+- Two-PR scope selected. [Written design](../../docs/superpowers/specs/2026-12-15-phase-2a2-ask-ai-design.md) awaiting approval before detailed plans for 2A.2-1 and 2A.2-2. [Optional follow-ups](../../docs/roadmap/roadmap.html#ai-follow-ups) are separate. No implementation started.
+
 ## Phase 2A.1 · AI provider configuration
 
 - [Plan](../../docs/superpowers/plans/2026-12-14-phase-2a1-ai-provider-configuration.md) complete. [PR #43](https://github.com/sandjaie/KubeSift/pull/43) squash-merged into develop at `0e93a8ddb364bb98f743f9d5ca7d65aec746f8cc`. The merged tree matches reviewed head `46585f17bb170d7aac6e5e6320c6c77fd5bfa22b`.

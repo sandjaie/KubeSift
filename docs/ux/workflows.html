@@ -390,12 +390,33 @@
         During configuration alone the right panel links to Settings and explains that investigation is unavailable. In the later
         conversation workflow, model selection stays within the bound profile and affects only that conversation.
       </p>
-      <h2>Global AI panel · Phase 2</h2>
+      <h2 id="ask-ai">Global AI panel · Phase 2</h2>
       <p>
         Ask AI is a consistent global button on every page, including settings and non-resource views. Clicking it opens a resizable panel
         on the right, leaving the current page visible on the left. Closing it restores space without losing the page state. Do not replace
         it with a modal, bottom sheet or separate page on laptop windows. Opening AI does not automatically hide the resource list.
       </p>
+      <h3>Ask AI conversations · Phase 2A.2</h3>
+      <p>
+        Show the pinned target or General, effective provider, destination and conversation model. Explain that this phase has no live
+        cluster access. Opening another page keeps the current chat pinned. Offer a deliberate switch to the new target's chat. Show where
+        to configure a missing provider. Keep the draft on failure and mark stopped or incomplete replies. Show when earlier messages no
+        longer fit into the next request.
+      </p>
+      <p>
+        In the second increment, let the user expand the same panel within the app window and restore it with the previous workspace intact.
+        Provide New chat, search, rename and delete within the selected target. Label history as session-only. Group Providers and Cluster
+        assignments under Settings → AI. Keep the KubeSift wordmark as the cluster-list shortcut and remove the duplicate Choose cluster
+        button. See the <a href="mocks/index.html#ask-ai">layout reference</a>.
+      </p>
+      <h3 id="future-ai-ux">Optional future conversation controls</h3>
+      <p>
+        If users need a separate macOS window, design detach and redock for a single chat instance. Preserve its pinned target, draft,
+        stream and Stop control across monitors. Recover off-screen windows and prevent duplicate submissions. Place any reviewed retention
+        or assistant preferences in Settings → AI. Revisit style and model-specific sampling controls only when provider defaults lead to
+        demonstrated problems.
+      </p>
+      <h3>Later evidence-backed investigations</h3>
       <p>
         A new investigation inherits available cluster/resource context. On pages without a resource, show the current cluster or an
         explicit no-target state; request a target before cluster tools run. Existing investigations remain bound to their original target
@@ -407,6 +428,7 @@
         links to inspected status, logs, configuration or metrics. Separate observations, hypotheses, unknowns and next checks; do not
         equate increasing memory or exit code alone with a confirmed cause.
       </p>
+      <h3>Request inspection from Phase 2A.2 onward</h3>
       <p>
         View redacted payload opens a preview of the sanitized context planned for submission. View sent payload shows the actual submitted
         context for a selected request, including collection times and provider/model metadata. These views never expose API keys or

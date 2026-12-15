@@ -220,6 +220,27 @@
         provider and model before later submissions. Model listings establish neither inference permission nor compatibility with tools.
         Subscription sign-in requires separate design.
       </p>
+      <h3 id="ai-conversation-requests">Conversation requests · Phase 2A.2</h3>
+      <p>
+        Before Send or Retry, verify the thread, target, effective assignment, profile revision, destination and model in the native
+        service. Check the draft and every exchange selected for replay locally. Block recognized credentials, private keys, kubeconfig
+        authentication material and Secret values. Keep blocked drafts editable in memory and explain how to use placeholders without
+        echoing the match. Warn against pasting sensitive information. Detection is incomplete.
+      </p>
+      <p>
+        Permit only the fixed instruction, reviewed bundled help, approved generic screen and resource kind, and checked same-thread text.
+        Never automatically attach cluster, namespace, resource or profile names, paths, endpoints, raw settings, screenshots, manifests,
+        ConfigMaps, logs, events or metrics. Keep routing metadata local to the app and transport. Use the bound credential only for
+        authentication. Offer a sanitized preview, invalidate it on changes and retain the exact submitted content in session memory for
+        inspection. Never include authentication headers in either view.
+      </p>
+      <p>
+        Treat input and responses as untrusted text. Screen recognizable sensitive patterns across stream chunks before releasing text to
+        the UI. Stop on detection and exclude blocked fragments from display, copy, transcripts and replay. Reject tool calls and automatic
+        external loads. Disable raw HTML and executable content. Keep prompts, replies, payloads and provider error bodies out of persistent
+        storage, logs and telemetry. Topic steering is best effort. Enforce data access and request limits independently of model behavior.
+        Deleting a local chat cannot change provider retention.
+      </p>
       <h2 id="configuration-read-boundary">Configuration read boundary</h2>
       <p>
         Planned <a href="../superpowers/specs/2026-11-14-phase-1c3c-configuration-design.md">Phase 1C.3c</a> permits ConfigMap inspection
@@ -270,7 +291,13 @@
       <p>
         Proposed local audit records: action type, target reference, time, outcome, confirmation and provider profile identifier where
         relevant. Never record credentials, full log payloads or Secret values. Retention/deletion settings must be chosen before release.
-        Investigation history persistence is opt-in and needs a separate storage review.
+        Phase 2A.2 chat history lasts only for the app session.
+      </p>
+      <p id="future-ai-storage">
+        Before offering opt-in encrypted local history, review key storage, rotation, recovery and key loss, per-cluster session-only
+        overrides, retention expiry, deletion and cleanup on disable or profile removal. Evaluate 7, 30 or 90 days and indefinite retention.
+        Keep raw payloads and credentials out of saved history. Any future summary needs the same checks as replayed text, explicit cost and
+        data-sharing consent, the same thread and provider binding, and deletion with its source conversation.
       </p>
       <p>
         Use synthetic fixtures and exclude credentials from tracked files. Exports and issue reports require preview. Diagnostic uploads and

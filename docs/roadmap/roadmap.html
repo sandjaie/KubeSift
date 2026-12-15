@@ -103,7 +103,7 @@
             </tr>
             <tr>
               <td><a href="#phase-2c">2C · Provider breadth</a></td>
-              <td>Verified OpenAI/OpenRouter support and AI release</td>
+              <td>Verified provider and model compatibility for AI release</td>
               <td>2A contracts, 2B evaluation</td>
             </tr>
           </table>
@@ -690,20 +690,27 @@
           <li>
             <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">2A.1</a> covers Claude, OpenAI and
             OpenRouter API-key profiles, model discovery and manual entry, secure storage, application defaults and per-cluster routing.
-            Exit requires verified configuration, isolation and explicit destination handling. Begin inference with Claude in a later
-            increment.
+            Exit requires verified configuration, isolation and explicit destination handling.
           </li>
           <li>
-            Enable Ask AI on every page as a right-side resizable panel. Show explicit target/no-target states; existing investigations do
-            not silently follow navigation.
+            <a href="../superpowers/specs/2026-12-15-phase-2a2-ask-ai-design.md">2A.2-1 · AI conversation foundation</a> builds on 2A.1.
+            Verify streaming text, cancellation, retry, pinned routing and request safeguards for all three providers. Include a resizable
+            sidebar, specialist guidance and bundled app help. No live Kubernetes evidence.
           </li>
           <li>
-            Define read-only tools, RBAC behavior, bounded collection and cancellation. Treat cluster content as untrusted input, not
-            executable model instructions.
+            2A.2-2 · Conversation experience builds on the same service. Verify isolated session threads, search, rename, deletion, expanded
+            workspace and restoration. Consolidate Settings → AI and simplify cluster navigation.
           </li>
           <li>
-            Apply data-sharing controls and redaction; exclude credentials and Secret values. Preview redacted payload before submission and
-            show the actual sanitized payload afterward. Do not promise perfect sensitive-data detection.
+            2A.3 · Read-only tools. Verify explicit targets, RBAC denials, bounded local collection and cancellation. Keep collected
+            evidence local. Treat cluster content as untrusted data.
+          </li>
+          <li>
+            2A.4 · Evidence sharing. Require a reviewed sharing policy, field selection, redaction, preview and sent-content inspection
+            before enabling any transfer of collected cluster evidence. Exclude credentials and Secret values.
+          </li>
+          <li>
+            2A.5 · Foundation validation. Exercise routing, tool denial, sharing, cancellation and failure recovery together before 2B.
           </li>
         </ul>
         <p>
@@ -761,8 +768,8 @@
         </p>
         <ul>
           <li>
-            Extend OpenAI and OpenRouter from configuration and discovery to inference. Evaluate further APIs against explicit compatibility
-            contracts. A listed model may lack the necessary operations.
+            Qualify Claude, OpenAI, OpenRouter and compatible gateways for evidence-backed investigations beyond basic text chat. Evaluate
+            further APIs against explicit compatibility contracts. A listed model may lack the necessary operations.
           </li>
           <li>
             Validate streaming, tool calls, cancellation, errors, context limits and model capability negotiation per adapter. Make
@@ -781,6 +788,28 @@
           <strong>Artifacts:</strong> adapter specs/plans as needed, provider compatibility report and updated user guide. AI remediation
           remains a separate future design, not an implicit Phase 2 deliverable.
         </p>
+      </section>
+      <section id="ai-follow-ups">
+        <h2>Optional AI follow-ups</h2>
+        <p>Prioritize evidence-backed investigation. These candidates have no assigned release and do not block Phase 2B.</p>
+        <ul>
+          <li>
+            If investigations need to survive relaunch, design opt-in encrypted local history after a
+            <a href="../security/security-model.html#future-ai-storage">storage and retention review</a>.
+          </li>
+          <li>
+            If long threads lose important details or help lookup misses common questions, evaluate
+            <a href="../architecture/overview.html#ai-conversations">token budgeting, summaries and richer help retrieval</a> separately.
+          </li>
+          <li>
+            Consider a <a href="../ux/workflows.html#future-ai-ux">detached macOS window and advanced assistant preferences</a>
+            only in response to workflow or answer-quality problems.
+          </li>
+          <li>
+            Subscription sign-in, including ChatGPT access, needs a separate supported authentication design. Assess direct Bedrock access
+            separately if compatible HTTPS gateways prove insufficient.
+          </li>
+        </ul>
       </section>
       <section id="numbering">
         <h2>Numbering migration and historical documents</h2>

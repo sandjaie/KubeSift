@@ -49,6 +49,46 @@
         removes the inventory capture timestamp. The <a href="../workflows.html">UX specification</a> owns these changes; earlier captures
         below predate this refinement.
       </p>
+      <h2 id="ask-ai">Ask AI · Proposed layout · 15 December 2026</h2>
+      <p>
+        The <a href="../workflows.html#ask-ai">conversation workflow</a> uses the existing header and right panel. The following sketch uses
+        synthetic values. The target label is local. The model receives no live evidence.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <tr>
+            <th>Workspace</th>
+            <th>Resizable sidebar</th>
+          </tr>
+          <tr>
+            <td>KubeSift · dev-local-a · Settings · Operation results</td>
+            <td>Ask AI · Expand · Hide AI</td>
+          </tr>
+          <tr>
+            <td>Pods / api · Overview · Events · Logs</td>
+            <td>dev-local-a · Office Claude · team-sonnet ▾<br />gateway.example · No live access</td>
+          </tr>
+          <tr>
+            <td>Selected resource and dock remain visible</td>
+            <td>Why did this Pod restart?<br />I haven’t inspected this Pod. Check Events and Logs → Previous.</td>
+          </tr>
+          <tr>
+            <td>Current workspace stays interactive</td>
+            <td>Ask a follow-up… · View redacted payload · Send</td>
+          </tr>
+        </table>
+        <table>
+          <tr>
+            <th>Expanded view · Session chats</th>
+            <th>Same active conversation · Restore sidebar</th>
+          </tr>
+          <tr>
+            <td>dev-local-a · New chat · Search<br />Pod restart · Rename · Delete</td>
+            <td>Office Claude · team-sonnet ▾<br />Conversation, draft and Stop control stay available.</td>
+          </tr>
+        </table>
+      </div>
+      <p>Expand and multiple chats arrive in 2A.2-2. Settings → AI groups Providers and Cluster assignments.</p>
       <h2 id="ai-providers">AI provider configuration · 14 December 2026</h2>
       <p>
         <a href="ai-providers.html">Approved Settings and provider dialog reference</a> with synthetic profiles and assignments. The
