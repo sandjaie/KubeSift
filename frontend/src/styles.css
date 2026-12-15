@@ -2191,7 +2191,7 @@ dialog:has(.ai-form) .modal-header {
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  max-height: 260px;
+  max-height: min(160px, 22vh);
   overflow: auto;
 }
 .chat-list input {
@@ -2269,7 +2269,7 @@ dialog:has(.ai-form) .modal-header {
 .chat-list small {
   color: var(--muted);
 }
-@media (min-width: 780px) {
+@media (min-width: 720px) {
   .chat-expanded .chat-layout {
     display: grid;
     grid-template-columns: minmax(280px, 24%) minmax(0, 1fr);

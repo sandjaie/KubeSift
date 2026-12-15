@@ -146,3 +146,14 @@ test("ignores late search and picker results", async () => {
   expect(host.textContent).not.toMatch(/obsolete|deleted reply/);
   expect(chat.sessions).toHaveLength(1);
 });
+test("separates thread status from its local title", async () => {
+  api.ListChats.mockResolvedValue([
+    { threadID: "a", title: "First", status: "blocked" },
+    { threadID: "b", title: "Second", status: "streaming" },
+  ]);
+  await act(async () => chat.search(""));
+  expect(host.textContent).toContain("First · Read only");
+  expect(host.textContent).toContain("Second · Responding…");
+  await click("First");
+  expect(api.ViewChat).toHaveBeenCalledWith("a");
+});

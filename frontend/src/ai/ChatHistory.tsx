@@ -52,7 +52,7 @@ export function ChatHistory({ chat }: { chat: ChatController }) {
               <button className="chat-link" aria-current={selected === row.threadID} onClick={() => void chat.select(row.threadID)}>
                 {row.title}
               </button>
-              {row.status !== "ready" && <small>{row.status === "streaming" ? "Responding…" : "Read only"}</small>}
+              {row.status !== "ready" && <small> · {row.status === "streaming" ? "Responding…" : "Read only"}</small>}
               <div className="ai-line">
                 <button
                   className="chat-link"
