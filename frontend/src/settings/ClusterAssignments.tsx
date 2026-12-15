@@ -1,9 +1,11 @@
 /*
-Purpose: Show cluster assignments in both entry points.
+Purpose: Manage one cluster without opening a connection.
 Used by: Workspace settings and cluster navigation.
 Responsibilities: Bind each selection to its reviewed source and snapshot.
 Important: Unavailable pins may only be disabled.
 */
+import { AIModelPicker } from "./AIModelPicker";
+import { providers } from "./AIProfileDialog";
 import { useState } from "react";
 import type { AIRow, AIView } from "../../bindings/internal/desktop/models";
 import type { CatalogEntry } from "../connections/api";
@@ -72,160 +74,224 @@ function Selector({
     </select>
   );
 }
-function Edit({ controller: c, row, onClose, absent = false }: Props & { row: AIRow; onClose: () => void; absent?: boolean }) {
-  const [base] = useState(c.view!),
-    [value, setValue] = useState(choice(row)),
-    [error, setError] = useState("");
+type ManageProps = Props & {
+  entry: CatalogEntry;
+  onLabel: (entry: CatalogEntry, label: string) => Promise<void>;
+  onClose: () => void;
+};
+
+function ProfileChoice({ controller: c, row, onClose, busy }: Props & { row: AIRow; onClose: () => void; busy: boolean }) {
+  const [base] = useState(c.view!);
+  const [value, setValue] = useState(choice(row));
+  const [model, setModel] = useState(row.modelOverride ?? "");
+  const [error, setError] = useState("");
+  const profile = base.profiles?.find((p) => p.id === value);
+  const ep = profile?.endpoint;
+  const inherited = base.profiles?.find((p) => p.id === base.defaultID);
   const stale = base.revision !== c.view?.revision || base.sourceRevision !== c.view?.sourceRevision;
+  if (stale) return <p role="alert">Settings or sources changed. Close and review again.</p>;
+  const locked = busy || c.loading || c.saving;
   async function save() {
-    const message = await c.apply(absent ? { action: "disableUnavailable", target: row.target } : change(row, value), base);
+    const message = await c.apply({ ...change(row, value), modelOverride: profile ? model : "" }, base);
     if (message) setError(message);
     else onClose();
   }
   return (
+    <fieldset disabled={locked}>
+      <label>
+        AI profile
+        <Selector
+          view={base}
+          row={row}
+          value={value}
+          disabled={locked}
+          onChange={(next) => {
+            setValue(next);
+            setModel("");
+            setError("");
+          }}
+        />
+      </label>
+      {row.resolution.status === "review" && <p role="alert">Identity changed. Review the cluster and save your choice.</p>}
+      {value === "inherit" && (
+        <small>
+          {inherited
+            ? [inherited.name, inherited.model, inherited.endpoint.baseURL].join(" · ")
+            : "No application default. Add a provider in Settings."}
+        </small>
+      )}
+      {profile && ep && (
+        <>
+          <small>
+            {providers[ep.provider]?.name} · {ep.baseURL}
+          </small>
+          <AIModelPicker
+            key={profile.id}
+            controller={c}
+            ready={!locked}
+            model={model}
+            setModel={setModel}
+            request={{ expectedRevision: base.revision, profileID: profile.id, endpoint: ep, draftKey: "", confirmedEndpoint: null }}
+            destination={
+              providers[ep.provider]?.baseURL === ep.baseURL
+                ? ""
+                : ep.baseURL + (ep.provider === "openrouter" ? "/v1/models/user" : "/v1/models")
+            }
+          />
+          <small>{model ? "Only this cluster will use " + model + "." : "Using the profile model · " + profile.model}</small>
+          {model && <button onClick={() => setModel("")}>Use profile model</button>}
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <div className="ai-line">
+        <button
+          className="primary"
+          disabled={locked || (!profile && value !== "inherit" && value !== "disabled")}
+          onClick={() => void save()}
+        >
+          Save
+        </button>
+      </div>
+    </fieldset>
+  );
+}
+
+export function AssignmentDialog({ controller: c, entry, onLabel, onClose }: ManageProps) {
+  const [label, setLabel] = useState(entry.environment ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const row = find(c.view, entry);
+  const current = c.sources
+    .find((s) => s.sourceId === entry.sourceId)
+    ?.contexts?.find((e) => e.context === entry.context && e.snapshotId === entry.snapshotId);
+  async function saveLabel() {
+    setBusy(true);
+    setError("");
+    try {
+      await onLabel(entry, label);
+      setSaved(true);
+    } catch {
+      setError("Could not save the label. Reload the file and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
     <Modal
-      title={absent ? "Disable AI for unavailable context?" : "AI settings"}
+      title="Manage cluster"
       onCancel={() => {
-        if (!c.saving) onClose();
+        if (!busy && !c.saving) onClose();
       }}
     >
       <div className="ai-form">
-        <strong>{row.target.context}</strong>
-        <small>{row.target.sourceID}</small>
-        {stale ? (
-          <p role="alert">Settings or sources changed. Close and review again.</p>
+        <strong>{entry.context}</strong>
+        <small>{entry.sourceDisplay}</small>
+        {!current ? (
+          <p role="alert">This cluster changed. Close and select it again.</p>
         ) : (
           <>
-            {absent ? (
-              <p>This removes the pin. AI stays disabled until you review the current context.</p>
-            ) : (
-              <>
-                <p>{effective(base, row)}</p>
-                <Selector view={base} row={row} value={value} onChange={setValue} disabled={c.saving} />
-              </>
-            )}
+            <label>
+              Custom label
+              <input
+                aria-label="Custom label"
+                maxLength={30}
+                value={label}
+                disabled={busy || c.saving}
+                placeholder="e.g. Development"
+                onChange={(e) => {
+                  setLabel(e.target.value);
+                  setSaved(false);
+                }}
+              />
+            </label>
+            <div className="ai-line">
+              <button disabled={busy || c.saving} onClick={() => void saveLabel()}>
+                Save label
+              </button>
+              {saved ? (
+                <small role="status">Label saved</small>
+              ) : (
+                current.labelNeedsReview && <small>Identity changed. Review this label.</small>
+              )}
+            </div>
             {error && <p role="alert">{error}</p>}
-            <button disabled={c.saving || c.loading} className="primary" onClick={() => void save()}>
-              {absent ? "Confirm" : "Save"}
-            </button>
+            {row ? (
+              <ProfileChoice controller={c} row={row} busy={busy} onClose={onClose} />
+            ) : (
+              <p>{c.loading ? "Loading AI settings…" : "AI settings unavailable. Check Providers in Settings."}</p>
+            )}
           </>
         )}
       </div>
     </Modal>
   );
 }
-export function AssignmentDialog({ controller, entry, onClose }: Props & { entry: CatalogEntry; onClose: () => void }) {
-  const row = find(controller.view, entry);
-  return row ? (
-    <Edit controller={controller} row={row} onClose={onClose} />
-  ) : (
-    <Modal title="AI settings" onCancel={onClose}>
-      Context unavailable. Refresh sources and try again.
-    </Modal>
-  );
-}
-function Group({ controller: c, rows, absent = false }: Props & { rows: AIRow[]; absent?: boolean }) {
-  const [page, setPage] = useState(0),
-    [editing, setEditing] = useState<AIRow>(),
-    [error, setError] = useState("");
-  const view = c.view!;
+
+export function UnavailableAssignments({ controller: c }: Props) {
+  const rows = c.view?.unavailable ?? [];
+  const [page, setPage] = useState(0);
+  const [editing, setEditing] = useState<{ row: AIRow; base: AIView }>();
+  const [error, setError] = useState("");
+  if (!rows.length) return null;
   const current = Math.max(0, Math.min(page, Math.ceil(rows.length / 25) - 1));
-  async function assign(row: AIRow, value: string) {
-    setError(await c.apply(change(row, value), view));
+  async function disable() {
+    if (!editing) return;
+    const message = await c.apply({ action: "disableUnavailable", target: editing.row.target }, editing.base);
+    if (message) setError(message);
+    else setEditing(undefined);
   }
   return (
-    <>
+    <section className="unavailable-clusters">
+      <h2>Unavailable clusters</h2>
       <div className="ai-rows">
-        {rows.slice(current * 25, current * 25 + 25).map((row) => {
-          const t = row.target;
-          return (
-            <div className="ai-line" key={JSON.stringify(t)}>
-              <div>
-                <strong>{t.context}</strong>
-                <small>
-                  {c.sources.find((s) => s.sourceId === t.sourceID)?.path} · {t.sourceID}
-                </small>
-                <small>
-                  {absent
-                    ? row.mode === "profile"
-                      ? "Pinned · " + (view.profiles?.find((p) => p.id === row.profileID)?.name ?? "Unavailable")
-                      : row.mode === "disabled"
-                        ? "AI disabled"
-                        : "Application default"
-                    : effective(view, row)}
-                </small>
-              </div>
-              {absent ? (
-                row.mode === "profile" && <button onClick={() => setEditing(row)}>Disable AI</button>
-              ) : row.resolution.status === "review" ? (
-                <button onClick={() => setEditing(row)}>Review</button>
-              ) : (
-                <Selector
-                  disabled={c.loading || c.saving || row.resolution.status === "unavailable"}
-                  row={row}
-                  view={view}
-                  value={choice(row)}
-                  onChange={(v) => void assign(row, v)}
-                />
-              )}
+        {rows.slice(current * 25, current * 25 + 25).map((row) => (
+          <div className="ai-line" key={JSON.stringify(row.target)}>
+            <div>
+              <strong>{row.target.context}</strong>
+              <small>{c.sources.find((s) => s.sourceId === row.target.sourceID)?.path || row.target.sourceID}</small>
             </div>
-          );
-        })}
+            {row.mode === "profile" ? (
+              <button
+                onClick={() => {
+                  setError("");
+                  setEditing({ row, base: c.view! });
+                }}
+              >
+                Disable AI
+              </button>
+            ) : (
+              <small>AI unavailable</small>
+            )}
+          </div>
+        ))}
       </div>
       {rows.length > 25 && (
         <div className="ai-line">
-          <span>
-            Page {current + 1} of {Math.ceil(rows.length / 25)}
-          </span>
           <button disabled={!current} onClick={() => setPage(current - 1)}>
             Previous
           </button>
+          <span>
+            Page {current + 1} of {Math.ceil(rows.length / 25)}
+          </span>
           <button disabled={(current + 1) * 25 >= rows.length} onClick={() => setPage(current + 1)}>
             Next
           </button>
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
-      {editing && <Edit row={editing} absent={absent} controller={c} onClose={() => setEditing(undefined)} />}
-    </>
-  );
-}
-export function ClusterAssignments({ controller: c, onClusters }: Props & { onClusters: () => void }) {
-  const [query, setQuery] = useState("");
-  const view = c.view;
-  function match(row: AIRow) {
-    const t = row.target;
-    return [t.context, t.sourceID, c.sources.find((s) => s.sourceId === t.sourceID)?.path, effective(view, row)]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.toLowerCase());
-  }
-  const rows = view?.rows?.filter(match) ?? [],
-    absent = view?.unavailable?.filter(match) ?? [];
-  return (
-    <section>
-      <div className="ai-line">
-        <h3>Cluster assignments</h3>
-        <button onClick={onClusters}>View clusters →</button>
-      </div>
-      <p className="muted">Use the application default, choose a profile or disable AI for a cluster.</p>
-      <input
-        aria-label="Search assignments"
-        placeholder="Search contexts or sources…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-      {view && (
-        <>
-          <Group controller={c} rows={rows} key={"current" + query} />
-          {!rows.length && <p>{query ? "No matching contexts." : "No current contexts."}</p>}
-          {absent.length > 0 && (
-            <>
-              <h4>Unavailable contexts</h4>
-              <Group controller={c} rows={absent} absent key={"absent" + query} />
-            </>
-          )}
-        </>
+      {editing && (
+        <Modal
+          title="Disable AI for unavailable cluster?"
+          onCancel={() => {
+            if (!c.saving) setEditing(undefined);
+          }}
+        >
+          <p>{editing.row.target.context} · This removes its assigned profile. AI stays disabled until you review the current context.</p>
+          {error && <p role="alert">{error}</p>}
+          <button disabled={c.saving || c.loading} onClick={() => void disable()}>
+            Confirm
+          </button>
+        </Modal>
       )}
     </section>
   );

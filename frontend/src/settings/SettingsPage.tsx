@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import type { Preferences } from "./preferences";
 export function SettingsPage({
   ai,
+  onClusters,
   preferences,
   error,
   saving,
@@ -16,6 +17,7 @@ export function SettingsPage({
   children,
 }: {
   ai?: ReactNode;
+  onClusters?: () => void;
   preferences: Preferences;
   error: string;
   saving: boolean;
@@ -26,7 +28,10 @@ export function SettingsPage({
   return (
     <main className="settings-page">
       <span className="eyebrow">WORKSPACE PREFERENCES</span>
-      <h1>Settings</h1>
+      <div className="section-heading">
+        <h1>Settings</h1>
+        {onClusters && <button onClick={onClusters}>View clusters</button>}
+      </div>
       <p className="muted">KubeSift {import.meta.env.KUBESIFT_VERSION}</p>
       {error && (
         <div role="alert" className="settings-error">

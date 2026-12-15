@@ -43,13 +43,16 @@ func TestSourcesIsolateSnapshotsAndPersistMetadata(t *testing.T) {
 	if _, err = r.Add(filepath.Join(dir, ".", "a")); err == nil {
 		t.Fatal("duplicate accepted")
 	}
-	if err = r.SetLabel(a.SourceID, "same", "Development"); err != nil {
+	if err = r.SetLabel(a.SourceID, a.SnapshotID, "same", "Development"); err != nil {
 		t.Fatal(err)
 	}
 	fixture(aPath, "https://changed.invalid")
 	fresh, err := r.Reload(a.SourceID)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if err = r.SetLabel(a.SourceID, a.SnapshotID, "same", "old label"); err == nil {
+		t.Fatal("assigned a label across a stale snapshot")
 	}
 	if !fresh.Contexts[0].LabelNeedsReview || fresh.Contexts[0].Environment != "" {
 		t.Fatal("old label trusted after target change")

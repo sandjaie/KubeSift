@@ -234,7 +234,7 @@ func (r *Registry) Remove(id string) error {
 	delete(r.records, id)
 	return nil
 }
-func (r *Registry) SetLabel(id, name, value string) error {
+func (r *Registry) SetLabel(id, snapshot, name, value string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	value = strings.TrimSpace(value)
@@ -242,7 +242,7 @@ func (r *Registry) SetLabel(id, name, value string) error {
 		return model.Fail("invalid_source", "Labels are limited to 30 characters")
 	}
 	rec, ok := r.records[id]
-	if !ok || rec.snapshot == nil || rec.snapshot.LabelIdentity(name) == "" {
+	if !ok || rec.snapshot == nil || rec.result.SnapshotID != snapshot || rec.snapshot.LabelIdentity(name) == "" {
 		return model.Fail("stale_target", "Reload this source before assigning a label")
 	}
 	p := r.copySettings()

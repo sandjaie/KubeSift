@@ -90,10 +90,10 @@ func (c *Coordinator) AddSource(path string) (sources.SourceResult, error) {
 	defer c.mu.Unlock()
 	return c.registry.Add(path)
 }
-func (c *Coordinator) SetLabel(source, name, label string) error {
+func (c *Coordinator) SetLabel(source, snapshot, name, label string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.registry.SetLabel(source, name, label)
+	return c.registry.SetLabel(source, snapshot, name, label)
 }
 func (c *Coordinator) reload(id, except string, invalidatePending bool) (sources.SourceResult, error) {
 	result, e := c.registry.Reload(id)

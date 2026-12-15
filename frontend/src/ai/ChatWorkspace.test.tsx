@@ -181,10 +181,10 @@ test("wordmark opens clusters once", async () => {
   expect(host.querySelectorAll(".cluster-list")).toHaveLength(1);
   expect(host.querySelector(".chat-expanded")).toBeNull();
   expect(host.textContent).not.toContain("Choose cluster");
-  await click("AI settings");
+  await click("Manage");
   expect(host.querySelector('dialog select[aria-label^="AI profile for test-cluster"]')).toBeTruthy();
   await click("Cancel");
-  expect(document.activeElement).toBe(button("AI settings"));
+  expect(document.activeElement).toBe(button("Manage"));
   expect(fixture.connect).not.toHaveBeenCalled();
   expect(fixture.api.SendChat).not.toHaveBeenCalled();
 });
@@ -199,13 +199,13 @@ test("menu reaches settings from expanded chat", async () => {
 
 test("repeating Settings preserves the current helper review", async () => {
   await click("Review helper");
-  const selected = Array.from(host.querySelectorAll("select")).find((select) => select.value.includes("test-cluster"))!;
-  expect(selected.value).toContain("test-cluster");
+  const selected = host.querySelector(".helper-target")!;
+  expect(selected.textContent).toContain("test-cluster");
   await click("Expand chat");
   await act(async () => fixture.listeners.get("open-settings")?.({}));
   expect(host.querySelector(".chat-expanded")).toBeNull();
   expect(selected.isConnected).toBe(true);
-  expect(selected.value).toContain("test-cluster");
+  expect(selected.textContent).toContain("test-cluster");
   expect(fixture.connect).not.toHaveBeenCalled();
 });
 
@@ -217,4 +217,16 @@ test("Back to release reveals the workspace and keeps the pending chat", async (
   expect(button("Back to release")).toBeUndefined();
   expect(button("Stop")).toBeTruthy();
   expect(fixture.api.StopChat).not.toHaveBeenCalled();
+});
+
+test("View clusters beside Settings and in Settings opens the one cluster page", async () => {
+  expect(button("Settings").previousElementSibling?.textContent).toBe("View clusters");
+  await click("Settings");
+  const page = host.querySelector(".settings-page")!;
+  expect(page.textContent).not.toMatch(/Cluster labels|Cluster assignments|Context to review|Review helper|test-cluster/);
+  const shortcuts = Array.from(page.querySelectorAll("button")).filter((b) => b.textContent === "View clusters");
+  expect(shortcuts).toHaveLength(1);
+  await act(async () => shortcuts[0].click());
+  expect(host.querySelector(".cluster-list")).toBeTruthy();
+  expect(fixture.connect).not.toHaveBeenCalled();
 });

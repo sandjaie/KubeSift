@@ -644,8 +644,8 @@ export function SetHistorySource(
   return $Call.ByID(2878221233, ref, revision, c);
 }
 
-export function SetLabel(source: string, name: string, label: string): $CancellablePromise<void> {
-  return $Call.ByID(880655730, source, name, label);
+export function SetLabel(source: string, snapshot: string, name: string, label: string): $CancellablePromise<void> {
+  return $Call.ByID(880655730, source, snapshot, name, label);
 }
 
 export function SetSourceEnabled(id: string, enabled: boolean, confirmed: boolean): $CancellablePromise<void> {

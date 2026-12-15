@@ -13,7 +13,7 @@ import type { AIView } from "../../bindings/internal/desktop/models";
 import { cardAssignment } from "../settings/ClusterAssignments";
 export function ClusterList({
   aiView,
-  onAISettings,
+  onManage,
   sources,
   connections,
   onSelect,
@@ -22,7 +22,7 @@ export function ClusterList({
   error,
 }: {
   aiView?: AIView;
-  onAISettings?: (entry: CatalogEntry) => void;
+  onManage?: (entry: CatalogEntry) => void;
   sources: SourceResult[];
   connections: Record<string, ConnectionTab>;
   onSelect: (entry: CatalogEntry) => void;
@@ -31,18 +31,38 @@ export function ClusterList({
   error: string;
 }) {
   const [query, setQuery] = useState("");
-  const entries = sources
-    .flatMap((s) => s.contexts ?? [])
-    .sort((a, b) => a.context.localeCompare(b.context) || a.sourceDisplay.localeCompare(b.sourceDisplay))
-    .filter((c) => `${c.context} ${c.sourceDisplay} ${c.environment}`.toLowerCase().includes(query.toLowerCase()));
+  const defaults = new Map(sources.find((s) => s.sourceId === "default")?.contexts?.map((e) => [e.context, e]));
+  // Never collapse a context just because its name matches another file.
+  const copies = new Map<string, CatalogEntry[]>();
+  const entries = sources.flatMap((source) =>
+    (source.contexts ?? []).filter((entry) => {
+      const primary = defaults.get(entry.context);
+      if (!source.duplicateDefault || !primary || primary.endpoint !== entry.endpoint || primary.namespace !== entry.namespace) return true;
+      const list = copies.get(entry.context) ?? [];
+      list.push(entry);
+      copies.set(entry.context, list);
+      return false;
+    }),
+  );
+  const matches = (entry: CatalogEntry) =>
+    [entry.context, entry.sourceDisplay, entry.environment].join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  const aliases = (entry: CatalogEntry) => (entry.sourceId === "default" ? (copies.get(entry.context) ?? []) : []);
+  const filtered = entries
+    .sort(
+      (a, b) =>
+        a.context.localeCompare(b.context) ||
+        Number(b.sourceId === "default") - Number(a.sourceId === "default") ||
+        a.sourceDisplay.localeCompare(b.sourceDisplay),
+    )
+    .filter((e) => matches(e) || aliases(e).some(matches));
   return (
     <main className="cluster-list">
       <div className="section-heading">
         <div>
           <h1>Clusters</h1>
-          <p className="muted">Choose a context to connect. Credentials come from your kubeconfig.</p>
+          <p className="muted">Select a cluster to connect. Choose Manage to edit its label or AI model.</p>
         </div>
-        <button onClick={onSettings}>Configure sources</button>
+        <button onClick={onSettings}>Kubeconfig files</button>
       </div>
       <input
         spellCheck={false}
@@ -50,7 +70,7 @@ export function ClusterList({
         autoCapitalize="none"
         autoComplete="off"
         aria-label="Search clusters"
-        placeholder="Search contexts, sources or labels…"
+        placeholder="Search clusters, files or labels…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -64,11 +84,11 @@ export function ClusterList({
         ))}
       {loading ? (
         <p>Loading local sources…</p>
-      ) : entries.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <p>{query ? "No matching contexts." : "No contexts available. Add or restore a source in Settings."}</p>
       ) : (
         <div className="cluster-cards">
-          {entries.map((entry) => {
+          {filtered.map((entry) => {
             const t = connections[tabKey(entry)];
             return (
               <div className="cluster-choice" key={tabKey(entry)}>
@@ -82,15 +102,42 @@ export function ClusterList({
                     {entry.environment && ` · ${entry.environment}`}
                   </span>
                   <span className="muted">{entry.endpoint}</span>
-                  <span className="source-path">{entry.sourceDisplay}</span>
-                  {entry.labelNeedsReview && <span className="warning">Environment label needs review in Settings</span>}
+                  <span className="source-path">
+                    {entry.sourceId === "default" && "Default · "}
+                    {entry.sourceDisplay}
+                  </span>
+                  {entry.labelNeedsReview && <span className="warning">Review the label in Manage</span>}
                 </button>
-                {onAISettings && (
+                {onManage && (
                   <div className="ai-line">
                     <small>{cardAssignment(aiView, entry)}</small>
-                    <button onClick={() => onAISettings(entry)}>AI settings</button>
+                    <button onClick={() => onManage(entry)}>Manage</button>
                   </div>
                 )}
+                {onManage &&
+                  aliases(entry).map((copy) => {
+                    const profile = cardAssignment(aiView, copy);
+                    const separate =
+                      copy.labelNeedsReview ||
+                      copy.environment ||
+                      connections[tabKey(copy)] ||
+                      aiView?.rows?.some(
+                        (r) =>
+                          r.target.sourceID === copy.sourceId &&
+                          r.target.context === copy.context &&
+                          (r.mode !== "inherit" || r.resolution.status === "review"),
+                      );
+                    if (!separate) return null;
+                    return (
+                      <div className="ai-line" key={tabKey(copy)}>
+                        <small>
+                          Added copy · {copy.environment && copy.environment + " · "}
+                          {profile}
+                        </small>
+                        <button onClick={() => onManage(copy)}>Manage added copy</button>
+                      </div>
+                    );
+                  })}
               </div>
             );
           })}

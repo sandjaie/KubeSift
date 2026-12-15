@@ -10,7 +10,7 @@ import { createRoot } from "react-dom/client";
 import { test, expect, vi } from "vitest";
 import { SettingsPage } from "./SettingsPage";
 import { AIProvidersSettings } from "./AIProvidersSettings";
-import { ClusterAssignments } from "./ClusterAssignments";
+
 import type { AIController } from "../ai/useAISettings";
 import { defaultPreferences } from "./preferences";
 vi.mock("../../bindings/internal/desktop", () => ({ AIService: {}, PreferencesService: {} }));
@@ -29,14 +29,13 @@ test("groups AI before Appearance", async () => {
         ai={
           <>
             <AIProvidersSettings controller={c} />
-            <ClusterAssignments controller={c} onClusters={vi.fn()} />
           </>
         }
       />,
     ),
   );
   expect(Array.from(host.querySelectorAll("h2"), (h) => h.textContent)).toEqual(["AI", "Appearance"]);
-  expect(Array.from(host.querySelectorAll("h3"), (h) => h.textContent)).toEqual(["Providers", "Cluster assignments"]);
+  expect(Array.from(host.querySelectorAll("h3"), (h) => h.textContent)).toEqual(["Providers"]);
   expect(host.querySelectorAll("#ai-providers")).toHaveLength(1);
   expect(c.discover).not.toHaveBeenCalled();
   await act(async () => root.unmount());

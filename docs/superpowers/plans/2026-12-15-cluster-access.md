@@ -31,8 +31,8 @@ Check stale snapshots, duplicate paths, conflicting assignments, explicit model 
 **Files** · frontend/src/App.tsx, connections/ClusterList.tsx, settings components, AI controller, styles and tests.
 **Interfaces** · One Manage dialog per card uses the existing label and assignment APIs. Use Task 1 duplicate metadata and Task 2 overrides.
 
-- [ ] Test View clusters, settings simplification, managing labels and models, and separate connect actions. Exercise duplicate and disabled states.
-- [ ] Implement the header, card, controls and simplified settings. Verify npm test, lint and typecheck. Commit UI.
+- [x] Test View clusters, settings simplification, managing labels and models, and separate connect actions. Exercise duplicate and disabled states.
+- [x] Implement the header, card, controls and simplified settings. Verify npm test, lint and typecheck. Commit UI.
 
 ### Task 4 · Verify and document
 

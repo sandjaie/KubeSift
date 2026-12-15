@@ -112,12 +112,12 @@ func (s *ExplorerService) RemoveSource(id string, confirmed bool) error {
 	forgetSourceFile(id)
 	return nil
 }
-func (s *ExplorerService) SetLabel(source, name, label string) error {
+func (s *ExplorerService) SetLabel(source, snapshot, name, label string) error {
 	c, e := s.get()
 	if e != nil {
 		return e
 	}
-	return c.SetLabel(source, name, label)
+	return c.SetLabel(source, snapshot, name, label)
 }
 func (s *ExplorerService) StartConnection(req explorer.ConnectRequest) (explorer.Attempt, error) {
 	if s.sourcesChanged != nil {

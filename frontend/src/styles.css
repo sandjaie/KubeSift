@@ -967,6 +967,7 @@ kbd {
   flex-shrink: 0;
 }
 .compact-header > button {
+  flex-shrink: 0;
   white-space: nowrap;
 }
 .compact-header .cluster-tabs {
@@ -1041,7 +1042,9 @@ kbd {
   justify-content: space-between;
   gap: 16px;
 }
-.cluster-list {
+.cluster-list,
+.unavailable-clusters {
+  width: 100%;
   max-width: 1200px;
   padding: 32px;
   margin: 0 auto;
@@ -1058,7 +1061,7 @@ kbd {
 }
 .cluster-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
   gap: 14px;
 }
 .cluster-card {
@@ -2317,4 +2320,30 @@ dialog:has(.ai-form) .modal-header {
 }
 .chat-body .agent-scope input {
   min-width: auto;
+}
+
+.cluster-choice .ai-line small,
+.cluster-card .muted,
+.helper-target {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.cluster-choice .ai-line {
+  justify-content: space-between;
+}
+.settings-page summary {
+  cursor: pointer;
+}
+@media (max-width: 850px) {
+  .compact-header {
+    gap: 4px;
+    padding: 0 6px;
+    overflow-x: auto;
+  }
+  .compact-header > button {
+    padding-inline: 6px;
+  }
+  .compact-header .cluster-tabs {
+    min-width: 0;
+  }
 }

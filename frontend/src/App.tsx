@@ -10,7 +10,7 @@ import { Service } from "../bindings/internal/desktop";
 import { useConnections } from "./connections/useConnections";
 import { ClusterList } from "./connections/ClusterList";
 import { ConnectionControls } from "./connections/ConnectionControls";
-import type { CatalogEntry } from "./connections/api";
+import { api as connectionAPI, type CatalogEntry } from "./connections/api";
 import { HelmSourcesSettings } from "./settings/HelmSourcesSettings";
 import { SettingsPage } from "./settings/SettingsPage";
 import { SourcesSettings } from "./settings/SourcesSettings";
@@ -54,7 +54,7 @@ import { listOperationResults, closeApply, closeEdit, type CreatedResourceOpenin
 import { OperationResults, useOperationResults } from "./operations/OperationResults";
 import { useAISettings } from "./ai/useAISettings";
 import { AIProvidersSettings } from "./settings/AIProvidersSettings";
-import { ClusterAssignments, AssignmentDialog } from "./settings/ClusterAssignments";
+import { UnavailableAssignments, AssignmentDialog } from "./settings/ClusterAssignments";
 import { general, useChat } from "./ai/useChat";
 import "./styles.css";
 type ChatMode = "hidden" | "sidebar" | "expanded";
@@ -66,7 +66,7 @@ export default function App() {
   const [dockSession, setDockSession] = useState("");
   const [startSession, setStartSession] = useState<{ kind: "terminal" | "forward"; data: ResourceDetail; tab: string; cluster: string }>();
   const { state } = controller;
-  const [aiTarget, setAiTarget] = useState<CatalogEntry>();
+  const [manageTarget, setManageTarget] = useState<CatalogEntry>();
   const aiSettings = useAISettings(state.sources);
   const [page, changePage] = useState<"clusters" | "workspace" | "settings">("clusters");
   const [chatMode, setChatMode] = useState<ChatMode>("hidden");
@@ -517,6 +517,9 @@ export default function App() {
               ? ` (${operationResults.results.length + helmResults.results.length})`
               : ""}
         </button>
+        <button aria-pressed={page === "clusters"} onClick={() => setPage("clusters")}>
+          View clusters
+        </button>
         <button
           aria-pressed={page === "settings"}
           onClick={() => (page === "settings" ? setPage(active ? "workspace" : "clusters") : settings())}
@@ -760,12 +763,8 @@ export default function App() {
         <div className="page-body" {...(expanded ? { inert: "" } : {})}>
           {page === "settings" ? (
             <SettingsPage
-              ai={
-                <>
-                  <AIProvidersSettings controller={aiSettings} />
-                  <ClusterAssignments controller={aiSettings} onClusters={() => setPage("clusters")} />
-                </>
-              }
+              ai={<AIProvidersSettings controller={aiSettings} />}
+              onClusters={() => setPage("clusters")}
               preferences={preferences}
               error={settingsError}
               saving={saving || !loaded}
@@ -986,16 +985,20 @@ export default function App() {
               />
             </>
           ) : (
-            <ClusterList
-              aiView={aiSettings.view}
-              onAISettings={setAiTarget}
-              sources={state.sources}
-              connections={state.tabs}
-              loading={state.loading}
-              error={state.error}
-              onSelect={choose}
-              onSettings={settings}
-            />
+            <>
+              {" "}
+              <ClusterList
+                aiView={aiSettings.view}
+                onManage={setManageTarget}
+                sources={state.sources}
+                connections={state.tabs}
+                loading={state.loading}
+                error={state.error}
+                onSelect={choose}
+                onSettings={settings}
+              />
+              <UnavailableAssignments controller={aiSettings} />{" "}
+            </>
           )}
         </div>
         <div id="ai-investigation-panel" hidden={!aiOpen} className="ai-host">
@@ -1025,7 +1028,17 @@ export default function App() {
           />
         </div>
       </div>
-      {aiTarget && <AssignmentDialog controller={aiSettings} entry={aiTarget} onClose={() => setAiTarget(undefined)} />}
+      {manageTarget && (
+        <AssignmentDialog
+          controller={aiSettings}
+          entry={manageTarget}
+          onLabel={async (entry, label) => {
+            await connectionAPI.SetLabel(entry.sourceId, entry.snapshotId, entry.context, label);
+            await controller.refreshSources();
+          }}
+          onClose={() => setManageTarget(undefined)}
+        />
+      )}
       <div className="chat-dock-host" hidden={expanded}>
         <InteractiveSessions
           controller={interactive}
