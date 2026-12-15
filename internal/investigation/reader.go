@@ -32,7 +32,7 @@ func gap(err error) string {
 		switch e.Code {
 		case "forbidden", "denied", "access_denied", "permission_denied":
 			return "forbidden"
-		case "resource_replaced", "list_changed", "catalog_expired", "stale":
+		case "stale_target", "resource_replaced", "list_changed", "catalog_expired", "stale":
 			return "stale"
 		case "not_found":
 			return "missing"
@@ -130,8 +130,12 @@ func (b *Reader) Read(ctx context.Context, a *Run, r Read) (Snapshot, error) {
 		e = b.discover(ctx, a, r, &s)
 	} else if r.Target.Connection != a.Scope.Connection {
 		return Snapshot{}, ErrInvalid
+	} else if r.Section == "helm" {
+		b.helm(r, &s)
 	} else if e = b.resolve(ctx, &r); e == nil {
 		switch r.Action {
+		case "logs", "metrics":
+			e = b.observe(ctx, a, r, &s)
 		case "list":
 			e = b.inventory(ctx, a, r, &s)
 		case "inspect":

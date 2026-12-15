@@ -62,6 +62,7 @@ type container struct {
 	name string
 }
 type Run struct {
+	history    string
 	Scope      Scope
 	expires    time.Time
 	objects    map[string]object
@@ -101,7 +102,7 @@ func (r Read) label() string {
 	case "logs":
 		suffix = fmt.Sprintf("%s · previous %t · %d lines", r.containerName, r.Previous, r.Lines)
 	case "metrics":
-		suffix = r.Preset
+		suffix = r.Preset + " " + r.containerName
 	case "inspect":
 		suffix = r.Section
 	}
@@ -121,6 +122,11 @@ func (a *Run) Check(r Read) (Decision, error) {
 	}
 	if r.Ref != "" {
 		o, ok := a.objects[r.Ref]
+		if c, found := a.containers[r.Ref]; found && r.Action == "metrics" && r.Preset != "current" {
+			o = object{c.pod, "pods"}
+			r.containerName = c.name
+			ok = true
+		}
 		if !ok || o.ref.Connection != a.Scope.Connection {
 			return d, ErrInvalid
 		}
