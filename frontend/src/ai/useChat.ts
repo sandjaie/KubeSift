@@ -8,7 +8,7 @@ import { useEffect, useReducer, useRef } from "react";
 import { Events } from "@wailsio/runtime";
 import { api } from "./api";
 import type { AIController } from "./useAISettings";
-import type { ChatTarget, ChatView, Hints, Payload, Submission, Endpoint } from "../../bindings/internal/ai/models";
+import type { ChatTarget, ChatView, ThreadSummary, Hints, Payload, Submission, Endpoint } from "../../bindings/internal/ai/models";
 import { providers } from "../settings/AIProfileDialog";
 export const general: ChatTarget = { general: true, cluster: { sourceID: "", context: "", snapshotID: "" } };
 export function targetName(t: ChatTarget) {
@@ -19,6 +19,8 @@ function matches(a: ChatTarget, b: ChatTarget) {
 }
 type Session = {
   view: ChatView;
+  scroll: number | null;
+  reviewInvalidated?: boolean;
   draft: string;
   model: string;
   busy: boolean;
@@ -43,9 +45,18 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   const state = useRef({
     sessions: new Map<string, Session>(),
     selected: "",
+    selecting: "",
     opening: 0,
     pending: new Map<string, number>(),
-    atCapacity: false,
+    group: "",
+    last: new Map<string, string>(),
+    query: "",
+    results: [] as ThreadSummary[],
+    searchEpoch: 0,
+    listing: false,
+    listAgain: false,
+    empty: false,
+    creating: false,
     error: "",
     reads: new Map<string, boolean>(),
     wanted: target,
@@ -56,7 +67,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   const current = s.sessions.get(s.selected);
   function merge(t: Session, v: ChatView) {
     if (v.threadID !== t.view.threadID || v.version < t.view.version || !s.sessions.has(v.threadID)) return;
-    t.view = v;
+    t.view = s.selected === v.threadID ? v : { ...v, turns: [] };
+    if (s.selected === v.threadID) s.wanted = v.target;
     if (t.submitted && v.turns?.some((turn) => turn.requestID === t.submitted?.id)) {
       if (t.draft === t.submitted.draft) t.draft = "";
       t.submitted = undefined;
@@ -73,7 +85,10 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     try {
       do {
         s.reads.set(id, false);
-        merge(t, await api.ViewChat(id));
+        const epoch = s.opening;
+        const view = await api.ViewChat(id);
+        if (epoch === s.opening || s.selected !== id) merge(t, view);
+        if (s.group === t.view.groupID && s.sessions.has(id)) void search(s.query);
       } while (s.reads.get(id) && s.sessions.has(id));
     } catch (e) {
       t.error = problem(e);
@@ -91,60 +106,180 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       }),
     [],
   );
-  async function open(next?: ChatTarget) {
-    const epoch = ++s.opening;
+  function anchor() {
+    return Array.from(s.sessions.values()).find((t) => t.view.groupID === s.group);
+  }
+  async function search(query: string) {
+    if (query !== s.query) {
+      ++s.searchEpoch;
+      s.query = query;
+      draw();
+    }
+    if (s.listing) {
+      s.listAgain = true;
+      return;
+    }
+    const epoch = s.searchEpoch;
+    const id = anchor()?.view.threadID;
+    if (!id) {
+      s.results = [];
+      draw();
+      return;
+    }
+    s.listing = true;
+    try {
+      const rows = await api.ListChats(id, query);
+      if (epoch === s.searchEpoch) s.results = rows ?? [];
+    } catch (e) {
+      if (epoch === s.searchEpoch) s.error = problem(e);
+    } finally {
+      s.listing = false;
+      draw();
+      if (s.listAgain) {
+        s.listAgain = false;
+        void search(s.query);
+      }
+    }
+  }
+  function leave() {
+    const old = s.sessions.get(s.selected);
+    if (old) {
+      old.view = { ...old.view, turns: [] };
+      old.reviewInvalidated ||= !!old.reviewed;
+      old.payload = old.reviewed = old.waiting = undefined;
+    }
+    s.selected = "";
+    s.selecting = "";
+    s.error = "";
+    ++s.searchEpoch;
+    return ++s.opening;
+  }
+  function remember(view: ChatView) {
+    const session: Session = { view, draft: "", model: view.model, busy: false, error: "", scroll: null };
+    s.sessions.set(view.threadID, session);
+    return session;
+  }
+  async function activate(view: ChatView) {
+    const t = s.sessions.get(view.threadID) ?? remember(view);
+    s.selecting = "";
+    s.selected = view.threadID;
+    s.group = view.groupID;
+    s.last.set(s.group, s.selected);
+    s.empty = false;
+    merge(t, view);
+    await search(s.query);
+  }
+  async function select(id: string) {
+    const group = s.group;
+    if (!s.results.some((row) => row.threadID === id) && s.sessions.get(id)?.view.groupID !== group) return;
+    const epoch = leave();
+    s.selecting = id;
+    draw();
+    try {
+      const view = await api.ViewChat(id);
+      if (epoch !== s.opening || view.threadID !== id || view.groupID !== group) return;
+      const cached = s.sessions.get(id);
+      if (cached && cached.view.version > view.version) {
+        await select(id);
+        return;
+      }
+      await activate(view);
+    } catch (e) {
+      if (epoch === s.opening) s.error = problem(e);
+      draw();
+    }
+  }
+  async function open(next?: ChatTarget, create = false) {
     if (!next && s.selected) {
       await refresh(s.selected);
       return;
     }
+    if (!next && s.empty) return;
     const desired = next ?? (s.error ? s.wanted : target);
+    const old = Array.from(s.sessions.values()).find(
+      (t) => matches(t.view.target, desired) && t.view.target.cluster.snapshotID === desired.cluster.snapshotID,
+    );
+    const epoch = leave();
     s.wanted = desired;
-    s.error = "";
-    const old = Array.from(s.sessions.values()).find((t) => matches(t.view.target, desired));
-    s.selected = old?.view.threadID ?? "";
+    s.query = "";
+    s.results = [];
+    s.empty = false;
+    s.group = old?.view.groupID ?? "";
     draw();
-    if (old) {
-      await refresh(s.selected);
-      return;
-    }
-    // Keep background opens addressable, but ignore superseded opens for the same target.
-    const key = JSON.stringify([desired.general, desired.cluster.sourceID, desired.cluster.context]);
+    const key = JSON.stringify([desired.general, desired.cluster]);
     s.pending.set(key, epoch);
     try {
-      const v = await api.OpenChat(desired);
+      const v = create ? await api.NewChat(desired) : (old?.view ?? (await api.OpenChat(desired)));
       if (s.pending.get(key) !== epoch) return;
-      if (!s.sessions.has(v.threadID)) s.sessions.set(v.threadID, { view: v, draft: "", model: v.model, busy: false, error: "" });
-      if (epoch === s.opening) s.selected = v.threadID;
+      if (!s.sessions.has(v.threadID)) remember({ ...v, turns: [] });
+      if (epoch !== s.opening) return;
+      s.group = v.groupID;
+      const last = s.last.get(v.groupID);
+      if (!create && last === "") {
+        s.empty = true;
+        await search("");
+        return;
+      }
+      if (!create && (old || last)) {
+        await select(last || v.threadID);
+        return;
+      }
+      await activate(v);
     } catch (e) {
       if (epoch === s.opening) {
         s.error = problem(e);
-        if (s.error.startsWith("Chat capacity reached")) s.atCapacity = true;
+        await search("");
       }
     } finally {
       if (s.pending.get(key) === epoch) s.pending.delete(key);
     }
     draw();
   }
-  async function reset() {
-    if (!current) return;
-    const id = current.view.threadID;
-    current.busy = true;
-    draw();
+  async function newChat() {
+    if (s.creating) return;
+    s.creating = true;
     try {
-      await api.ResetChat(id);
-      s.sessions.delete(id);
-      const freeSlot = s.atCapacity;
-      s.atCapacity = false;
-      if (s.selected === id) {
-        s.selected = "";
-        s.wanted = matches(current.view.target, live.current.target) ? live.current.target : current.view.target;
-        if (freeSlot) s.error = "Chat cleared. Choose another target or try again to reopen this chat.";
-        else await open(s.wanted);
+      await open(s.wanted, true);
+    } finally {
+      s.creating = false;
+      draw();
+    }
+  }
+  async function rename(id: string, title: string) {
+    const group = s.group;
+    try {
+      await api.RenameChat(id, title);
+      if (group === s.group) {
+        s.error = "";
+        await search(s.query);
       }
     } catch (e) {
-      current.error = problem(e);
-    } finally {
-      current.busy = false;
+      if (group === s.group) s.error = problem(e);
+      draw();
+    }
+  }
+  async function remove(id: string) {
+    const group = s.group;
+    try {
+      await api.DeleteChat(id);
+      s.sessions.delete(id);
+      if (s.last.get(group) === id) s.last.set(group, "");
+      if (s.group !== group) return;
+      ++s.searchEpoch;
+      if (s.selected === id || s.selecting === id) {
+        leave();
+        s.empty = true;
+      }
+      if (!anchor()) {
+        s.last.delete(group);
+        s.group = "";
+        s.query = "";
+      }
+      s.results = s.results.filter((t) => t.threadID !== id);
+      draw();
+      await search(s.query);
+    } catch (e) {
+      if (group === s.group) s.error = problem(e);
       draw();
     }
   }
@@ -157,6 +292,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   async function submit(mode: "preview" | "send" | "retry", confirm = false) {
     const t = current;
     if (!t || t.busy || t.view.activeRequestID || t.view.status === "blocked") return;
+    const epoch = s.opening;
     const id = t.view.threadID;
     const turns = t.view.turns ?? [],
       retry = mode === "retry" ? turns[turns.length - 1] : undefined;
@@ -180,11 +316,12 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     draw();
     try {
       const p = await api.PreviewChat(q);
-      if (s.selected !== id || !s.sessions.has(id) || (t.view.status as string) === "blocked") return;
+      if (epoch !== s.opening || s.selected !== id || !s.sessions.has(id) || (t.view.status as string) === "blocked") return;
       const changed =
         t.reviewed && (p.body !== t.reviewed.body || p.destination !== t.reviewed.destination || p.model !== t.reviewed.model);
       const needsNotice = p.omitted > 0 && t.reviewed?.omitted !== p.omitted;
-      if (mode === "preview" || changed || needsNotice || JSON.stringify(validHints()) !== JSON.stringify(q.hints)) {
+      if (mode === "preview" || t.reviewInvalidated || changed || needsNotice || JSON.stringify(validHints()) !== JSON.stringify(q.hints)) {
+        t.reviewInvalidated = false;
         t.reviewed = p;
         t.payload = p;
         t.sent = false;
@@ -223,7 +360,9 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   async function sent(req: string) {
     if (!current) return;
     try {
+      const epoch = s.opening;
       const p = await api.SentChat(current.view.threadID, req);
+      if (epoch !== s.opening) return;
       current.payload = p;
       current.sent = true;
       draw();
@@ -246,7 +385,16 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   return {
     current,
     open,
-    reset,
+    threads: s.results,
+    query: s.query,
+    group: s.group,
+    empty: s.empty,
+    creating: s.creating,
+    select,
+    newChat,
+    search,
+    rename,
+    remove,
     submit,
     sent,
     stop,

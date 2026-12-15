@@ -45,8 +45,8 @@ Rename(id, title string) (ThreadSummary, error)
 Delete(id string) error
 ```
 
-- [ ] Write `TestChatHistoryScope` with two chats on A, another source with the same context label, a changed fingerprint and General. Search by title and text. Verify no queries, titles or other chats enter a provider payload. Test concurrent requests under one profile with distinct models.
-- [ ] Add `TestChatHistoryDelete` for deletion during streaming, queued callbacks, payload removal and released capacity. Test deleting the active, inactive and last thread. Use a blocked transport and release it after deletion.
+- [x] Write `TestChatHistoryScope` with two chats on A, another source with the same context label, a changed fingerprint and General. Search by title and text. Verify no queries, titles or other chats enter a provider payload. Test concurrent requests under one profile with distinct models.
+- [x] Add `TestChatHistoryDelete` for deletion during streaming, queued callbacks, payload removal and released capacity. Test deleting the active, inactive and last thread. Use a blocked transport and release it after deletion.
 
 ```go
 if _, err := chats.Sent(a.ThreadID, requestID); err == nil { t.Fatal("payload retained") }
@@ -54,11 +54,11 @@ if _, err := chats.View(a.ThreadID); err == nil { t.Fatal("deleted thread return
 if v, err := chats.View(b.ThreadID); err != nil || v.Model != otherModel { t.Fatal("sibling changed") }
 ```
 
-- [ ] Run `go test ./internal/ai ./internal/desktop -run ChatHistory` and confirm RED.
-- [ ] Index threads by their opaque ID and group by the native identity from the first plan, excluding snapshot churn. General is a separate group. `Open` returns an existing thread for that target or creates the first. The controller restores the last deliberate selection by ID. `New` always creates a fresh ID with current routing, no inherited text, drafts, overrides or consent. Preserve stale chats as readable only. Reuse the existing cancellation and cleanup operation for Delete. Keep Reset available until Task 2 migrates its callers.
-- [ ] Derive list scope from the native anchor thread, including for read-only groups. Use monotonically numbered local titles such as Chat 1. Accept trimmed titles of 1–80 Unicode characters without controls or recognizable credentials. Bound query length to 256 characters. Use case-insensitive literal matching on titles and visible message text, newest-created first. Return summaries only. Test blank, Unicode, duplicate and oversized titles, regex characters as text, removed targets and capacity exhaustion.
-- [ ] Add `TestChatHistoryBridge` for safe generated fields and no vault, network, disk writes or implicit connections on history operations. Run `wails3 task bindings`, `go test -race ./internal/ai ./internal/desktop` and `npm run typecheck`. Require PASS and inspect generated changes.
-- [ ] Commit **feat: phase2a2-2-task1 manage isolated session threads**.
+- [x] Run `go test ./internal/ai ./internal/desktop -run ChatHistory` and confirm RED.
+- [x] Index threads by their opaque ID and group by the native identity from the first plan, excluding snapshot churn. General is a separate group. `Open` returns an existing thread for that target or creates the first. The controller restores the last deliberate selection by ID. `New` always creates a fresh ID with current routing, no inherited text, drafts, overrides or consent. Preserve stale chats as readable only. Reuse the existing cancellation and cleanup operation for Delete. Keep Reset available until Task 2 migrates its callers.
+- [x] Derive list scope from the native anchor thread, including for read-only groups. Use monotonically numbered local titles such as Chat 1. Accept trimmed titles of 1–80 Unicode characters without controls or recognizable credentials. Bound query length to 256 characters. Use case-insensitive literal matching on titles and visible message text, newest-created first. Return summaries only. Test blank, Unicode, duplicate and oversized titles, regex characters as text, removed targets and capacity exhaustion.
+- [x] Add `TestChatHistoryBridge` for safe generated fields and no vault, network, disk writes or implicit connections on history operations. Run `wails3 task bindings`, `go test -race ./internal/ai ./internal/desktop` and `npm run typecheck`. Require PASS and inspect generated changes.
+- [x] Commit **feat: phase2a2-2-task1 manage isolated session threads**.
 
 ### Task 2 · Present local history and independent conversations
 
@@ -66,7 +66,7 @@ if v, err := chats.View(b.ThreadID); err != nil || v.Model != otherModel { t.Fat
 
 **Interfaces** · Extend `ChatController` with `threads: ThreadSummary[]`, `select(id: string)`, `newChat()`, `search(query: string)`, `rename(id: string, title: string)` and `remove(id: string)`, each action returning `Promise<void>`. Use `ChatHistory({chat}: {chat: ChatController})` in the existing panel.
 
-- [ ] Write mounted `restores draft and model by thread`, `deletes during streaming` and `ignores late search and picker results` tests. Delay A's reads while typing in B. Resolve out of order, delete A and fire a late event. Verify no implicit send, confirmation cancellation preserving A and deletion of the last thread leaving an empty state.
+- [x] Write mounted `restores draft and model by thread`, `deletes during streaming` and `ignores late search and picker results` tests. Delay A's reads while typing in B. Resolve out of order, delete A and fire a late event. Verify no implicit send, confirmation cancellation preserving A and deletion of the last thread leaving an empty state.
 
 ```ts
 expect(composer.value).toBe("B draft")
@@ -75,11 +75,11 @@ expect(api.DeleteChat).toHaveBeenCalledWith(a.threadID)
 expect(host.textContent).not.toContain("deleted reply")
 ```
 
-- [ ] Run `npm test -- ChatHistory useChat InvestigationPanel` and confirm RED.
-- [ ] Store per-thread draft, selected model, scroll position and pending state keyed by ID. Keep only the selected full transcript in React. Fetch the current native view on selection. Reject obsolete reads using selection generation, ID and version. Invalidate picker results and previews on switch. A hidden or unselected stream keeps its original target. Keep one surviving thread ID per group as the list anchor. After deleting that anchor use a surviving sibling ID for listing only. Clear the group when none remain. Restore the last explicitly selected surviving ID on return.
-- [ ] Replace reset with nondestructive New chat. Label history “This session only”. Add keyboard-accessible search, rename and confirmed deletion. Keep the narrow panel usable with collapsible history. Show no matches, unavailable target and capacity states. Clear the query on target changes. Preserve sibling chats, discard deleted drafts and views, and return to an empty composer with New chat after active deletion. Never open or send to a sibling implicitly.
-- [ ] After all callers migrate, remove `ResetChat`, regenerate bindings and update its superseded regression tests to exercise Delete without weakening cancellation coverage. Run `npm test -- ChatHistory useChat InvestigationPanel`, `npm run typecheck` and `go test ./internal/ai ./internal/desktop` for PASS.
-- [ ] Commit **feat: phase2a2-2-task2 add session history and thread controls**.
+- [x] Run `npm test -- ChatHistory useChat InvestigationPanel` and confirm RED.
+- [x] Store per-thread draft, selected model, scroll position and pending state keyed by ID. Keep only the selected full transcript in React. Fetch the current native view on selection. Reject obsolete reads using selection generation, ID and version. Invalidate picker results and previews on switch. A hidden or unselected stream keeps its original target. Keep one surviving thread ID per group as the list anchor. After deleting that anchor use a surviving sibling ID for listing only. Clear the group when none remain. Restore the last explicitly selected surviving ID on return.
+- [x] Replace reset with nondestructive New chat. Label history “This session only”. Add keyboard-accessible search, rename and confirmed deletion. Keep the narrow panel usable with collapsible history. Show no matches, unavailable target and capacity states. Clear the query on target changes. Preserve sibling chats, discard deleted drafts and views, and return to an empty composer with New chat after active deletion. Never open or send to a sibling implicitly.
+- [x] After all callers migrate, remove `ResetChat`, regenerate bindings and update its superseded regression tests to exercise Delete without weakening cancellation coverage. Run `npm test -- ChatHistory useChat InvestigationPanel`, `npm run typecheck` and `go test ./internal/ai ./internal/desktop` for PASS.
+- [x] Commit **feat: phase2a2-2-task2 add session history and thread controls**.
 
 ### Task 3 · Expand and restore the same mounted panel
 
@@ -87,7 +87,7 @@ expect(host.textContent).not.toContain("deleted reply")
 
 **Interfaces** · Replace `aiOpen` state in App with `type ChatMode = "hidden" | "sidebar" | "expanded"`. Derive existing visibility flags. Pass `expanded: boolean` and `onExpand(expanded: boolean): void` to the panel. Keep one controller, host, transcript and subscription.
 
-- [ ] Mount the actual layout with mock services. Test `expansion preserves workspace identity`, `nested Escape closes only the dialog` and `restores scroll after background chunks`. Capture the selected resource element, dock state, sidebar width, focus and pending request before expansion.
+- [x] Mount the actual layout with mock services. Test `expansion preserves workspace identity`, `nested Escape closes only the dialog` and `restores scroll after background chunks`. Capture the selected resource element, dock state, sidebar width, focus and pending request before expansion.
 
 ```ts
 expect(host.querySelector(".page-body")).toBe(originalPage)
@@ -96,11 +96,11 @@ expect(api.StopChat).not.toHaveBeenCalled()
 expect(document.activeElement).toBe(expandButton)
 ```
 
-- [ ] Run `npm test -- ChatWorkspace` and confirm RED.
-- [ ] Expand via a mode class on `.main-columns`. Keep `.page-body` mounted but inaccessible to pointer and keyboard while covered. Keep the header reachable and suppress hidden workspace shortcuts. Hide the resize handle during expansion without writing preferences. Show history beside chat where space permits. Retain existing colour tokens, layout widths and theme behavior.
-- [ ] Restore on the control or unhandled Escape after nested controls dismiss. Hide AI restores the underlying workspace and focuses Ask AI. Reopen in sidebar mode. An explicit navigation action restores visibility of the destination first. Preserve dock, tab, selection, in-progress work and composer. Restore scroll after layout. Follow new text only when already at the end.
-- [ ] Run `npm test -- ChatWorkspace ChatHistory InvestigationPanel`, `npm run lint` and `npm run typecheck` for PASS. Check keyboard-only use and a narrow layout in packaged acceptance.
-- [ ] Commit **feat: phase2a2-2-task3 expand chat without remounting the workspace**.
+- [x] Run `npm test -- ChatWorkspace` and confirm RED.
+- [x] Expand via a mode class on `.main-columns`. Keep `.page-body` mounted but inaccessible to pointer and keyboard while covered. Keep the header reachable and suppress hidden workspace shortcuts. Hide the resize handle during expansion without writing preferences. Show history beside chat where space permits. Retain existing colour tokens, layout widths and theme behavior.
+- [x] Restore on the control or unhandled Escape after nested controls dismiss. Hide AI restores the underlying workspace and focuses Ask AI. Reopen in sidebar mode. An explicit navigation action restores visibility of the destination first. Preserve dock, tab, selection, in-progress work and composer. Restore scroll after layout. Follow new text only when already at the end.
+- [x] Run `npm test -- ChatWorkspace ChatHistory InvestigationPanel`, `npm run lint` and `npm run typecheck` for PASS. Check keyboard-only use and a narrow layout in packaged acceptance.
+- [x] Commit **feat: phase2a2-2-task3 expand chat without remounting the workspace**.
 
 ### Task 4 · Consolidate AI settings and simplify the header
 
@@ -108,7 +108,7 @@ expect(document.activeElement).toBe(expandButton)
 
 **Interfaces** · Retain `SettingsPage`'s `ai?: ReactNode` slot, shared `AIController`, `AssignmentDialog` and the existing `ai-providers` focus target. Retain the brand's `KubeSift clusters` accessible name.
 
-- [ ] Write `groups AI before Appearance`, `opens settings from expanded chat` and `wordmark opens clusters once`. Check heading hierarchy, keyboard focus, direct menu entry, card shortcut and no connection or inference on navigation.
+- [x] Write `groups AI before Appearance`, `opens settings from expanded chat` and `wordmark opens clusters once`. Check heading hierarchy, keyboard focus, direct menu entry, card shortcut and no connection or inference on navigation.
 
 ```ts
 expect(host.querySelectorAll("#ai-providers")).toHaveLength(1)
@@ -116,11 +116,11 @@ expect(host.querySelector('button[aria-label="KubeSift clusters"]')).toBeTruthy(
 expect(host.textContent).not.toContain("Choose cluster")
 ```
 
-- [ ] Run `npm test -- AISettingsSection ChatWorkspace` and confirm RED.
-- [ ] Group Providers and Cluster assignments under one AI heading above Appearance. Retain setup, discovery, assignment shortcuts, return focus, Settings menu behavior and unrelated sections. Remove only the duplicate Choose cluster button. Keep operation results, Ask AI, tabs and wordmark navigation. Add no retention or tuning settings.
-- [ ] Update the embedded navigation help for Settings → AI → Providers and the wordmark. Assert the revised paths and absence of detached windows and saved history in `TestChatHelp`.
-- [ ] Run `go test ./internal/ai -run ChatHelp`, `npm test -- AISettingsSection ChatWorkspace AIProvidersSettings ClusterAssignments`, `npm run typecheck` and `npm run lint` for PASS.
-- [ ] Commit **feat: phase2a2-2-task4 group AI settings and remove duplicate navigation**.
+- [x] Run `npm test -- AISettingsSection ChatWorkspace` and confirm RED.
+- [x] Group Providers and Cluster assignments under one AI heading above Appearance. Retain setup, discovery, assignment shortcuts, return focus, Settings menu behavior and unrelated sections. Remove only the duplicate Choose cluster button. Keep operation results, Ask AI, tabs and wordmark navigation. Add no retention or tuning settings.
+- [x] Update the embedded navigation help for Settings → AI → Providers and the wordmark. Assert the revised paths and absence of detached windows and saved history in `TestChatHelp`.
+- [x] Run `go test ./internal/ai -run ChatHelp`, `npm test -- AISettingsSection ChatWorkspace AIProvidersSettings ClusterAssignments`, `npm run typecheck` and `npm run lint` for PASS.
+- [x] Commit **feat: phase2a2-2-task4 group AI settings and remove duplicate navigation**.
 
 ### Task 5 · Packaged acceptance and integration
 
@@ -128,11 +128,11 @@ expect(host.textContent).not.toContain("Choose cluster")
 
 **Interfaces** · Use the [2A.1 fixture approach](../validation/phase-2a1.html) and [repository verification rules](../../engineering/engineering.html#agent-verification). Keep test overlays and detailed output in ignored local storage.
 
-- [ ] Run `wails3 task bindings`, `npm run build`, `scripts/check.sh`, `go test -race ./internal/ai ./internal/desktop ./internal/explorer ./internal/sources` and `go test -tags macappstore ./internal/ai ./internal/desktop`. Require stable generated bindings and passing checks.
-- [ ] Run `wails3 task package` and `codesign --verify --deep --strict bin/kubesift.app`. Exercise two isolated local fixture packages using `aitest`, one direct and one with `macappstore` and `build/darwin/AppStore.entitlements`. Inspect actual entitlements and signatures. Pin a disposable local HTTPS fixture only in the test build. Isolate metadata, Keychain, sources and assets. Never change system trust or production TLS.
-- [ ] Use desktop computer control in both builds. Create two chats under A, one under B and General. Search, rename, delete a streaming chat, expand, restore, hide and reopen. Check draft, scroll, model, focus, selected resource, tabs and dock. Exercise Settings, wordmark, cluster shortcut and Command-comma. Rerun the first PR’s routing, payload, cancellation, disclosure and stale-event cases.
-- [ ] Verify pinned target behavior while browsing, closing a tab and changing the assignment. Check light and dark themes, keyboard and narrow layouts. Use only the approved disposable local contexts if workspace verification requires a connection. Inspect logs, files and diagnostics for synthetic sentinels. Quit during a stream and confirm no chats on relaunch. Clean up only created fixtures and verify removal.
-- [ ] Record actual outcomes by build, provider and scenario. Separate fixture results from unrun live and distribution checks. Run `python3 scripts/check-docs.py`, `python3 scripts/source-descriptions.py check` and `git diff --check` for PASS.
-- [ ] Commit **docs: phase2a2-2-task5 record packaged conversation verification**.
-- [ ] Apply the [independent PR review gate](../../engineering/gitworkflow.md#independent-pr-review) once to the entire verified candidate. Resolve findings and use the same reviewer for targeted follow-up covering later changes. Refresh evidence for the final head.
+- [x] Run `wails3 task bindings`, `npm run build`, `scripts/check.sh`, `go test -race ./internal/ai ./internal/desktop ./internal/explorer ./internal/sources` and `go test -tags macappstore ./internal/ai ./internal/desktop`. Require stable generated bindings and passing checks.
+- [x] Run `wails3 task package` and `codesign --verify --deep --strict bin/kubesift.app`. Exercise two isolated local fixture packages using `aitest`, one direct and one with `macappstore` and `build/darwin/AppStore.entitlements`. Inspect actual entitlements and signatures. Pin a disposable local HTTPS fixture only in the test build. Isolate metadata, Keychain, sources and assets. Never change system trust or production TLS.
+- [x] Use desktop computer control in both builds. Create two chats under A, one under B and General. Search, rename, delete a streaming chat, expand, restore, hide and reopen. Check draft, scroll, model, focus, selected resource, tabs and dock. Exercise Settings, wordmark, cluster shortcut and Command-comma. Rerun the first PR’s routing, payload, cancellation, disclosure and stale-event cases.
+- [x] Verify pinned target behavior while browsing, closing a tab and changing the assignment. Check light and dark themes, keyboard and narrow layouts. Use only the approved disposable local contexts if workspace verification requires a connection. Inspect logs, files and diagnostics for synthetic sentinels. Quit during a stream and confirm no chats on relaunch. Clean up only created fixtures and verify removal.
+- [x] Record actual outcomes by build, provider and scenario. Separate fixture results from unrun live and distribution checks. Run `python3 scripts/check-docs.py`, `python3 scripts/source-descriptions.py check` and `git diff --check` for PASS.
+- [x] Commit **docs: phase2a2-2-task5 record packaged conversation verification**.
+- [x] Apply the [independent PR review gate](../../engineering/gitworkflow.md#independent-pr-review) once to the entire verified candidate. Resolve findings and use the same reviewer for targeted follow-up covering later changes. Refresh evidence for the final head.
 - [ ] Publish the ready PR and squash-merge into `develop` after all applicable gates pass. Verify the merge SHA, record the PR, reviewed head and limitations in the checkpoint. Report genuine blockers with unchecked steps. Stop here. No 2A.3, release or main merge.

@@ -4,12 +4,20 @@ Used by: Vite, npm scripts and the desktop build.
 Responsibilities: Enable React and Wails binding support and restrict the development server to loopback.
 Important: Production assets are embedded in the app; do not add a shipped sidecar server.
 */
+import { spawnSync } from "node:child_process";
+import metadata from "./package.json" with { type: "json" };
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import wails from "@wailsio/runtime/plugins/vite";
 
-// https://vitejs.dev/config/
+// Source archives without Git history use 000 unless the builder supplies a number.
+const build =
+  process.env.KUBESIFT_BUILD_NUMBER ?? (spawnSync("git", ["rev-list", "--count", "HEAD"], { encoding: "utf8" }).stdout?.trim() || "0");
+if (!/^\d+$/.test(build)) throw new Error("KUBESIFT_BUILD_NUMBER must contain only digits");
 export default defineConfig({
+  define: {
+    "import.meta.env.KUBESIFT_VERSION": JSON.stringify(`${metadata.version}.${build.padStart(3, "0")}`),
+  },
   build: {
     license: { fileName: ".vite/frontend-licenses.json" },
     rollupOptions: { input: "index.html" },

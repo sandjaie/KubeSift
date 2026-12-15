@@ -27,7 +27,7 @@ export function SettingsPage({
     <main className="settings-page">
       <span className="eyebrow">WORKSPACE PREFERENCES</span>
       <h1>Settings</h1>
-      <p className="muted">Make this workspace yours. Resource and session targets stay unchanged.</p>
+      <p className="muted">KubeSift {import.meta.env.KUBESIFT_VERSION}</p>
       {error && (
         <div role="alert" className="settings-error">
           <p>{error}</p>
@@ -36,7 +36,12 @@ export function SettingsPage({
           </button>
         </div>
       )}
-      {ai}
+      {ai && (
+        <section className="ai-settings" aria-labelledby="ai-heading">
+          <h2 id="ai-heading">AI</h2>
+          {ai}
+        </section>
+      )}
       <section>
         <h2>Appearance</h2>
         <p className="muted">System follows your operating system, including changes while KubeSift is open.</p>

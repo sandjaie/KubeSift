@@ -167,6 +167,6 @@ func addSettings(menu *application.Menu, open func()) {
 	menu.RemoveMenuItem(about)
 	prefix := application.NewMenuFromItems(about)
 	prefix.AddSeparator()
-	prefix.Add("Settings…").SetAccelerator("Cmd+,").OnClick(func(*application.Context) { open() })
+	prefix.Add("Settings…").OnClick(func(*application.Context) { open() })
 	menu.Prepend(prefix)
 }

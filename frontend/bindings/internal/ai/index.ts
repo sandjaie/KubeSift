@@ -24,5 +24,6 @@ export type {
   Resolution,
   Submission,
   Target,
+  ThreadSummary,
   Turn,
 } from "./models.js";

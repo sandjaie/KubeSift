@@ -57,6 +57,7 @@ import { AIProvidersSettings } from "./settings/AIProvidersSettings";
 import { ClusterAssignments, AssignmentDialog } from "./settings/ClusterAssignments";
 import { general, useChat } from "./ai/useChat";
 import "./styles.css";
+type ChatMode = "hidden" | "sidebar" | "expanded";
 export default function App() {
   const controller = useConnections();
   const logs = useLogSessions();
@@ -67,8 +68,18 @@ export default function App() {
   const { state } = controller;
   const [aiTarget, setAiTarget] = useState<CatalogEntry>();
   const aiSettings = useAISettings(state.sources);
-  const [page, setPage] = useState<"clusters" | "workspace" | "settings">("clusters");
-  const [aiOpen, setAiOpen] = useState(false);
+  const [page, changePage] = useState<"clusters" | "workspace" | "settings">("clusters");
+  const [chatMode, setChatMode] = useState<ChatMode>("hidden");
+  const aiOpen = chatMode !== "hidden",
+    expanded = chatMode === "expanded";
+  function setPage(next: typeof page) {
+    setChatMode((mode) => (mode === "expanded" ? "sidebar" : mode));
+    changePage(next);
+  }
+  function hideChat() {
+    setChatMode("hidden");
+    aiButton.current?.focus();
+  }
   const [collapsedResourceGroups, setCollapsedResourceGroups] = useState<string[]>([]);
   const [hiddenNavigation, setHiddenNavigation] = useState<Record<string, boolean>>({});
   const aiButton = useRef<HTMLButtonElement>(null);
@@ -126,14 +137,14 @@ export default function App() {
   }, []);
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
-      if (commandForKey(event) === "palette") {
+      if (!expanded && commandForKey(event) === "palette") {
         event.preventDefault();
         setPalette(true);
       }
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, []);
+  }, [expanded]);
   const active = state.active ? state.tabs[state.active] : null;
   const [helmDestinations, setHelmDestinations] = useState<
     Record<string, { mode: "helm" | "resource" | "projects"; source?: string; projectKey?: string; workflow?: Workflow }>
@@ -405,12 +416,12 @@ export default function App() {
   useEffect(
     () =>
       Events.On("open-settings", () => {
-        if (page !== "settings") settings();
+        settings();
       }),
     [page],
   );
   function settings() {
-    setTrustTarget(null);
+    if (page !== "settings") setTrustTarget(null);
     setPage("settings");
   }
   return (
@@ -437,12 +448,12 @@ export default function App() {
           }}
           onClose={close}
         />
-        <button onClick={() => setPage("clusters")}>Choose cluster</button>
         {page === "workspace" && helmDestination?.mode === "resource" && (
           <button
             onClick={() => {
               const tab = state.active;
               if (!tab) return;
+              setPage("workspace");
               setHelmDestinations((old) => ({ ...old, [tab]: { mode: "helm", source: helmDestination.source } }));
               if (helmDestination.source && active?.namespace !== helmDestination.source) {
                 void controller.selectNamespace(tab, helmDestination.source);
@@ -495,7 +506,8 @@ export default function App() {
               void chat.open();
               requestAnimationFrame(() => document.querySelector<HTMLElement>(".chat-panel")?.focus());
             }
-            setAiOpen(!aiOpen);
+            if (aiOpen) hideChat();
+            else setChatMode("sidebar");
           }}
         >
           {aiOpen ? "Hide AI" : "Ask AI"}
@@ -618,7 +630,7 @@ export default function App() {
           />
         </OperationResults>
       )}
-      <div className="identity-bar compact-identity">
+      <div hidden={expanded} className="identity-bar compact-identity">
         {page === "workspace" && active ? (
           <>
             <button
@@ -717,8 +729,8 @@ export default function App() {
             }}
           />
         ))}
-      <div className="main-columns">
-        <div className="page-body">
+      <div className={expanded ? "main-columns chat-expanded" : "main-columns"}>
+        <div className="page-body" {...(expanded ? { inert: "" } : {})}>
           {page === "settings" ? (
             <SettingsPage
               ai={
@@ -957,42 +969,46 @@ export default function App() {
           )}
         </div>
         <div id="ai-investigation-panel" hidden={!aiOpen} className="ai-host">
-          <ResizeHandle
-            label="AI panel width"
-            reverse
-            value={preferences.aiWidth}
-            min={300}
-            max={560}
-            onChange={(n) => resize("aiWidth", n)}
-            onCommit={commitSize}
-          />
+          {!expanded && (
+            <ResizeHandle
+              label="AI panel width"
+              reverse
+              value={preferences.aiWidth}
+              min={300}
+              max={560}
+              onChange={(n) => resize("aiWidth", n)}
+              onCommit={commitSize}
+            />
+          )}
           <InvestigationPanel
+            visible={aiOpen}
+            expanded={expanded}
+            onExpand={(on) => setChatMode(on ? "expanded" : "sidebar")}
             chat={chat}
             settings={aiSettings}
             onSettings={() => {
-              setAiOpen(false);
+              setChatMode("hidden");
               settings();
               requestAnimationFrame(() => document.getElementById("ai-providers")?.focus());
             }}
-            onClose={() => {
-              setAiOpen(false);
-              aiButton.current?.focus();
-            }}
+            onClose={hideChat}
           />
         </div>
       </div>
       {aiTarget && <AssignmentDialog controller={aiSettings} entry={aiTarget} onClose={() => setAiTarget(undefined)} />}
-      <InteractiveSessions
-        controller={interactive}
-        logs={logs}
-        expanded={dockOpen}
-        selected={dockSession}
-        height={preferences.dockHeight}
-        onResize={(height) => resize("dockHeight", height)}
-        onCommit={commitSize}
-        onToggle={() => setDockOpen((value) => !value)}
-        onSelect={setDockSession}
-      />
+      <div className="chat-dock-host" hidden={expanded}>
+        <InteractiveSessions
+          controller={interactive}
+          logs={logs}
+          expanded={dockOpen}
+          selected={dockSession}
+          height={preferences.dockHeight}
+          onResize={(height) => resize("dockHeight", height)}
+          onCommit={commitSize}
+          onToggle={() => setDockOpen((value) => !value)}
+          onSelect={setDockSession}
+        />
+      </div>
       {closeTarget && (
         <Modal title={closeTarget.reconnect ? "Reconnect cluster?" : "Close cluster tab?"} onCancel={() => setCloseTarget(null)}>
           <p>

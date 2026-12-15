@@ -86,7 +86,7 @@ func TestChatLifecycle(t *testing.T) {
 	if v, _ := a.View(y.ThreadID); v.ActiveRequestID == "" {
 		t.Fatal("unrelated cancellation")
 	}
-	a.Reset(y.ThreadID)
+	a.Delete(y.ThreadID)
 	if _, e := a.View(y.ThreadID); e == nil {
 		t.Fatal("reset")
 	}
