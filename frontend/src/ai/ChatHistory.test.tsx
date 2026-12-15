@@ -1,0 +1,148 @@
+// @vitest-environment happy-dom
+/*
+Purpose: Verify independent session chat controls.
+Used by: Mounted panel tests.
+Responsibilities: Exercise switching, delayed results and confirmed removal.
+Important: Synthetic views only.
+*/
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { test, expect, vi, beforeEach, afterEach } from "vitest";
+import { InvestigationPanel } from "./InvestigationPanel";
+import { useChat, general, type ChatController } from "./useChat";
+import type { AIController } from "./useAISettings";
+const api = vi.hoisted(() => ({
+  OpenChat: vi.fn(),
+  ViewChat: vi.fn(),
+  NewChat: vi.fn(),
+  ListChats: vi.fn(),
+  RenameChat: vi.fn(),
+  DeleteChat: vi.fn(),
+  SendChat: vi.fn(),
+  on: vi.fn(),
+  discover: vi.fn(),
+  cancel: vi.fn(),
+}));
+vi.mock("./api", () => ({ api }));
+vi.mock("@wailsio/runtime", () => ({ Events: { On: api.on } }));
+const settings = {
+  view: { profiles: [{ name: "Fixture", id: "p", revision: "r", endpoint: { provider: "claude", baseURL: "https://api.anthropic.com" } }] },
+  discover: api.discover,
+  cancel: api.cancel,
+} as unknown as AIController;
+const a = {
+  threadID: "a",
+  groupID: "group",
+  target: general,
+  model: "m",
+  route: { profileID: "p", profileRevision: "r" },
+  status: "ready",
+  version: 1,
+  turns: [],
+  activeRequestID: "",
+};
+const b = { ...a, threadID: "b" };
+let chat: ChatController, host: HTMLDivElement, root: ReturnType<typeof createRoot>;
+function Harness() {
+  chat = useChat(settings, general, { target: general, kind: "", screen: "" });
+  return <InvestigationPanel chat={chat} settings={settings} onClose={vi.fn()} onSettings={vi.fn()} />;
+}
+function click(label: string) {
+  const btn = Array.from(host.querySelectorAll("button")).find((b) => b.getAttribute("aria-label") === label || b.textContent === label);
+  if (!btn) throw Error("missing " + label);
+  return act(async () => btn.click());
+}
+beforeEach(async () => {
+  vi.resetAllMocks();
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  api.OpenChat.mockResolvedValue(a);
+  api.NewChat.mockResolvedValue(b);
+  api.ViewChat.mockImplementation(async (id) => (id === "a" ? a : b));
+  api.ListChats.mockResolvedValue([
+    { threadID: "a", title: "Chat 1" },
+    { threadID: "b", title: "Chat 2" },
+  ]);
+  api.cancel.mockResolvedValue(undefined);
+  await act(async () => root.render(<Harness />));
+  await act(async () => chat.open());
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+});
+test("restores draft and model by thread", async () => {
+  act(() => {
+    chat.draft("A draft");
+    chat.model("first");
+  });
+  await click("New chat");
+  expect(chat.current?.draft).toBe("");
+  act(() => {
+    chat.draft("B draft");
+    chat.model("second");
+  });
+  await act(async () => chat.select("a"));
+  expect(host.querySelector("textarea")!.value).toBe("A draft");
+  expect(chat.current?.model).toBe("first");
+  await act(async () => chat.select("b"));
+  expect(host.querySelector("textarea")!.value).toBe("B draft");
+  expect(chat.current?.model).toBe("second");
+  expect(api.SendChat).not.toHaveBeenCalled();
+});
+test("deletes during streaming", async () => {
+  api.ViewChat.mockResolvedValue({ ...a, activeRequestID: "stream", version: 2 });
+  await act(async () => chat.open());
+  expect(host.textContent).toContain("This session only");
+  await click("Delete Chat 1");
+  await click("Cancel");
+  expect(api.DeleteChat).not.toHaveBeenCalled();
+  await click("Delete Chat 1");
+  await click("Delete chat");
+  expect(api.DeleteChat).toHaveBeenCalledWith("a");
+  expect(chat.current).toBeUndefined();
+  expect(chat.threads).toHaveLength(0);
+  expect(host.textContent).toContain("New chat");
+  expect(api.SendChat).not.toHaveBeenCalled();
+});
+test("ignores late search and picker results", async () => {
+  let catalog!: (v: unknown) => void, list!: (v: unknown) => void, view!: (v: unknown) => void;
+  api.discover.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        catalog = resolve;
+      }),
+  );
+  await click("Refresh");
+  api.ListChats.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        list = resolve;
+      }),
+  );
+  api.ViewChat.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        view = resolve;
+      }),
+  );
+  await act(async () => {
+    void chat.search("old");
+    api.on.mock.calls[0][1]({ data: { threadID: "a", version: 3 } });
+  });
+  await click("New chat");
+  act(() => chat.draft("B draft"));
+  api.ListChats.mockResolvedValue([{ threadID: "b", title: "Chat 2" }]);
+  await act(async () => chat.remove("a"));
+  await act(async () => {
+    list([{ threadID: "a", title: "obsolete" }]);
+    catalog({ models: [{ id: "obsolete", name: "obsolete" }] });
+    view({ ...a, version: 3, turns: [{ answer: "deleted reply" }] });
+    api.on.mock.calls[0][1]({ data: { threadID: "a", version: 4 } });
+  });
+  expect(api.cancel).toHaveBeenCalled();
+  expect(chat.current?.draft).toBe("B draft");
+  expect(host.textContent).not.toMatch(/obsolete|deleted reply/);
+  expect(chat.sessions).toHaveLength(1);
+});

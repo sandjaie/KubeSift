@@ -14,7 +14,9 @@ const api = vi.hoisted(() => ({
   OpenChat: vi.fn(),
   SendChat: vi.fn(),
   ViewChat: vi.fn(),
-  ResetChat: vi.fn(),
+  DeleteChat: vi.fn(),
+  NewChat: vi.fn(),
+  ListChats: vi.fn(),
   PreviewChat: vi.fn(),
   on: vi.fn(),
 }));
@@ -28,6 +30,7 @@ function Harness({ other = false }) {
   return null;
 }
 const view = {
+  groupID: "general",
   threadID: "a",
   version: 1,
   target: general,
@@ -41,6 +44,8 @@ beforeEach(async () => {
   vi.resetAllMocks();
   root = createRoot(document.createElement("div"));
   api.OpenChat.mockResolvedValue(view);
+  api.ListChats.mockResolvedValue([]);
+  api.NewChat.mockResolvedValue({ ...view, threadID: "new" });
   api.ViewChat.mockResolvedValue(view);
   api.PreviewChat.mockImplementation(async (q) => ({ body: q.question, model: q.model, reviewID: "rev", omitted: 0 }));
   api.SendChat.mockResolvedValue({ ...view, version: 2, activeRequestID: "r" });
@@ -49,7 +54,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root.unmount());
 });
-test("late view cannot overwrite reset", async () => {
+test("late view cannot overwrite deletion", async () => {
   await act(async () => chat.open());
   let finish!: (v: unknown) => void;
   api.ViewChat.mockImplementationOnce(
@@ -62,7 +67,8 @@ test("late view cannot overwrite reset", async () => {
     api.on.mock.calls[0][1]({ data: { threadID: "a", version: 3, requestID: "r" } });
   });
   api.OpenChat.mockResolvedValue({ ...view, threadID: "new" });
-  await act(async () => chat.reset());
+  await act(async () => chat.remove("a"));
+  await act(async () => chat.newChat());
   await act(async () => finish({ ...view, version: 3 }));
   expect(chat.current?.view.threadID).toBe("new");
 });
@@ -124,22 +130,24 @@ test("review while switching target never dispatches in the background", async (
   expect(api.SendChat).not.toHaveBeenCalled();
 });
 
-test("reopening during reset does not leave a missing selection", async () => {
+test("reopening during deletion does not leave a missing selection", async () => {
   await act(async () => chat.open());
   let finish!: () => void;
-  api.ResetChat.mockImplementationOnce(
+  api.DeleteChat.mockImplementationOnce(
     () =>
       new Promise<void>((resolve) => {
         finish = resolve;
       }),
   );
   await act(async () => {
-    void chat.reset();
+    void chat.remove("a");
   });
   await act(async () => chat.open());
   api.OpenChat.mockResolvedValue({ ...view, threadID: "fresh" });
   await act(async () => finish());
-  expect(chat.current?.view.threadID).toBe("fresh");
+  expect(chat.current).toBeUndefined();
+  await act(async () => chat.open());
+  expect(chat.current).toBeUndefined();
 });
 test("an obsolete open cannot recreate a cleared thread", async () => {
   let finish!: (v: unknown) => void;
@@ -154,7 +162,9 @@ test("an obsolete open cannot recreate a cleared thread", async () => {
   });
   await act(async () => chat.open(general));
   api.OpenChat.mockResolvedValue({ ...view, threadID: "fresh" });
-  await act(async () => chat.reset());
+  await act(async () => chat.remove("a"));
+  api.NewChat.mockResolvedValue({ ...view, threadID: "fresh" });
+  await act(async () => chat.newChat());
   await act(async () => finish(view));
   expect(chat.sessions.map((s) => s.view.threadID)).toEqual(["fresh"]);
 });
@@ -165,9 +175,9 @@ test("clearing at capacity frees a slot for another target", async () => {
   await act(async () => chat.open(other));
   expect(chat.error).toContain("capacity");
   await act(async () => chat.open(general));
-  await act(async () => chat.reset());
+  await act(async () => chat.remove("a"));
   expect(chat.sessions).toHaveLength(0);
-  expect(chat.error).toContain("cleared");
+  expect(chat.current).toBeUndefined();
   api.OpenChat.mockResolvedValue({ ...view, target: other, threadID: "b" });
   await act(async () => chat.open(other));
   expect(chat.current?.view.threadID).toBe("b");

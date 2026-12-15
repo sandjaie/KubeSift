@@ -68,7 +68,7 @@ func TestAIChatBridge(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	s.ResetChat(v.ThreadID)
+	s.DeleteChat(v.ThreadID)
 	if ctx.Err() != nil {
 		t.Fatal("discovery cancelled")
 	}

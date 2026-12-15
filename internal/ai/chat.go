@@ -198,7 +198,6 @@ func (a *Chats) prepare(q Submission, send bool) (payload Payload, v ChatView, e
 	}
 	return
 }
-func (a *Chats) Reset(id string) error { return a.Delete(id) }
 func (a *Chats) Delete(id string) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()

@@ -66,7 +66,7 @@ if v, err := chats.View(b.ThreadID); err != nil || v.Model != otherModel { t.Fat
 
 **Interfaces** · Extend `ChatController` with `threads: ThreadSummary[]`, `select(id: string)`, `newChat()`, `search(query: string)`, `rename(id: string, title: string)` and `remove(id: string)`, each action returning `Promise<void>`. Use `ChatHistory({chat}: {chat: ChatController})` in the existing panel.
 
-- [ ] Write mounted `restores draft and model by thread`, `deletes during streaming` and `ignores late search and picker results` tests. Delay A's reads while typing in B. Resolve out of order, delete A and fire a late event. Verify no implicit send, confirmation cancellation preserving A and deletion of the last thread leaving an empty state.
+- [x] Write mounted `restores draft and model by thread`, `deletes during streaming` and `ignores late search and picker results` tests. Delay A's reads while typing in B. Resolve out of order, delete A and fire a late event. Verify no implicit send, confirmation cancellation preserving A and deletion of the last thread leaving an empty state.
 
 ```ts
 expect(composer.value).toBe("B draft")
@@ -75,11 +75,11 @@ expect(api.DeleteChat).toHaveBeenCalledWith(a.threadID)
 expect(host.textContent).not.toContain("deleted reply")
 ```
 
-- [ ] Run `npm test -- ChatHistory useChat InvestigationPanel` and confirm RED.
-- [ ] Store per-thread draft, selected model, scroll position and pending state keyed by ID. Keep only the selected full transcript in React. Fetch the current native view on selection. Reject obsolete reads using selection generation, ID and version. Invalidate picker results and previews on switch. A hidden or unselected stream keeps its original target. Keep one surviving thread ID per group as the list anchor. After deleting that anchor use a surviving sibling ID for listing only. Clear the group when none remain. Restore the last explicitly selected surviving ID on return.
-- [ ] Replace reset with nondestructive New chat. Label history “This session only”. Add keyboard-accessible search, rename and confirmed deletion. Keep the narrow panel usable with collapsible history. Show no matches, unavailable target and capacity states. Clear the query on target changes. Preserve sibling chats, discard deleted drafts and views, and return to an empty composer with New chat after active deletion. Never open or send to a sibling implicitly.
-- [ ] After all callers migrate, remove `ResetChat`, regenerate bindings and update its superseded regression tests to exercise Delete without weakening cancellation coverage. Run `npm test -- ChatHistory useChat InvestigationPanel`, `npm run typecheck` and `go test ./internal/ai ./internal/desktop` for PASS.
-- [ ] Commit **feat: phase2a2-2-task2 add session history and thread controls**.
+- [x] Run `npm test -- ChatHistory useChat InvestigationPanel` and confirm RED.
+- [x] Store per-thread draft, selected model, scroll position and pending state keyed by ID. Keep only the selected full transcript in React. Fetch the current native view on selection. Reject obsolete reads using selection generation, ID and version. Invalidate picker results and previews on switch. A hidden or unselected stream keeps its original target. Keep one surviving thread ID per group as the list anchor. After deleting that anchor use a surviving sibling ID for listing only. Clear the group when none remain. Restore the last explicitly selected surviving ID on return.
+- [x] Replace reset with nondestructive New chat. Label history “This session only”. Add keyboard-accessible search, rename and confirmed deletion. Keep the narrow panel usable with collapsible history. Show no matches, unavailable target and capacity states. Clear the query on target changes. Preserve sibling chats, discard deleted drafts and views, and return to an empty composer with New chat after active deletion. Never open or send to a sibling implicitly.
+- [x] After all callers migrate, remove `ResetChat`, regenerate bindings and update its superseded regression tests to exercise Delete without weakening cancellation coverage. Run `npm test -- ChatHistory useChat InvestigationPanel`, `npm run typecheck` and `go test ./internal/ai ./internal/desktop` for PASS.
+- [x] Commit **feat: phase2a2-2-task2 add session history and thread controls**.
 
 ### Task 3 · Expand and restore the same mounted panel
 

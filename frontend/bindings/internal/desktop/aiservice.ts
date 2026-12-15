@@ -59,10 +59,6 @@ export function RenameChat(id: string, title: string): $CancellablePromise<ai$0.
   return $Call.ByID(664417793, id, title);
 }
 
-export function ResetChat(id: string): $CancellablePromise<void> {
-  return $Call.ByID(169146362, id);
-}
-
 export function SendChat(q: ai$0.Submission): $CancellablePromise<ai$0.ChatView> {
   return $Call.ByID(3925200461, q);
 }

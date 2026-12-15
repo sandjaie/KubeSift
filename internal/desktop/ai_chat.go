@@ -76,14 +76,6 @@ func (s *AIService) StopChat(id, req string) error {
 	}
 	return a.Stop(id, req)
 }
-func (s *AIService) ResetChat(id string) error {
-	a, e := s.chatStore()
-	if e != nil {
-		return e
-	}
-	return a.Reset(id)
-}
-
 func (s *AIService) NewChat(target ai.ChatTarget) (ai.ChatView, error) {
 	a, e := s.chatStore()
 	if e != nil {

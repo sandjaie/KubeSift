@@ -10,7 +10,7 @@ import type { AIController } from "./useAISettings";
 import { ChatMessage } from "./ChatMessage";
 import { AIModelPicker } from "../settings/AIModelPicker";
 import { providers } from "../settings/AIProfileDialog";
-import { Modal } from "../ui/ReviewDialog";
+import { ChatHistory } from "./ChatHistory";
 export function InvestigationPanel({
   onClose,
   onSettings,
@@ -22,15 +22,15 @@ export function InvestigationPanel({
   chat: ChatController;
   settings: AIController;
 }) {
-  const [confirm, setConfirm] = useState(false);
+  const [listing, setListing] = useState(false);
   const t = chat.current,
     v = t?.view,
     turns = v?.turns ?? [],
     last = turns[turns.length - 1];
   const history = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (history.current) history.current.scrollTop = history.current.scrollHeight;
-  }, [v?.threadID, turns.length]);
+    if (t && history.current) history.current.scrollTop = t.scroll ?? history.current.scrollHeight;
+  }, [v?.threadID]);
   const profile = settings.view?.profiles?.find((p) => p.id === v?.route.profileID && p.revision === v?.route.profileRevision);
   const ep = profile?.endpoint;
   const active = !!v?.activeRequestID,
@@ -40,7 +40,11 @@ export function InvestigationPanel({
   const options = [chat.target, general, ...chat.sessions.map((s) => s.view.target), selected].filter(
     (x, i, list) =>
       list.findIndex(
-        (y) => y.general === x.general && y.cluster.sourceID === x.cluster.sourceID && y.cluster.context === x.cluster.context,
+        (y) =>
+          y.general === x.general &&
+          y.cluster.sourceID === x.cluster.sourceID &&
+          y.cluster.context === x.cluster.context &&
+          y.cluster.snapshotID === x.cluster.snapshotID,
       ) === i,
   );
   const pending = chat.sessions.filter((s) => s.view.activeRequestID).length;
@@ -61,6 +65,7 @@ export function InvestigationPanel({
               (o) =>
                 o.general === selected.general &&
                 o.cluster.context === selected.cluster.context &&
+                o.cluster.snapshotID === selected.cluster.snapshotID &&
                 o.cluster.sourceID === selected.cluster.sourceID,
             )}
             onChange={(e) => void chat.open(options[Number(e.target.value)])}
@@ -68,21 +73,21 @@ export function InvestigationPanel({
             {options.map((o, i) => (
               <option key={i} value={i}>
                 {targetName(o)}
+                {options.some((other) => other !== o && targetName(other) === targetName(o)) && o !== chat.target ? " (earlier)" : ""}
               </option>
             ))}
           </select>
-          {t && (
-            <button
-              disabled={t.busy}
-              onClick={() => {
-                if (turns.length || t.draft || active) setConfirm(true);
-                else void chat.reset();
-              }}
-            >
-              New chat
-            </button>
-          )}
+          <button disabled={chat.creating} onClick={() => void chat.newChat()}>
+            New chat
+          </button>
         </div>
+        <button className="chat-link" aria-expanded={listing} onClick={() => setListing(!listing)}>
+          History · {chat.threads.find((row) => row.threadID === v?.threadID)?.title ?? "This session only"}
+        </button>
+        <div hidden={!listing}>
+          <ChatHistory key={chat.group} chat={chat} />
+        </div>
+        {chat.empty && <p>Select a conversation from History or start a new chat.</p>}
         <small className="muted">No live cluster access</small>
         {chat.error && (
           <div role="alert">
@@ -123,7 +128,16 @@ export function InvestigationPanel({
                 />
               </fieldset>
             )}
-            <div ref={history} className="chat-history" aria-label="Conversation" tabIndex={0}>
+            <div
+              ref={history}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                t.scroll = el.scrollHeight - el.clientHeight - el.scrollTop <= 4 ? null : el.scrollTop;
+              }}
+              className="chat-history"
+              aria-label="Conversation"
+              tabIndex={0}
+            >
               {!turns.length && <p className="muted">Ask about KubeSift, Kubernetes or cloud operations.</p>}
               {turns.map((turn) => (
                 <div key={turn.requestID}>
@@ -195,19 +209,6 @@ export function InvestigationPanel({
                 )}
               </div>
             </div>
-            {confirm && (
-              <Modal title="Start a new chat?" onCancel={() => setConfirm(false)}>
-                <p>Stop any reply and clear this local conversation and draft. This cannot change provider retention.</p>
-                <button
-                  onClick={() => {
-                    setConfirm(false);
-                    void chat.reset();
-                  }}
-                >
-                  Clear chat
-                </button>
-              </Modal>
-            )}
           </>
         )}
       </div>
