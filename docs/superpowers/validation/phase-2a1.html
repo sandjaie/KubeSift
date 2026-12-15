@@ -33,7 +33,7 @@
     <header>
       <a href="index.html">Validation reports</a>
       <h1>Phase 2A.1 · AI provider configuration</h1>
-      <p>14 December 2026 · macOS 27.2 (26B123), Apple silicon · local development acceptance</p>
+      <p>14–15 December 2026 · macOS 27.2 (26B123), Apple silicon · local development acceptance</p>
     </header>
     <main id="content">
       <p>
@@ -88,14 +88,14 @@
         The first harness changed HOME and macOS waited for login Keychain setup. Closed that build, isolated only the configuration path
         and resumed with the pending fixture record. Recovery succeeded. Both builds retrieved persisted keys after restart and returned the
         loopback catalog. Closing the dialog while loading dismissed the request. Native tests cover request cancellation and late
-        responses. Verified three direct deletions and one sandbox deletion. Both metadata stores ended with no profiles, pending references
+        responses. Verified four direct deletions and two sandbox deletions. Both metadata stores ended with no profiles, pending references
         or active key references. The inspected test logs, diagnostics and metadata contained no desktop key sentinels. Automated checks
         cover public bridge data and renderer output.
       </p>
       <h2>Automated verification</h2>
       <p>
         Go 1.27.3, Wails 3.1.0, Node 25.1.0 and npm 11.6.2. Stable regenerated bindings, production frontend build, scripts/check.sh
-        including Go tests and vet, 162 frontend tests, lint and typecheck. Race checks covered AI, sources, explorer and desktop. The
+        including Go tests and vet, 164 frontend tests, lint and typecheck. Race checks covered AI, sources, explorer and desktop. The
         synthetic Keychain round trip and macappstore AI and desktop suites passed. The local Wails package passed strict deep signature
         verification. A temporary Go root supplied the Homebrew license for notices. Linker deployment-target and duplicate library warnings
         and a Vite chunk-size warning did not fail the builds.
@@ -107,7 +107,27 @@
         behavior remain unverified.
       </p>
       <h2>Independent review</h2>
-      <p>Pending review of the complete candidate against develop.</p>
+      <p>
+        Independent reviewer <code>provider_review</code> examined the whole change from develop and merge base
+        <code>f2caa56272096e42fdfa53ef8e438731102e3c9e</code> to <code>bd144ee049036010d0c9502faeb5b214bd4d7ead</code>. Four blocking
+        findings were reproduced and fixed. The same reviewer cleared the code and regression test delta through
+        <code>e6b7182016b7288b21ae286bf96e9b01ac0614f4</code> with no remaining blockers.
+      </p>
+      <ul>
+        <li>KSF-001 (P1) · Reject the entered key in public fields before writing metadata or a cleanup journal.</li>
+        <li>KSF-002 (P1) · Reject missing or null assignment arrays without overwriting the file or restoring inheritance.</li>
+        <li>KSF-003 (P1) · Reject ambiguous numeric hosts and display the native gateway authority without browser reinterpretation.</li>
+        <li>
+          KSF-004 (P2) · Bound discovery waits for file locks and Keychain reads. One already running system read can finish after
+          cancellation. Discovery discards that result.
+        </li>
+      </ul>
+      <p>
+        After fixes, repeated the full checks and rebuilt both variants. In the direct build, repeating the synthetic key in the gateway
+        disabled Save and Refresh. Both builds saved valid profiles, returned the fixture model using stored credentials and verified
+        deletion. The sandbox also cancelled and retried successfully. Its external synthetic kubeconfig was unavailable without a file
+        grant, so assignment checks used the direct build. The pull request records final evidence coverage.
+      </p>
     </main>
   </body>
 </html>
