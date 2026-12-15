@@ -1,0 +1,85 @@
+/*
+Purpose: Connect the session chat store to Wails.
+Used by: KubeSift Ask AI.
+Responsibilities: Expose bounded views and forward identity changes.
+Important: Keep credentials and conversation content out of diagnostics.
+*/
+package desktop
+
+import (
+	"errors"
+	"github.com/sandjaie/KubeSift/internal/ai"
+)
+
+func (s *AIService) chatStore() (*ai.Chats, error) {
+	svc, e := s.get()
+	if e != nil {
+		return nil, e
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil, errors.New("Application is closing.")
+	}
+	if s.chats == nil {
+		s.chats = ai.NewChats(svc, s.guard, s.chatNotify)
+	}
+	return s.chats, nil
+}
+func (s *AIService) revalidateChats() {
+	s.mu.Lock()
+	a := s.chats
+	s.mu.Unlock()
+	if a != nil {
+		a.Revalidate()
+	}
+}
+func (s *AIService) OpenChat(target ai.ChatTarget) (ai.ChatView, error) {
+	a, e := s.chatStore()
+	if e != nil {
+		return ai.ChatView{}, e
+	}
+	return a.Open(target)
+}
+func (s *AIService) ViewChat(id string) (ai.ChatView, error) {
+	a, e := s.chatStore()
+	if e != nil {
+		return ai.ChatView{}, e
+	}
+	return a.View(id)
+}
+func (s *AIService) PreviewChat(q ai.Submission) (ai.Payload, error) {
+	a, e := s.chatStore()
+	if e != nil {
+		return ai.Payload{}, e
+	}
+	return a.Preview(q)
+}
+func (s *AIService) SendChat(q ai.Submission) (ai.ChatView, error) {
+	a, e := s.chatStore()
+	if e != nil {
+		return ai.ChatView{}, e
+	}
+	return a.Send(q)
+}
+func (s *AIService) SentChat(id, req string) (ai.Payload, error) {
+	a, e := s.chatStore()
+	if e != nil {
+		return ai.Payload{}, e
+	}
+	return a.Sent(id, req)
+}
+func (s *AIService) StopChat(id, req string) error {
+	a, e := s.chatStore()
+	if e != nil {
+		return e
+	}
+	return a.Stop(id, req)
+}
+func (s *AIService) ResetChat(id string) error {
+	a, e := s.chatStore()
+	if e != nil {
+		return e
+	}
+	return a.Reset(id)
+}

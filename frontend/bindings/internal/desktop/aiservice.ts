@@ -34,3 +34,31 @@ export function DiscoverAIModels(id: string, q: ai$0.DiscoveryRequest): $Cancell
 export function GetAISettings(): $CancellablePromise<$models.AIView> {
   return $Call.ByID(2849567344);
 }
+
+export function OpenChat(target: ai$0.ChatTarget): $CancellablePromise<ai$0.ChatView> {
+  return $Call.ByID(1649904291, target);
+}
+
+export function PreviewChat(q: ai$0.Submission): $CancellablePromise<ai$0.Payload> {
+  return $Call.ByID(565989509, q);
+}
+
+export function ResetChat(id: string): $CancellablePromise<void> {
+  return $Call.ByID(169146362, id);
+}
+
+export function SendChat(q: ai$0.Submission): $CancellablePromise<ai$0.ChatView> {
+  return $Call.ByID(3925200461, q);
+}
+
+export function SentChat(id: string, req: string): $CancellablePromise<ai$0.Payload> {
+  return $Call.ByID(3845936925, id, req);
+}
+
+export function StopChat(id: string, req: string): $CancellablePromise<void> {
+  return $Call.ByID(4164079711, id, req);
+}
+
+export function ViewChat(id: string): $CancellablePromise<ai$0.ChatView> {
+  return $Call.ByID(3384945162, id);
+}

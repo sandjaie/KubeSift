@@ -33,17 +33,25 @@ type AIView struct {
 }
 
 type AIService struct {
-	explorer *ExplorerService
-	initMu   sync.Mutex
-	service  *ai.Service
-	mu       sync.Mutex
-	closed   bool
-	active   string
-	cancel   context.CancelFunc
-	retired  []string
+	chats      *ai.Chats
+	chatNotify func(ai.ChatEvent)
+	explorer   *ExplorerService
+	initMu     sync.Mutex
+	service    *ai.Service
+	mu         sync.Mutex
+	closed     bool
+	active     string
+	cancel     context.CancelFunc
+	retired    []string
 }
 
-func newAIService(e *ExplorerService) *AIService { return &AIService{explorer: e} }
+func newAIService(e *ExplorerService) *AIService {
+	s := &AIService{explorer: e}
+	if e != nil {
+		e.sourcesChanged = s.revalidateChats
+	}
+	return s
+}
 func (s *AIService) get() (*ai.Service, error) {
 	s.initMu.Lock()
 	defer s.initMu.Unlock()
@@ -120,6 +128,7 @@ func (s *AIService) ApplyAIChange(change ai.Change) (AIView, error) {
 	if e != nil {
 		return AIView{}, e
 	}
+	s.revalidateChats()
 	return projectAI(c, ids), nil
 }
 
@@ -167,10 +176,14 @@ func (s *AIService) CancelAIDiscovery(id string) error {
 }
 func (s *AIService) shutdown() {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	a := s.chats
 	s.closed = true
 	if s.cancel != nil {
 		s.cancel()
+	}
+	s.mu.Unlock()
+	if a != nil {
+		a.Close()
 	}
 }
 func (s *AIService) DiscoverAIModels(id string, q ai.DiscoveryRequest) (ai.Catalog, error) {

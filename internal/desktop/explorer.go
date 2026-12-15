@@ -18,6 +18,7 @@ import (
 )
 
 type ExplorerService struct {
+	sourcesChanged    func()
 	mu                sync.Mutex
 	core              *Service
 	coordinator       *explorer.Coordinator
@@ -66,6 +67,9 @@ func (s *ExplorerService) ListSources() ([]sources.SourceResult, error) {
 	return c.ListSources()
 }
 func (s *ExplorerService) ReloadSource(id string) (sources.SourceResult, error) {
+	if s.sourcesChanged != nil {
+		defer s.sourcesChanged()
+	}
 	c, e := s.get()
 	if e != nil {
 		return sources.SourceResult{}, e
@@ -73,6 +77,9 @@ func (s *ExplorerService) ReloadSource(id string) (sources.SourceResult, error) 
 	return c.ReloadSource(id)
 }
 func (s *ExplorerService) AddSource(path string) (sources.SourceResult, error) {
+	if s.sourcesChanged != nil {
+		defer s.sourcesChanged()
+	}
 	c, e := s.get()
 	if e != nil {
 		return sources.SourceResult{}, e
@@ -80,6 +87,9 @@ func (s *ExplorerService) AddSource(path string) (sources.SourceResult, error) {
 	return c.AddSource(path)
 }
 func (s *ExplorerService) SetSourceEnabled(id string, enabled, confirmed bool) error {
+	if s.sourcesChanged != nil {
+		defer s.sourcesChanged()
+	}
 	c, e := s.get()
 	if e != nil {
 		return e
@@ -87,6 +97,9 @@ func (s *ExplorerService) SetSourceEnabled(id string, enabled, confirmed bool) e
 	return c.SetSourceEnabled(id, enabled, confirmed)
 }
 func (s *ExplorerService) RemoveSource(id string, confirmed bool) error {
+	if s.sourcesChanged != nil {
+		defer s.sourcesChanged()
+	}
 	c, e := s.get()
 	if e != nil {
 		return e
@@ -192,6 +205,9 @@ func (s *ExplorerService) RevokeHelper(fp string) error {
 
 // ResetSources only recovers an invalid store; valid configured sources use normal Settings controls.
 func (s *ExplorerService) ResetSources() error {
+	if s.sourcesChanged != nil {
+		defer s.sourcesChanged()
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.coordinator != nil {

@@ -137,12 +137,12 @@ if err != nil || v.ActiveRequestID != newRequest { t.Fatal("stale Stop") }
 
 **Interfaces** · Add `OpenChat`, `ViewChat`, `PreviewChat`, `SendChat`, `StopChat`, `SentChat` and `ResetChat` to `AIService` using Task 4's corresponding argument and return types. Add internal `revalidateChats()`. Emit `ai-chat-changed` with `ChatEvent` only.
 
-- [ ] Write `TestAIChatBridge` and `TestAIChatInvalidation` with synthetic source snapshots. Assert `if event.ThreadID != id || event.Version == 0 { t.Fatal("invalid event") }`. Check JSON fields, stale assignment, unrelated profile edit, source replacement, tab closure without source loss, discovery during a stream, and shutdown.
-- [ ] Run `go test ./internal/desktop -run AIChat` and confirm RED.
-- [ ] Lazily initialize one store using `AIService.get` and `guard`. Register notification emission alongside the existing session emitter. Revalidate after successful settings writes and source add, reload, enable, disable, remove and reset once locks are released. On failed identity validation block the affected chat. Closing a tab alone leaves streams running. Shutdown calls `Close` independently of discovery cancellation.
-- [ ] Generate with `wails3 task bindings`. Inspect the diff for safe views only, no credential getter, callbacks or native fingerprints. Keep `frontend/src/ai/api.ts` as the existing mockable re-export.
-- [ ] Run `go test -race ./internal/ai ./internal/desktop` and `npm run typecheck` for PASS.
-- [ ] Commit **feat: phase2a2-1-task5 expose safe desktop conversation operations**.
+- [x] Write `TestAIChatBridge` and `TestAIChatInvalidation` with synthetic source snapshots. Assert `if event.ThreadID != id || event.Version == 0 { t.Fatal("invalid event") }`. Check JSON fields, stale assignment, unrelated profile edit, source replacement, tab closure without source loss, discovery during a stream, and shutdown.
+- [x] Run `go test ./internal/desktop -run AIChat` and confirm RED.
+- [x] Lazily initialize one store using `AIService.get` and `guard`. Register notification emission alongside the existing session emitter. Revalidate after successful settings writes and source add, reload, enable, disable, remove and reset once locks are released. On failed identity validation block the affected chat. Closing a tab alone leaves streams running. Shutdown calls `Close` independently of discovery cancellation.
+- [x] Generate with `wails3 task bindings`. Inspect the diff for safe views only, no credential getter, callbacks or native fingerprints. Keep `frontend/src/ai/api.ts` as the existing mockable re-export.
+- [x] Run `go test -race ./internal/ai ./internal/desktop` and `npm run typecheck` for PASS.
+- [x] Commit **feat: phase2a2-1-task5 expose safe desktop conversation operations**.
 
 ### Task 6 · Ship the resizable conversation panel
 
