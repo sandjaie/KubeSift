@@ -51,8 +51,10 @@ type Payload struct {
 	Destination string `json:"destination"`
 }
 type thread struct {
-	number uint64
-	title  string
+	records  map[string]*record
+	decision chan bool
+	number   uint64
+	title    string
 	ChatView
 	bound            binding
 	sent             map[string]Payload
@@ -63,6 +65,7 @@ type thread struct {
 	charge, reserved int
 }
 type Chats struct {
+	access  AgentAccess
 	next    uint64
 	s       *Service
 	guard   IdentityGuard
@@ -82,7 +85,14 @@ var reviewAgain = errors.New("Request changed. Review the payload again.")
 func NewChats(s *Service, guard IdentityGuard, notify func(ChatEvent)) *Chats {
 	return &Chats{s: s, guard: guard, notify: notify, threads: map[string]*thread{}}
 }
-func (t *thread) view() ChatView            { v := t.ChatView; v.Turns = slices.Clone(v.Turns); return v }
+func (t *thread) view() ChatView {
+	v := t.ChatView
+	v.Turns = slices.Clone(v.Turns)
+	for i := range v.Turns {
+		v.Turns[i].Run = v.Turns[i].Run.copy()
+	}
+	return v
+}
 func (t *thread) event(id string) ChatEvent { t.Version++; return ChatEvent{t.ThreadID, id, t.Version} }
 func (a *Chats) emit(ev ChatEvent) {
 	if ev.ThreadID != "" && a.notify != nil {
@@ -142,7 +152,7 @@ func (a *Chats) prepare(q Submission, send bool) (payload Payload, v ChatView, e
 				return reviewAgain
 			}
 			last := t.Turns[n-1]
-			if last.RequestID != q.RetryID || last.Status == "complete" {
+			if last.Investigation || last.RequestID != q.RetryID || last.Status == "complete" {
 				return reviewAgain
 			}
 			q.Model = last.Model

@@ -20,11 +20,13 @@ type Hints struct {
 	Kind   string     `json:"kind"`
 }
 type Turn struct {
-	RequestID string `json:"requestID"`
-	Question  string `json:"question"`
-	Answer    string `json:"answer"`
-	Model     string `json:"model"`
-	Status    string `json:"status"`
+	Investigation bool     `json:"investigation"`
+	Run           *RunView `json:"run"`
+	RequestID     string   `json:"requestID"`
+	Question      string   `json:"question"`
+	Answer        string   `json:"answer"`
+	Model         string   `json:"model"`
+	Status        string   `json:"status"`
 }
 type prepared struct {
 	url     string
@@ -108,7 +110,7 @@ func buildRequest(b binding, model, question string, history []Turn, h Hints) (p
 	full := false
 	for i := len(history) - 1; i >= 0; i-- {
 		t := history[i]
-		if t.Status != "complete" {
+		if t.Investigation || t.Status != "complete" {
 			continue
 		}
 		if full || len(messages) >= 13 || len(t.Answer)+len(t.Question) > maxRequest {
