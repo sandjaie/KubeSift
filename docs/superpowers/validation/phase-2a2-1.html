@@ -43,7 +43,7 @@
       <h2>Local checks</h2>
       <p>
         Wails 3.1.0 regenerated unchanged bindings. The frontend production build and repository checks passed with Go 1.27.3 and Node
-        25.1.0. The final run passed 172 frontend tests across 46 files, lint, typecheck, Go tests and vet. A node dialog test timed out in
+        25.1.0. The final run passed 175 frontend tests across 46 files, lint, typecheck, Go tests and vet. A node dialog test timed out in
         the first run and passed alone and on full reruns. Race tests covered AI, desktop, explorer and sources. AI and desktop also passed
         with the macappstore tag.
       </p>
@@ -110,15 +110,59 @@
       </p>
       <p>
         We exercised dark and light themes, narrow windows, keyboard resizing, selection, confirmation and cancellation. After quitting
-        mid-stream, relaunch with the same profiles showed no turns and zero draft bytes. Across the initial and corrected runs, all 43
+        mid-stream, relaunch with the same profiles showed no turns and zero draft bytes. Across the initial and corrected runs, all 47
         captured POST digests matched local previews, including the initial missing-help reproduction. Sent views matched captured digests
         for all four routes in both packages. No test secret or conversation markers appeared in the inspected diagnostic output,
         preferences or metadata.
       </p>
       <p>
-        Native read-back verified removal of 12 synthetic Keychain items per package over three fixture lifetimes. No profiles, credential
+        Native read-back verified removal of 16 synthetic Keychain items per package over four fixture lifetimes. No profiles, credential
         references or pending deletions remained. We stopped the fixture and removed its private key, context copies, isolated app state and
         QA packages.
+      </p>
+      <h2>Independent review</h2>
+      <p>
+        Fresh reviewer <code>/root/chat_review</code> examined the complete diff against develop and merge base
+        <code>1f13f28a0f4d4ecd7ffde12267bd97b0a83f0fec</code> at <code>6b3f151f7d6662833e1419246fbaf5d0d59c2c61</code>. The reviewer
+        reported six blockers. Each was reproduced with a failing regression and fixed in
+        <code>ab2d46b39efe7bc4bd61f6ee8d20750341c35379</code>.
+      </p>
+      <ul>
+        <li>
+          <strong>KSF-001 · P1</strong> Connection and helper paths reloaded sources without invalidating chat. Both now revalidate on
+          return, including stale errors.
+        </li>
+        <li>
+          <strong>KSF-002 · P2</strong> Unrelated assignments could interrupt Keychain reads. Chat now checks the pinned profile revision
+          around lookup and rechecks the binding. Discovery still checks the global revision.
+        </li>
+        <li>
+          <strong>KSF-003 · P2</strong> Reopening during reset could strand the selection or restore a cleared thread. Reset now checks the
+          selected ID and ignores superseded opens for each target.
+        </li>
+        <li>
+          <strong>KSF-004 · P2</strong> At the thread limit, reset consumed the freed slot. After a capacity error the slot now stays free
+          until explicit selection.
+        </li>
+        <li>
+          <strong>KSF-005 · P1</strong> A line break or code fence could expose a partial key. The output filter now checks ambiguous
+          prefixes before each release.
+        </li>
+        <li>
+          <strong>KSF-006 · P1</strong> Prefixed environment assignments escaped detection. Matching now covers underscore-delimited
+          credential fields in drafts, replay and streamed text.
+        </li>
+      </ul>
+      <p>
+        After the fixes, we reran the full automated suite and rebuilt the standard and both test packages. Desktop rechecks in each QA
+        package blocked a prefixed credential assignment and a partial key before a closing fence. Confirmed reset reopened the selected
+        target. Connecting to B preserved A’s stream with unchanged source identity. Stop cancelled it. Controlled tests covered changed
+        source identity on failed connection and approval, concurrent credential lookup, pending reset, late open and capacity recovery.
+      </p>
+      <p>
+        The same reviewer rechecked the nine changed implementation and test files through
+        <code>ab2d46b39efe7bc4bd61f6ee8d20750341c35379</code> with the updated evidence and cleared KSF-001 through KSF-006. No blocking
+        findings remain.
       </p>
       <h2>Limits</h2>
       <p>

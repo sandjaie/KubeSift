@@ -4,7 +4,7 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.2 · Ask AI conversations
 
-- [Foundation plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md) · Task 7 · Direct and sandbox fixture checks passed. [Validation](../../docs/superpowers/validation/phase-2a2-1.html) records scope and limitations. Independent review and publication remain.
+- [Foundation plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md) · Task 7 · Direct and sandbox fixture checks passed. [Validation](../../docs/superpowers/validation/phase-2a2-1.html) records scope and limitations. Independent review cleared KSF-001–006 at `ab2d46b39efe7bc4bd61f6ee8d20750341c35379`. Final evidence recheck and publication remain.
 
 ## Phase 2A.1 · AI provider configuration
 
