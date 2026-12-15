@@ -24,7 +24,7 @@ export function AIProvidersSettings({ controller: c }: { controller: AIControlle
   return (
     <section id="ai-providers" tabIndex={-1}>
       <div className="ai-line">
-        <h2>AI Providers</h2>
+        <h3>Providers</h3>
         <button className="primary ai-add" disabled={!view || c.loading || c.saving} onClick={() => setEditor({})}>
           Add API Key
         </button>

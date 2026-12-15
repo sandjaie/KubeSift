@@ -448,7 +448,6 @@ export default function App() {
           }}
           onClose={close}
         />
-        <button onClick={() => setPage("clusters")}>Choose cluster</button>
         {page === "workspace" && helmDestination?.mode === "resource" && (
           <button
             onClick={() => {

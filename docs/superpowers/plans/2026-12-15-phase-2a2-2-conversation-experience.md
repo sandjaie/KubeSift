@@ -108,7 +108,7 @@ expect(document.activeElement).toBe(expandButton)
 
 **Interfaces** · Retain `SettingsPage`'s `ai?: ReactNode` slot, shared `AIController`, `AssignmentDialog` and the existing `ai-providers` focus target. Retain the brand's `KubeSift clusters` accessible name.
 
-- [ ] Write `groups AI before Appearance`, `opens settings from expanded chat` and `wordmark opens clusters once`. Check heading hierarchy, keyboard focus, direct menu entry, card shortcut and no connection or inference on navigation.
+- [x] Write `groups AI before Appearance`, `opens settings from expanded chat` and `wordmark opens clusters once`. Check heading hierarchy, keyboard focus, direct menu entry, card shortcut and no connection or inference on navigation.
 
 ```ts
 expect(host.querySelectorAll("#ai-providers")).toHaveLength(1)
@@ -116,11 +116,11 @@ expect(host.querySelector('button[aria-label="KubeSift clusters"]')).toBeTruthy(
 expect(host.textContent).not.toContain("Choose cluster")
 ```
 
-- [ ] Run `npm test -- AISettingsSection ChatWorkspace` and confirm RED.
-- [ ] Group Providers and Cluster assignments under one AI heading above Appearance. Retain setup, discovery, assignment shortcuts, return focus, Settings menu behavior and unrelated sections. Remove only the duplicate Choose cluster button. Keep operation results, Ask AI, tabs and wordmark navigation. Add no retention or tuning settings.
-- [ ] Update the embedded navigation help for Settings → AI → Providers and the wordmark. Assert the revised paths and absence of detached windows and saved history in `TestChatHelp`.
-- [ ] Run `go test ./internal/ai -run ChatHelp`, `npm test -- AISettingsSection ChatWorkspace AIProvidersSettings ClusterAssignments`, `npm run typecheck` and `npm run lint` for PASS.
-- [ ] Commit **feat: phase2a2-2-task4 group AI settings and remove duplicate navigation**.
+- [x] Run `npm test -- AISettingsSection ChatWorkspace` and confirm RED.
+- [x] Group Providers and Cluster assignments under one AI heading above Appearance. Retain setup, discovery, assignment shortcuts, return focus, Settings menu behavior and unrelated sections. Remove only the duplicate Choose cluster button. Keep operation results, Ask AI, tabs and wordmark navigation. Add no retention or tuning settings.
+- [x] Update the embedded navigation help for Settings → AI → Providers and the wordmark. Assert the revised paths and absence of detached windows and saved history in `TestChatHelp`.
+- [x] Run `go test ./internal/ai -run ChatHelp`, `npm test -- AISettingsSection ChatWorkspace AIProvidersSettings ClusterAssignments`, `npm run typecheck` and `npm run lint` for PASS.
+- [x] Commit **feat: phase2a2-2-task4 group AI settings and remove duplicate navigation**.
 
 ### Task 5 · Packaged acceptance and integration
 

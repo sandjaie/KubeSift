@@ -205,7 +205,7 @@ export function ClusterAssignments({ controller: c, onClusters }: Props & { onCl
   return (
     <section>
       <div className="ai-line">
-        <h2>Cluster assignments</h2>
+        <h3>Cluster assignments</h3>
         <button onClick={onClusters}>View clusters →</button>
       </div>
       <p className="muted">Use the application default, choose a profile or disable AI for a cluster.</p>
@@ -221,7 +221,7 @@ export function ClusterAssignments({ controller: c, onClusters }: Props & { onCl
           {!rows.length && <p>{query ? "No matching contexts." : "No current contexts."}</p>}
           {absent.length > 0 && (
             <>
-              <h3>Unavailable contexts</h3>
+              <h4>Unavailable contexts</h4>
               <Group controller={c} rows={absent} absent key={"absent" + query} />
             </>
           )}

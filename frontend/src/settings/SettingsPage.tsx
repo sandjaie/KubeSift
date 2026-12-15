@@ -36,7 +36,12 @@ export function SettingsPage({
           </button>
         </div>
       )}
-      {ai}
+      {ai && (
+        <section className="ai-settings" aria-labelledby="ai-heading">
+          <h2 id="ai-heading">AI</h2>
+          {ai}
+        </section>
+      )}
       <section>
         <h2>Appearance</h2>
         <p className="muted">System follows your operating system, including changes while KubeSift is open.</p>

@@ -1958,7 +1958,12 @@ textarea::placeholder {
   flex: 1;
   min-width: 0;
 }
-.ai-line h2 {
+.ai-settings > section {
+  padding: 12px 0;
+  border: 0;
+}
+.ai-settings .ai-line h3 {
+  font-size: 15px;
   margin: 0;
 }
 .ai-rows:not(:empty),

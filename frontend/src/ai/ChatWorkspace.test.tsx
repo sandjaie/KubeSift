@@ -13,7 +13,7 @@ const fixture = vi.hoisted(() => {
   const entry = { sourceId: "source", sourceDisplay: "fixture", snapshotId: "snap", context: "test-cluster" };
   const target = { general: false, cluster: { sourceID: "source", snapshotID: "snap", context: "test-cluster" } };
   const state = {
-    sources: [{ contexts: [entry] }],
+    sources: [{ sourceId: "source", path: "fixture", contexts: [entry] }],
     active: "tab",
     tabs: { tab: { entry, namespace: "test", view: { state: "connecting" } } },
   };
@@ -35,7 +35,11 @@ const fixture = vi.hoisted(() => {
     StopChat: vi.fn(),
     SendChat: vi.fn(),
     DiscoverAIModels: vi.fn(),
-    GetAISettings: vi.fn(async () => ({ profiles: [], rows: [], unavailable: [] })),
+    GetAISettings: vi.fn(async () => ({
+      profiles: [],
+      rows: [{ target: target.cluster, mode: "inherit", resolution: { status: "noDefault" } }],
+      unavailable: [],
+    })),
   };
   const listeners = new Map<string, (event: unknown) => void>();
   return { state, api, view, listeners, commit: vi.fn(), connect: vi.fn(), save: vi.fn() };
@@ -153,4 +157,36 @@ test("restores scroll after background chunks", async () => {
   expect(host.querySelector(".chat-expanded")).toBeNull();
   expect(history.scrollTop).toBe(80);
   fixture.api.ViewChat.mockResolvedValue(fixture.view);
+});
+test("opens settings from expanded chat", async () => {
+  await click("Expand chat");
+  await click("AI Providers");
+  await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  expect(host.querySelectorAll("#ai-providers")).toHaveLength(1);
+  expect(document.activeElement).toBe(host.querySelector("#ai-providers"));
+  expect(host.querySelector("#ai-providers h3")?.textContent).toBe("Providers");
+  expect(host.querySelector(".chat-expanded")).toBeNull();
+  expect(fixture.api.DiscoverAIModels).not.toHaveBeenCalled();
+});
+test("wordmark opens clusters once", async () => {
+  await click("Expand chat");
+  expect(host.querySelectorAll('button[aria-label="KubeSift clusters"]')).toHaveLength(1);
+  await click("KubeSift clusters");
+  expect(host.querySelectorAll(".cluster-list")).toHaveLength(1);
+  expect(host.querySelector(".chat-expanded")).toBeNull();
+  expect(host.textContent).not.toContain("Choose cluster");
+  await click("AI settings");
+  expect(host.querySelector('dialog select[aria-label^="AI profile for test-cluster"]')).toBeTruthy();
+  await click("Cancel");
+  expect(document.activeElement).toBe(button("AI settings"));
+  expect(fixture.connect).not.toHaveBeenCalled();
+  expect(fixture.api.SendChat).not.toHaveBeenCalled();
+});
+test("menu reaches settings from expanded chat", async () => {
+  await click("Expand chat");
+  await act(async () => fixture.listeners.get("open-settings")?.({}));
+  expect(host.querySelector(".chat-expanded")).toBeNull();
+  expect(host.querySelector(".settings-page h2")?.textContent).toBe("AI");
+  expect(fixture.connect).not.toHaveBeenCalled();
+  expect(fixture.api.SendChat).not.toHaveBeenCalled();
 });
