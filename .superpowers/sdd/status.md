@@ -6,6 +6,8 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 - [Design approved](../../docs/superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md). Start the [eight-task implementation plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) in a separate session. Implementation and live OpenAI verification on both local kind clusters remain pending. [Approved actions](../../docs/roadmap/roadmap.html#phase-2a4) follow separately.
 
+- [MCP direction accepted](../../docs/architecture/decisions.html#d14). Keep 2A.3 native. [Phases 2B–2D](../../docs/roadmap/roadmap.html#mcp-server) cover the local server, optional client and incident investigation. Each still needs a reviewed specification before implementation.
+
 ## Phase 2A.2 · Ask AI conversations
 
 - [Experience plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-2-conversation-experience.md) complete. [PR #45](https://github.com/sandjaie/KubeSift/pull/45) squash-merged into develop at `cd5512f2c51a6059f6ac21a1e853227acccb251f`. Its tree matches the final reviewed head `4362131cb83423baeff822c586ce3d475ba68aaf`.

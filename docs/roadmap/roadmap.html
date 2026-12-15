@@ -111,6 +111,21 @@
               <td>Verified provider and package compatibility</td>
               <td>2A.3 and 2A.4</td>
             </tr>
+            <tr>
+              <td><a href="#mcp-server">2B · Local MCP server</a></td>
+              <td>Read-only Kubernetes evidence for external assistants</td>
+              <td>2A.3 investigation services, after 2A.5</td>
+            </tr>
+            <tr>
+              <td><a href="#mcp-client">2C · MCP client</a></td>
+              <td>Optional external evidence in Ask AI</td>
+              <td>2A investigation review and 2B evidence contracts</td>
+            </tr>
+            <tr>
+              <td><a href="#phase-2d">2D · Incident investigation</a></td>
+              <td>Correlate Kubernetes and external observations</td>
+              <td>2C and qualified evidence sources</td>
+            </tr>
           </table>
         </div>
         <p>
@@ -744,10 +759,50 @@
           Release requires separate authorization.
         </p>
       </section>
+      <section id="mcp-server">
+        <h2>2B · Standalone read-only MCP server</h2>
+        <p>
+          After 2A, expose the <a href="../product/feature-matrix.html#mcp-tools">five read capabilities</a> over local stdio. Follow the
+          <a href="../architecture/overview.html#mcp">shared service design</a> and
+          <a href="../security/security-model.html#mcp">independent authorization rules</a>. Keep MCP optional throughout 2A.
+        </p>
+        <p>
+          <strong>Exit criterion</strong> — demonstrate a compatible external host without the desktop running. Verify built-in and
+          synthetic custom resources, limited disclosure for unknown kinds, denied access, isolation across both development clusters,
+          revocation, cancellation and cleanup. Document installation, grants and tested host versions.
+        </p>
+      </section>
+      <section id="mcp-client">
+        <h2>2C · Optional MCP client for Ask AI</h2>
+        <p>
+          Extend the <a href="../ux/workflows.html#mcp">investigation review</a> to approved external reads. Qualify sources individually.
+          Native cluster investigation must work with every external integration disabled.
+        </p>
+        <p>
+          <strong>Exit criterion</strong> — verify one external source end to end, including the exact information sent to each destination.
+          Exercise refusal, unexpected tool output, timeouts and Stop. Confirm native reads remain usable and no evidence crosses sessions.
+        </p>
+      </section>
+      <section id="phase-2d">
+        <h2>2D · Cross-platform incident investigation</h2>
+        <p>
+          Combine native observations with approved external sources for the
+          <a href="../product/requirements.html#mcp">rollout investigation</a>.
+        </p>
+        <p>
+          <strong>Exit criterion</strong> — reproduce a synthetic incident with a known revision and time window. Cite workload, deployment
+          and metric evidence. Repeat with a missing revision, contradictory timing and a denied source. Verify that unsupported conclusions
+          stay unresolved.
+        </p>
+      </section>
       <section id="ai-follow-ups">
         <h2>Optional AI follow-ups</h2>
         <p>These candidates have no assigned release and do not block read-only investigation.</p>
         <ul>
+          <li>
+            Consider a remote enterprise MCP gateway separately after reviewing identity, tenant isolation, auditing and deployment. The
+            local server requires no remote gateway.
+          </li>
           <li>
             Extend reviewed actions to container commands and local CLIs such as kubectl, oc, Helm and cloud tools. Verify exact command
             approval, target binding and execution constraints separately for direct and sandbox builds. Do not rely on local CLIs for
@@ -813,6 +868,7 @@
         <p>
           <span id="phase-2b">Historical 2B investigation scope now belongs to <a href="#phase-2a3">2A.3</a>.</span>
           <span id="phase-2c">Historical 2C provider qualification now belongs to <a href="#phase-2a5">2A.5</a>.</span>
+          The current <a href="#mcp-server">2B server</a> and <a href="#mcp-client">2C client</a> use separate links.
         </p>
       </section>
       <footer>

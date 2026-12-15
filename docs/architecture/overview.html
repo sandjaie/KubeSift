@@ -186,6 +186,50 @@
         activity and collects decisions. Only the app can authorize execution under the
         <a href="../security/security-model.html#ai-actions">operation safeguards</a>.
       </p>
+      <h2 id="mcp">Model Context Protocol (MCP) architecture</h2>
+      <p>
+        Keep the <a href="#ai-agent">native investigation loop</a> independent of MCP. The Go investigation services validate targets,
+        dispatch bounded reads to existing Kubernetes services and select the evidence fields a caller may receive. Keep Wails, provider
+        protocols and MCP outside those services. The desktop and standalone process reuse the same code with separate sessions and grants.
+      </p>
+      <h3 id="mcp-resources">One tool per capability across resource kinds</h3>
+      <p>
+        Keep five tool families stable across clusters. Discover returns a filtered page of resource types from the bound connection.
+        Resolve group, version and kind to the resource endpoint and scope locally using
+        <a href="https://kubernetes.io/docs/concepts/overview/kubernetes-api/">Kubernetes API discovery</a>. Refresh stale discovery when
+        installed APIs change. Report ambiguous matches, missing versions and partial discovery explicitly.
+      </p>
+      <p>
+        List and Inspect use a dedicated reader where available and a guarded dynamic reader for other eligible resources. For example,
+        Inspect can handle both an apps/v1 Deployment and an argoproj.io/v1alpha1 Application. A reviewed mapping for a specific API version
+        can add status fields and verified relationships to the same result. Without that mapping, return only permitted identity and
+        creation time. A schema alone cannot establish health or authorize sharing a field.
+      </p>
+      <p>
+        Logs and Metrics require a supported target. For a custom workload, follow a verified relationship to an eligible Pod within scope
+        or report the missing link. Never guess by name. Add a tool only for a distinct operation with its own inputs, limits and permission
+        checks. Adding a custom resource definition alone leaves the tool list unchanged.
+      </p>
+      <h3>Other assistants call KubeSift</h3>
+      <p>
+        An external host launches a standalone Go executable over standard input and output (stdio). The server maps validated tool requests
+        to the <a href="../product/feature-matrix.html#mcp-tools">shared read capabilities</a>. The host runs its own model loop. The server
+        works without a running desktop app, a KubeSift model profile, a network listener or an in-cluster component. Cancel outstanding
+        reads and release session state on disconnect.
+      </p>
+      <h3>KubeSift calls other servers</h3>
+      <p>
+        Ask AI can later act as a host, with a client for each configured external server. Keep external tools distinct from native readers.
+        Validate each result against its source schema, attach provenance and apply the
+        <a href="../security/security-model.html#mcp">sharing rules</a> before it enters the model conversation. Charge external calls
+        against the same investigation limits. A missing source leaves native reads available.
+      </p>
+      <p>
+        For a restart investigation, match a deployment revision to a source commit when a verified mapping exists. Compare rollout times,
+        restart observations and metric windows. Preserve conflicting evidence and gaps when revisions or timestamps disagree. See
+        <a href="decisions.html#d14">decision D14</a> and the
+        <a href="https://modelcontextprotocol.io/docs/learn/architecture">MCP architecture reference</a>.
+      </p>
       <h2>Packaging and storage</h2>
       <p>
         Plan signed/notarized macOS distribution. Validate Finder launch, credentials, terminal rendering and cleanup in the packaged build.

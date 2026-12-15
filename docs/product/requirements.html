@@ -78,6 +78,18 @@
         <a href="../security/security-model.html#ai-actions">approval rules</a> and
         <a href="../roadmap/roadmap.html#phase-2a">phased delivery sequence</a>.
       </p>
+      <h3 id="mcp">Optional MCP integrations</h3>
+      <p>
+        An engineer can investigate a workload from a compatible external assistant using a separately installed, read-only KubeSift Model
+        Context Protocol (MCP) server. Inside KubeSift, the engineer can opt into external evidence for an investigation or keep using
+        native Kubernetes tools alone.
+      </p>
+      <p>
+        For example, when a service starts restarting after a rollout, show which revision was deployed, when restarts began and what
+        metrics changed, where available. Cite each source and explain what would confirm the suspected cause. Timing alone cannot establish
+        that a commit caused the incident. See <a href="feature-matrix.html#mcp-tools">planned coverage</a> and the
+        <a href="../roadmap/roadmap.html#mcp-server">delivery sequence</a>.
+      </p>
       <h2>Phase 1 capabilities</h2>
       <div class="table-scroll">
         <table>
