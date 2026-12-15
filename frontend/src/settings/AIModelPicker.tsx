@@ -4,7 +4,7 @@ Used by: Workspace settings and cluster navigation.
 Responsibilities: Handle explicit catalog requests and local keyboard filtering.
 Important: Discard obsolete requests and require consent for a custom destination.
 */
-import { useEffect, useRef, useState } from "react";
+import { useId, useEffect, useRef, useState } from "react";
 import type { Catalog, DiscoveryRequest } from "../../bindings/internal/ai/models";
 import { failure, type AIController } from "../ai/useAISettings";
 export function AIModelPicker({
@@ -22,6 +22,7 @@ export function AIModelPicker({
   destination: string;
   ready: boolean;
 }) {
+  const prefix = useId();
   const [catalog, setCatalog] = useState<Catalog>();
   const [open, setOpen] = useState(false),
     [loading, setLoading] = useState(false);
@@ -79,16 +80,16 @@ export function AIModelPicker({
   }
   return (
     <div>
-      <label htmlFor="ai-model">Model</label>
+      <label htmlFor={prefix + "-model"}>Model</label>
       <div className="ai-line">
         <input
-          id="ai-model"
+          id={prefix + "-model"}
           aria-label="Model"
           role="combobox"
           aria-expanded={open}
-          aria-controls="ai-results"
+          aria-controls={prefix + "-results"}
           aria-autocomplete="list"
-          aria-activedescendant={open && results[index] ? "model-" + index : undefined}
+          aria-activedescendant={open && results[index] ? prefix + "-option-" + index : undefined}
           placeholder="Search or enter a model ID"
           value={model}
           onChange={(e) => {
@@ -109,7 +110,7 @@ export function AIModelPicker({
               if (!open) show();
               const next = Math.max(0, Math.min(results.length - 1, index + (e.key === "ArrowDown" ? 1 : -1)));
               setIndex(next);
-              document.getElementById("model-" + next)?.scrollIntoView?.({ block: "nearest" });
+              document.getElementById(prefix + "-option-" + next)?.scrollIntoView?.({ block: "nearest" });
             }
             if (e.key === "Enter" && open && results[index]) {
               e.preventDefault();
@@ -133,9 +134,16 @@ export function AIModelPicker({
       )}
       {loading && <span role="status">Loading models…</span>}
       {error && <p role="alert">{error}</p>}
-      <div id="ai-results" role="listbox" className="ai-results" hidden={!open}>
+      <div id={prefix + "-results"} role="listbox" className="ai-results" hidden={!open}>
         {results.map((m, i) => (
-          <button id={"model-" + i} key={m.id} tabIndex={-1} role="option" aria-selected={index === i} onClick={() => choose(m.id)}>
+          <button
+            id={prefix + "-option-" + i}
+            key={m.id}
+            tabIndex={-1}
+            role="option"
+            aria-selected={index === i}
+            onClick={() => choose(m.id)}
+          >
             {m.id} {m.name !== m.id && m.name}
           </button>
         ))}

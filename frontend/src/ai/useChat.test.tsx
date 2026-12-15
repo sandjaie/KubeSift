@@ -1,0 +1,174 @@
+// @vitest-environment happy-dom
+/*
+Purpose: Test controller generations.
+Used by: KubeSift Ask AI regression tests.
+Responsibilities: Check target continuity, retry and stale reviews.
+Important: Keep credentials and conversation content out of diagnostics.
+*/
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { test, expect, vi, beforeEach, afterEach } from "vitest";
+import { useChat, general, type ChatController } from "./useChat";
+import type { AIController } from "./useAISettings";
+const api = vi.hoisted(() => ({
+  OpenChat: vi.fn(),
+  SendChat: vi.fn(),
+  ViewChat: vi.fn(),
+  ResetChat: vi.fn(),
+  PreviewChat: vi.fn(),
+  on: vi.fn(),
+}));
+vi.mock("./api", () => ({ api }));
+vi.mock("@wailsio/runtime", () => ({ Events: { On: api.on } }));
+let root: ReturnType<typeof createRoot>, chat: ChatController;
+const settings = {} as AIController;
+function Harness({ other = false }) {
+  const target = other ? { general: false, cluster: { sourceID: "s", snapshotID: "snap", context: "B" } } : general;
+  chat = useChat(settings, target, { target, screen: "Logs", kind: "Pod" });
+  return null;
+}
+const view = {
+  threadID: "a",
+  version: 1,
+  target: general,
+  model: "m",
+  route: { profileID: "p" },
+  turns: [],
+  status: "ready",
+  activeRequestID: "",
+};
+beforeEach(async () => {
+  vi.resetAllMocks();
+  root = createRoot(document.createElement("div"));
+  api.OpenChat.mockResolvedValue(view);
+  api.ViewChat.mockResolvedValue(view);
+  api.PreviewChat.mockImplementation(async (q) => ({ body: q.question, model: q.model, reviewID: "rev", omitted: 0 }));
+  api.SendChat.mockResolvedValue({ ...view, version: 2, activeRequestID: "r" });
+  await act(async () => root.render(<Harness />));
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+});
+test("late view cannot overwrite reset", async () => {
+  await act(async () => chat.open());
+  let finish!: (v: unknown) => void;
+  api.ViewChat.mockImplementationOnce(
+    () =>
+      new Promise((r) => {
+        finish = r;
+      }),
+  );
+  await act(async () => {
+    api.on.mock.calls[0][1]({ data: { threadID: "a", version: 3, requestID: "r" } });
+  });
+  api.OpenChat.mockResolvedValue({ ...view, threadID: "new" });
+  await act(async () => chat.reset());
+  await act(async () => finish({ ...view, version: 3 }));
+  expect(chat.current?.view.threadID).toBe("new");
+});
+test("changed preview requires review", async () => {
+  await act(async () => chat.open());
+  act(() => chat.draft("first"));
+  await act(async () => chat.submit("preview"));
+  act(() => chat.draft("edited"));
+  await act(async () => chat.submit("send"));
+  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(chat.current?.payload?.body).toBe("edited");
+  await act(async () => chat.submit("send"));
+  expect(api.SendChat).toHaveBeenCalledOnce();
+});
+test("retry uses original model", async () => {
+  api.OpenChat.mockResolvedValue({ ...view, turns: [{ requestID: "old", status: "failed", model: "original", question: "question" }] });
+  await act(async () => chat.open());
+  act(() => chat.model("different"));
+  await act(async () => chat.submit("retry"));
+  expect(api.SendChat.mock.calls[0][0]).toMatchObject({ model: "original", retryID: "old" });
+});
+test("navigation and hidden events preserve target and draft", async () => {
+  await act(async () => chat.open());
+  act(() => chat.draft("question"));
+  await act(async () => root.render(<Harness other />));
+  api.ViewChat.mockResolvedValue({ ...view, version: 2, problem: "Unsupported model" });
+  await act(async () => {
+    api.on.mock.calls[0][1]({ data: { threadID: "a", version: 2 } });
+  });
+  expect(chat.current?.view.problem).toContain("Unsupported");
+  await act(async () => chat.submit("preview"));
+  expect(api.PreviewChat.mock.calls[0][0].hints.screen).toBe("");
+  expect(chat.current?.draft).toBe("question");
+  expect(api.SendChat).not.toHaveBeenCalled();
+});
+test("oversized paste keeps the previous draft and explains the limit", async () => {
+  await act(async () => chat.open());
+  act(() => chat.draft("saved"));
+  act(() => chat.draft("π".repeat(32769)));
+  expect(chat.current?.draft === "saved").toBe(true);
+  expect(chat.current?.error).toContain("64 KiB");
+});
+test("review while switching target never dispatches in the background", async () => {
+  await act(async () => chat.open());
+  act(() => chat.draft("question"));
+  let finish!: (v: unknown) => void;
+  api.PreviewChat.mockImplementationOnce(
+    () =>
+      new Promise((r) => {
+        finish = r;
+      }),
+  );
+  await act(async () => {
+    void chat.submit("send");
+  });
+  api.OpenChat.mockResolvedValue({ ...view, threadID: "b" });
+  await act(async () => chat.open({ general: false, cluster: { sourceID: "b", context: "dev", snapshotID: "s" } }));
+  await act(async () => finish({ body: "question", model: "m", reviewID: "rev", omitted: 0 }));
+  expect(api.SendChat).not.toHaveBeenCalled();
+});
+
+test("reopening during reset does not leave a missing selection", async () => {
+  await act(async () => chat.open());
+  let finish!: () => void;
+  api.ResetChat.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  await act(async () => {
+    void chat.reset();
+  });
+  await act(async () => chat.open());
+  api.OpenChat.mockResolvedValue({ ...view, threadID: "fresh" });
+  await act(async () => finish());
+  expect(chat.current?.view.threadID).toBe("fresh");
+});
+test("an obsolete open cannot recreate a cleared thread", async () => {
+  let finish!: (v: unknown) => void;
+  api.OpenChat.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  await act(async () => {
+    void chat.open();
+  });
+  await act(async () => chat.open(general));
+  api.OpenChat.mockResolvedValue({ ...view, threadID: "fresh" });
+  await act(async () => chat.reset());
+  await act(async () => finish(view));
+  expect(chat.sessions.map((s) => s.view.threadID)).toEqual(["fresh"]);
+});
+test("clearing at capacity frees a slot for another target", async () => {
+  await act(async () => chat.open());
+  const other = { general: false, cluster: { sourceID: "s", snapshotID: "snapshot", context: "B" } };
+  api.OpenChat.mockRejectedValueOnce(new Error("Chat capacity reached. Clear a chat with New chat to continue."));
+  await act(async () => chat.open(other));
+  expect(chat.error).toContain("capacity");
+  await act(async () => chat.open(general));
+  await act(async () => chat.reset());
+  expect(chat.sessions).toHaveLength(0);
+  expect(chat.error).toContain("cleared");
+  api.OpenChat.mockResolvedValue({ ...view, target: other, threadID: "b" });
+  await act(async () => chat.open(other));
+  expect(chat.current?.view.threadID).toBe("b");
+});

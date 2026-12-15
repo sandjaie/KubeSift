@@ -24,6 +24,24 @@ export interface Change {
   mode: string;
 }
 
+export interface ChatTarget {
+  general: boolean;
+  cluster: Target;
+}
+
+export interface ChatView {
+  threadID: string;
+  version: number;
+  target: ChatTarget;
+  route: Resolution;
+  model: string;
+  turns: Turn[] | null;
+  activeRequestID: string;
+  omitted: number;
+  status: string;
+  problem: string;
+}
+
 export interface DiscoveryRequest {
   expectedRevision: string;
   profileID: string;
@@ -45,9 +63,23 @@ export interface Endpoint {
   auth: Auth;
 }
 
+export interface Hints {
+  target: ChatTarget;
+  screen: string;
+  kind: string;
+}
+
 export interface Model {
   id: string;
   name: string;
+}
+
+export interface Payload {
+  reviewID: string;
+  body: string;
+  omitted: number;
+  model: string;
+  destination: string;
 }
 
 export interface Profile {
@@ -71,8 +103,26 @@ export interface Resolution {
   revision: string;
 }
 
+export interface Submission {
+  threadID: string;
+  model: string;
+  question: string;
+  retryID: string;
+  previewID: string;
+  hints: Hints;
+  confirmedEndpoint: Endpoint | null;
+}
+
 export interface Target {
   sourceID: string;
   snapshotID: string;
   context: string;
+}
+
+export interface Turn {
+  requestID: string;
+  question: string;
+  answer: string;
+  model: string;
+  status: string;
 }

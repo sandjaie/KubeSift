@@ -2088,3 +2088,96 @@ dialog:has(.ai-form) .modal-header {
 .ai-line select {
   max-width: 100%;
 }
+
+/* Session-only conversations in the existing resizable panel */
+.chat-body {
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: calc(100% - 70px);
+}
+.chat-body small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.chat-body p {
+  margin: 5px 0;
+  white-space: pre-wrap;
+}
+.chat-body [role="alert"] {
+  color: var(--danger);
+}
+.chat-body select,
+.chat-body textarea {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  min-width: 0;
+  font: inherit;
+}
+.chat-body .ai-form {
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.chat-body .ai-line {
+  gap: 6px;
+}
+.chat-body .ai-line input {
+  min-width: 95px;
+}
+.chat-history {
+  flex: 1 0 auto;
+}
+.chat-turn,
+.chat-payload {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.chat-turn ul {
+  padding-left: 18px;
+}
+.chat-turn p:first-of-type {
+  background: var(--selection);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.chat-body pre {
+  font: 12px/1.5 var(--mono);
+  white-space: pre-wrap;
+  background: var(--raised);
+  padding: 10px;
+  border-radius: 6px;
+  max-height: 240px;
+  overflow: auto;
+}
+.chat-code button {
+  float: right;
+  margin: 6px;
+}
+.chat-link {
+  color: var(--accent-ink);
+  background: none;
+  border: 0;
+  text-align: left;
+  padding: 3px 0;
+  align-self: flex-start;
+}
+.chat-compose {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.chat-compose textarea {
+  min-height: 72px;
+  resize: vertical;
+  width: 100%;
+  margin: 6px 0;
+}

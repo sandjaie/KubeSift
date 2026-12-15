@@ -4,7 +4,7 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.2 · Ask AI conversations
 
-- [Design approved](../../docs/superpowers/specs/2026-12-15-phase-2a2-ask-ai-design.md). Implementation has not started. Begin with [2A.2-1 · AI conversation foundation](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md). After its verified merge into develop, use [2A.2-2 · Conversation experience](../../docs/superpowers/plans/2026-12-15-phase-2a2-2-conversation-experience.md) in a separate session. [Optional follow-ups](../../docs/roadmap/roadmap.html#ai-follow-ups) remain separate.
+- [Foundation plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md) · Task 7 · Direct and sandbox fixture checks passed. [Validation](../../docs/superpowers/validation/phase-2a2-1.html) records scope and limitations. Independent review cleared KSF-001–006 at `ab2d46b39efe7bc4bd61f6ee8d20750341c35379`. Final evidence recheck and publication remain.
 
 ## Phase 2A.1 · AI provider configuration
 

@@ -7,6 +7,7 @@ Important: Geometry persistence is independent of Kubernetes/session policy and 
 package desktop
 
 import (
+	"github.com/sandjaie/KubeSift/internal/ai"
 	"github.com/sandjaie/KubeSift/internal/model"
 	"github.com/sandjaie/KubeSift/internal/preferences"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -67,6 +68,7 @@ func Run(assets fs.FS) error {
 		dialog.AddButton("Stop operations and quit").OnClick(confirm)
 		dialog.Show()
 	}
+	aiService.chatNotify = func(event ai.ChatEvent) { app.Event.Emit("ai-chat-changed", event) }
 	service.setEmitter(func(event model.Event) { app.Event.Emit("session", event) })
 	window := app.Window.NewWithOptions(application.WebviewWindowOptions{Title: "KubeSift", Width: 1440, Height: 900, URL: "/"})
 	var foreground, awake atomic.Bool
