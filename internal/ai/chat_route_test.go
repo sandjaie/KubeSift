@@ -14,7 +14,7 @@ func TestChatRoute(t *testing.T) {
 	p.Revision = "r"
 	d := profile("Default")
 	d.ID = "d"
-	c := Config{DefaultID: "d", Profiles: []Profile{p, d}, Assignments: []Assignment{{"a", "same", "fp", "disabled", ""}, {"b", "same", "fp", "profile", "p"}}}
+	c := Config{DefaultID: "d", Profiles: []Profile{p, d}, Assignments: []Assignment{{"", "a", "same", "fp", "disabled", ""}, {"", "b", "same", "fp", "profile", "p"}}}
 	other := identity
 	other.SourceID = "b"
 	ids := []Identity{identity, other}

@@ -21,6 +21,7 @@ import * as model$0 from "../model/models.js";
 import * as session$0 from "../session/models.js";
 
 export interface AIRow {
+  modelOverride?: string;
   target: ai$0.Target;
   mode: string;
   profileID: string;

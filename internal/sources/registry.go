@@ -61,8 +61,10 @@ func NewRegistry(path string) (*Registry, error) {
 
 // The default entry stores an empty path and resolves it at load time.
 func (r *Registry) matchesDefault(path string) bool {
-	d := r.records["default"].snapshot
-	return d != nil && path != "" && d.SingleFile() == path
+	// A missing file can produce an empty snapshot. It must remain possible
+	// to grant access through the native file picker.
+	d := r.records["default"]
+	return d.snapshot != nil && len(d.result.Contexts) > 0 && path != "" && d.snapshot.SingleFile() == path
 }
 func (r *Registry) List() []SourceResult {
 	r.mu.Lock()

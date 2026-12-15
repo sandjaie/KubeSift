@@ -19,6 +19,7 @@ export interface Catalog {
 }
 
 export interface Change {
+  modelOverride?: string;
   expectedRevision: string;
   sourceRevision: string;
   action: string;

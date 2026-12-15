@@ -23,8 +23,8 @@ Check stale snapshots, duplicate paths, conflicting assignments, explicit model 
 **Files** · internal/ai routing and service, internal/desktop/ai.go, generated bindings.
 **Interfaces** · An optional assignment model only on a specific profile affects Resolution.Model. Preserve stale-route rejection.
 
-- [ ] Fail a shared-profile isolation test, then implement override validation, persistence, clearing and projection.
-- [ ] Regenerate bindings and pass go test ./internal/ai ./internal/desktop. Commit routing.
+- [x] Fail a shared-profile isolation test, then implement override validation, persistence, clearing and projection.
+- [x] Regenerate bindings and pass go test ./internal/ai ./internal/desktop. Commit routing.
 
 ### Task 3 · Centralize cluster controls
 

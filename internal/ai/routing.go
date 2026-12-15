@@ -12,11 +12,12 @@ type Target struct {
 	Context    string `json:"context"`
 }
 type Assignment struct {
-	SourceID    string `json:"sourceID"`
-	Context     string `json:"context"`
-	Fingerprint string `json:"fingerprint"`
-	Mode        string `json:"mode"`
-	ProfileID   string `json:"profileID"`
+	ModelOverride string `json:"modelOverride,omitempty"`
+	SourceID      string `json:"sourceID"`
+	Context       string `json:"context"`
+	Fingerprint   string `json:"fingerprint"`
+	Mode          string `json:"mode"`
+	ProfileID     string `json:"profileID"`
 }
 type Resolution struct {
 	Status          string   `json:"status"`
@@ -35,6 +36,9 @@ type Identity struct {
 }
 
 func (a Assignment) valid(c Config) bool {
+	if a.ModelOverride != "" && (a.Mode != "profile" || !modelOK(a.ModelOverride) || checkText(a.ModelOverride) != nil) {
+		return false
+	}
 	return a.SourceID != "" && a.Context != "" && a.Fingerprint != "" && ((a.Mode == "disabled" || a.Mode == "inherit") && a.ProfileID == "" || a.Mode == "profile" && a.ProfileID != "" && c.index(a.ProfileID) >= 0)
 }
 func Resolve(c Config, id Identity) Resolution {
@@ -62,6 +66,7 @@ func Resolve(c Config, id Identity) Resolution {
 		}
 		if a.Mode == "profile" {
 			chosen = a.ProfileID
+			r.Model = a.ModelOverride
 		}
 		break
 	}
@@ -76,6 +81,8 @@ func Resolve(c Config, id Identity) Resolution {
 	r.Destination = p.Endpoint.BaseURL
 	r.ProfileID = p.ID
 	r.ProfileRevision = p.Revision
-	r.Model = p.Model
+	if r.Model == "" {
+		r.Model = p.Model
+	}
 	return r
 }
