@@ -9,6 +9,7 @@ package desktop
 import (
 	"errors"
 	"github.com/sandjaie/KubeSift/internal/ai"
+	inv "github.com/sandjaie/KubeSift/internal/investigation"
 )
 
 func (s *AIService) chatStore() (*ai.Chats, error) {
@@ -23,6 +24,9 @@ func (s *AIService) chatStore() (*ai.Chats, error) {
 	}
 	if s.chats == nil {
 		s.chats = ai.NewChats(svc, s.guard, s.chatNotify)
+		if x := s.explorer; x != nil && x.core != nil {
+			s.chats.SetAgentAccess(agentAccess{inv.NewReader(x.core.kube, x.core.helm), x})
+		}
 	}
 	return s.chats, nil
 }

@@ -140,11 +140,11 @@ if bytes.Contains(ordinary.body, []byte(evidenceMarker)) { t.Fatal("chat replay"
 
 **Interfaces** · Implement `ai.AgentAccess` using a private adapter over `ExplorerService`. Add `AIService` wrappers for Task 5's five methods with unchanged signatures. Continue using `ViewChat`, `StopChat` and `ai-chat-changed`. Keep `frontend/src/ai/api.ts` as the generated service boundary.
 
-- [ ] Write `TestAgentDesktop` for mismatched thread/source, same label across contexts, changed generation, revoked assignment, tab switch, disconnect and stale decision after thread deletion. Assert `if reads != 0 || posts != 0 { t.Fatal("invalid target issued work") }` for invalid starts. Inspect generated JSON for private handles, credentials and raw objects.
-- [ ] Run `go test ./internal/desktop -run AgentDesktop` for RED.
-- [ ] Delegate selection validation to Task 2’s exact-target method. Construct one reader from `explorer.core.kube` and `explorer.core.helm` in `chatStore`. Use `Coordinator.GetConnection` for the captured ref and compare source and context to the pinned target. Validate generation and use `connections.Lifetime` for cancellation. Respect restricted connections and existing project identity guards. Do not change the user's tab, namespace or active inventory. Reject mismatched views, disconnected states and blank scope.
-- [ ] Run `wails3 task bindings` and inspect the diff. No export of a generic execute/read operation or direct mutable state. Run `go test -race ./internal/desktop ./internal/ai ./internal/investigation` and `npm run typecheck` for PASS. Update affected typed fixtures where new fields require them.
-- [ ] Commit **feat: phase2a3-task6 bind agent reviews to the desktop connection**.
+- [x] Write `TestAgentDesktop` for mismatched thread/source, same label across contexts, changed generation, revoked assignment, tab switch, disconnect and stale decision after thread deletion. Assert `if reads != 0 || posts != 0 { t.Fatal("invalid target issued work") }` for invalid starts. Inspect generated JSON for private handles, credentials and raw objects.
+- [x] Run `go test ./internal/desktop -run AgentDesktop` for RED.
+- [x] Delegate selection validation to Task 2’s exact-target method. Construct one reader from `explorer.core.kube` and `explorer.core.helm` in `chatStore`. Use `Coordinator.GetConnection` for the captured ref and compare source and context to the pinned target. Validate generation and use `connections.Lifetime` for cancellation. Respect restricted connections and existing project identity guards. Do not change the user's tab, namespace or active inventory. Reject mismatched views, disconnected states and blank scope.
+- [x] Run `wails3 task bindings` and inspect the diff. No export of a generic execute/read operation or direct mutable state. Run `go test -race ./internal/desktop ./internal/ai ./internal/investigation` and `npm run typecheck` for PASS. Update affected typed fixtures where new fields require them.
+- [x] Commit **feat: phase2a3-task6 bind agent reviews to the desktop connection**.
 
 ### Task 7 · Review, follow and inspect an investigation
 

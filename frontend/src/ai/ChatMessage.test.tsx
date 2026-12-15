@@ -19,6 +19,8 @@ test("renders inert YAML", async () => {
       <ChatMessage
         turn={{
           requestID: "r",
+          investigation: false,
+          run: null,
           question: "<iframe>",
           answer: "<img src=x> [link](https://example.invalid) <script>\n- item\n```yaml\nreplicas: 2",
           model: "m",

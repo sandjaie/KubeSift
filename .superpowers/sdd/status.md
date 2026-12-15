@@ -4,7 +4,7 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.3 · Read-only AI agent
 
-- [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · Task 5 · Investigation lifecycle and isolation race checks passed. Desktop connection binding next.
+- [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · Task 6 · Desktop race tests, generated bridge inspection and type checks passed. Panel next.
 
 ## Phase 2A.2 · Ask AI conversations
 
