@@ -172,13 +172,21 @@
         <code>b964fcf1ab58082b12e8a8c1b4f8046fb8cb3215</code>. KSF-001–004 cleared. KSF-005 required a further change to clear the deleted
         composer immediately and let New chat finish while a refresh waits. Both regressions passed after the fix at
         <code>bc737c04a0e744874482d6fc361c038b67834d2b</code>. The reviewer cleared KSF-005 on this delta. Rebuilding the committed frontend
-        with the same 187 suffix produced identical packaged assets. The final documentation delta is identified in the pull request.
+        with the same 187 suffix produced identical packaged assets. The reviewer cleared the final documentation through
+        <code>4362131cb83423baeff822c586ce3d475ba68aaf</code>.
       </p>
       <p>
         Rebuilt the direct and sandbox packages and verified signatures, entitlements and the embedded version. The Go menu test verifies
         the menu position and absence of a keyboard shortcut. Automated regression tests cover all five fixes. The interactive desktop runs
         above preceded these follow-ups. To avoid further disruption, no additional windows were opened for the menu, version label or
         review fixes.
+      </p>
+      <h2>Integration</h2>
+      <p>
+        <a href="https://github.com/sandjaie/KubeSift/pull/45">PR #45</a> squash-merged into develop at
+        <code>cd5512f2c51a6059f6ac21a1e853227acccb251f</code>. Its tree matched the reviewed PR head
+        <code>4362131cb83423baeff822c586ce3d475ba68aaf</code> exactly. The final scripts/check.sh run passed all 196 frontend tests and
+        checked 198 documents. Feature PRs into develop have no configured GitHub CI.
       </p>
       <h2>Limits</h2>
       <p>
