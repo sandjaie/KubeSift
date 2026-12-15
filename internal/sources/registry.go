@@ -28,12 +28,13 @@ type CatalogEntry struct {
 	LabelNeedsReview bool   `json:"labelNeedsReview"`
 }
 type SourceResult struct {
-	SourceID   string         `json:"sourceId"`
-	SnapshotID string         `json:"snapshotId"`
-	Path       string         `json:"path"`
-	Enabled    bool           `json:"enabled"`
-	Contexts   []CatalogEntry `json:"contexts"`
-	Problem    *model.Problem `json:"problem"`
+	DuplicateDefault bool           `json:"duplicateDefault,omitempty"`
+	SourceID         string         `json:"sourceId"`
+	SnapshotID       string         `json:"snapshotId"`
+	Path             string         `json:"path"`
+	Enabled          bool           `json:"enabled"`
+	Contexts         []CatalogEntry `json:"contexts"`
+	Problem          *model.Problem `json:"problem"`
 }
 type record struct {
 	snapshot *config.Snapshot
@@ -57,12 +58,22 @@ func NewRegistry(path string) (*Registry, error) {
 	}
 	return r, nil
 }
+
+// The default entry stores an empty path and resolves it at load time.
+func (r *Registry) matchesDefault(path string) bool {
+	d := r.records["default"].snapshot
+	return d != nil && path != "" && d.SingleFile() == path
+}
 func (r *Registry) List() []SourceResult {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	out := []SourceResult{}
 	for _, s := range r.settings.Sources {
-		v := r.records[s.ID].result
+		rec := r.records[s.ID]
+		v := rec.result
+		if s.ID != "default" && rec.snapshot != nil {
+			v.DuplicateDefault = r.matchesDefault(rec.snapshot.SingleFile())
+		}
 		v.Contexts = append([]CatalogEntry{}, v.Contexts...)
 		out = append(out, v)
 	}
@@ -141,6 +152,9 @@ func (r *Registry) Add(path string) (SourceResult, error) {
 	path = filepath.Clean(path)
 	if p, e := filepath.EvalSymlinks(path); e == nil {
 		path = p
+	}
+	if r.matchesDefault(path) {
+		return SourceResult{}, model.Fail("invalid_source", "This file is already loaded as the default. Use View clusters to connect.")
 	}
 	for _, s := range r.settings.Sources {
 		if s.Path == path {

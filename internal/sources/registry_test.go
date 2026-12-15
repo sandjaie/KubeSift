@@ -119,3 +119,47 @@ func TestContextIdentities(t *testing.T) {
 		t.Fatal("refresh conflated with identity")
 	}
 }
+
+func TestDefaultFileDuplicate(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config")
+	alias := filepath.Join(dir, "alias")
+	if e := os.WriteFile(path, []byte("apiVersion: v1\nkind: Config\nclusters:\n- name: c\n  cluster: {server: https://example.invalid}\ncontexts:\n- name: same\n  context: {cluster: c}\n"), 0600); e != nil {
+		t.Fatal(e)
+	}
+	if e := os.Symlink(path, alias); e != nil {
+		t.Fatal(e)
+	}
+	t.Setenv("KUBECONFIG", path)
+	store := filepath.Join(dir, "sources.json")
+	r, e := NewRegistry(store)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = r.Add(alias); e == nil {
+		t.Fatal("accepted the default file twice")
+	}
+	t.Setenv("KUBECONFIG", path+string(os.PathListSeparator)+filepath.Join(dir, "other"))
+	r, e = NewRegistry(store)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = r.Add(alias); e != nil {
+		t.Fatal("merged config is distinct", e)
+	}
+	t.Setenv("KUBECONFIG", path)
+	r, e = NewRegistry(store)
+	if e != nil {
+		t.Fatal(e)
+	}
+	entries := r.List()
+	if len(entries) != 2 || !entries[1].DuplicateDefault || entries[0].DuplicateDefault || len(entries[1].Contexts) != 1 {
+		t.Fatal("legacy duplicate must remain manageable")
+	}
+	if e = r.SetEnabled("default", false); e != nil {
+		t.Fatal(e)
+	}
+	if r.List()[1].DuplicateDefault {
+		t.Fatal("disabled source masked only usable file")
+	}
+}
