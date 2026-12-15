@@ -186,6 +186,25 @@
         activity and collects decisions. Only the app can authorize execution under the
         <a href="../security/security-model.html#ai-actions">operation safeguards</a>.
       </p>
+      <h3 id="ai-capabilities">Model capabilities and investigation context</h3>
+      <p>
+        Track text, streaming, tool calls, multiple calls per turn and structured output separately for the exact provider, destination,
+        profile revision and model. Distinguish unknown, supported and unsupported using declared capabilities and observed behavior. A
+        catalog entry proves only discoverability. Invalidate stale results when the binding changes. Require only the features used by the
+        adapter. A single tool call per turn can support a multi-step investigation.
+      </p>
+      <p>
+        Capture the matching workspace selection once. Keep connection identity, generation, project and object UIDs and credentials local.
+        Build a reviewed description from namespace, resource type and name, verified platform when known, view, selected container
+        reference and time window when relevant. Resolve relative times once. Never serialize workspace state wholesale. Use the existing
+        authenticated connection, including approved credential helpers. The model cannot choose a context.
+      </p>
+      <p>
+        After each result, the model can follow a verified link, test a different hypothesis, ask for missing context or finish. KubeSift
+        checks every call and returns only the permitted evidence. Stop with explicit gaps when a permission, source or
+        <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md#investigation-depth">run limit</a> prevents a
+        conclusion. Keep diagnostic examples in the evaluation suite, outside the execution logic.
+      </p>
       <h2 id="mcp">Model Context Protocol (MCP) architecture</h2>
       <p>
         Keep the <a href="#ai-agent">native investigation loop</a> independent of MCP. The Go investigation services validate targets,
@@ -210,19 +229,39 @@
         or report the missing link. Never guess by name. Add a tool only for a distinct operation with its own inputs, limits and permission
         checks. Adding a custom resource definition alone leaves the tool list unchanged.
       </p>
+      <h3 id="monitoring-evidence">Monitoring coverage</h3>
+      <p>
+        Compare the Prometheus instance's namespace and monitor selectors with ServiceMonitor and PodMonitor selectors for workloads.
+        Evaluate matches locally using reviewed API versions. Return match results and references within scope. For an authorized Prometheus
+        source, check target discovery, last scrape outcome and sample freshness separately. Keep raw labels and endpoints local. Missing
+        access to a monitoring namespace or target API leaves that step unverified.
+      </p>
+      <h3 id="mcp-routing">KubeSift calls existing servers</h3>
+      <p>
+        Use a client per approved server. Support a local process over stdio and remote Streamable HTTP over HTTPS where qualified. Resolve
+        a tool registry for the pinned cluster and investigation. Filter by enabled tools, validated schema, approved scope and source
+        assignment before exposing capabilities to the model. Apply the
+        <a href="../security/security-model.html#mcp">sharing rules</a> to arguments and results. Attribute every observation to its source
+        and charge all calls to the same investigation budget.
+      </p>
+      <ul>
+        <li><strong>Native</strong> is the default. Use existing Go readers without an MCP process.</li>
+        <li>
+          <strong>External MCP</strong> routes investigation reads only to assigned servers verified for that cluster. If verification fails
+          or access is lost, stop the affected reads. Never silently use the desktop credential.
+        </li>
+        <li>
+          <strong>Hybrid</strong> combines sources. For overlapping operations use the cluster's reviewed preference, defaulting to native
+          reads. Expose one route per capability. If a source fails, independent approved reads may continue. Changing the route requires a
+          fresh review.
+        </li>
+      </ul>
       <h3>Other assistants call KubeSift</h3>
       <p>
-        An external host launches a standalone Go executable over standard input and output (stdio). The server maps validated tool requests
-        to the <a href="../product/feature-matrix.html#mcp-tools">shared read capabilities</a>. The host runs its own model loop. The server
-        works without a running desktop app, a KubeSift model profile, a network listener or an in-cluster component. Cancel outstanding
-        reads and release session state on disconnect.
-      </p>
-      <h3>KubeSift calls other servers</h3>
-      <p>
-        Ask AI can later act as a host, with a client for each configured external server. Keep external tools distinct from native readers.
-        Validate each result against its source schema, attach provenance and apply the
-        <a href="../security/security-model.html#mcp">sharing rules</a> before it enters the model conversation. Charge external calls
-        against the same investigation limits. A missing source leaves native reads available.
+        An external host launches the standalone Go executable over stdio. The server maps validated requests to the
+        <a href="../product/feature-matrix.html#mcp-tools">shared read capabilities</a>. The host runs its own model loop. The server works
+        without the desktop, a KubeSift model profile, a network listener or a cluster installation. Cancel outstanding reads and release
+        session state on disconnect.
       </p>
       <p>
         For a restart investigation, match a deployment revision to a source commit when a verified mapping exists. Compare rollout times,

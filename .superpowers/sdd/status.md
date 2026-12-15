@@ -6,7 +6,8 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 - [Design approved](../../docs/superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md). Start the [eight-task implementation plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) in a separate session. Implementation and live OpenAI verification on both local kind clusters remain pending. [Approved actions](../../docs/roadmap/roadmap.html#phase-2a4) follow separately.
 
-- [MCP direction accepted](../../docs/architecture/decisions.html#d14). Keep 2A.3 native. [Phases 2B–2D](../../docs/roadmap/roadmap.html#mcp-server) cover the local server, optional client and incident investigation. Each still needs a reviewed specification before implementation.
+- [Investigation design updated](../../docs/architecture/decisions.html#d15). The active plan covers reviewed context, model capability checks and depth limits. [2A.4](../../docs/roadmap/roadmap.html#phase-2a4) owns optional excerpt sharing. [2A.5](../../docs/roadmap/roadmap.html#ai-evaluation) evaluates diagnostic quality and cost.
+- [MCP sequence](../../docs/roadmap/roadmap.html#mcp-client) now starts with existing servers in 2B, followed by the downloadable server in 2C and cross-platform investigation in 2D. Each still needs a reviewed specification. Planning approval does not authorize implementation.
 
 ## Phase 2A.2 · Ask AI conversations
 

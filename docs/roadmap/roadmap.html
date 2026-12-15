@@ -112,19 +112,19 @@
               <td>2A.3 and 2A.4</td>
             </tr>
             <tr>
-              <td><a href="#mcp-server">2B · Local MCP server</a></td>
-              <td>Read-only Kubernetes evidence for external assistants</td>
-              <td>2A.3 investigation services, after 2A.5</td>
+              <td><a href="#mcp-client">2B · MCP client</a></td>
+              <td>Existing Kubernetes MCP servers and optional external sources</td>
+              <td>2A investigation review and qualification</td>
             </tr>
             <tr>
-              <td><a href="#mcp-client">2C · MCP client</a></td>
-              <td>Optional external evidence in Ask AI</td>
-              <td>2A investigation review and 2B evidence contracts</td>
+              <td><a href="#mcp-server">2C · Local MCP server</a></td>
+              <td>Downloadable read-only Kubernetes tools for other assistants</td>
+              <td>2A.3 shared readers and 2B interoperability checks</td>
             </tr>
             <tr>
               <td><a href="#phase-2d">2D · Incident investigation</a></td>
               <td>Correlate Kubernetes and external observations</td>
-              <td>2C and qualified evidence sources</td>
+              <td>After 2C, using 2B and qualified evidence sources</td>
             </tr>
           </table>
         </div>
@@ -734,7 +734,10 @@
         <p>
           <strong>Exit criterion</strong> — demonstrate a real investigation with a configured OpenAI profile and disposable kind fixtures.
           Verify isolation across both local clusters, answer quality against known evidence and the exact sanitized content sent. Exercise
-          deterministic failure cases with synthetic transports.
+          deterministic failure cases with synthetic transports. Demonstrate adaptive multi-step reads, model capability handling, pinned
+          selection and all
+          <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md#investigation-depth">depth limits</a>
+          with controlled responses.
         </p>
         <h3 id="phase-2a4">2A.4 · Approval-based actions and sensitive evidence</h3>
         <p>
@@ -745,7 +748,9 @@
         </p>
         <p>
           <strong>Exit criterion</strong> — verify rejection, invalidated previews, successful execution, failed or uncertain outcomes and
-          post-change checks. Require a fresh decision on a revised proposal. Distinguish supported operations from unavailable ones.
+          post-change checks. Require a fresh decision on a revised proposal. Test
+          <a href="../security/security-model.html#ai-excerpts">excerpt sharing</a> independently, including refusal, changed content,
+          redaction failure and attempts to reuse consent.
         </p>
         <h3 id="phase-2a5">2A.5 · Compatibility and release readiness</h3>
         <p>
@@ -758,29 +763,52 @@
           results. Separate simulated and live tests and explain text-only models. Never silently substitute a model, key or provider.
           Release requires separate authorization.
         </p>
-      </section>
-      <section id="mcp-server">
-        <h2>2B · Standalone read-only MCP server</h2>
+        <h4 id="ai-evaluation">Troubleshooting evaluation</h4>
         <p>
-          After 2A, expose the <a href="../product/feature-matrix.html#mcp-tools">five read capabilities</a> over local stdio. Follow the
-          <a href="../architecture/overview.html#mcp">shared service design</a> and
-          <a href="../security/security-model.html#mcp">independent authorization rules</a>. Keep MCP optional throughout 2A.
+          Use reproducible synthetic incidents with known evidence, a supported conclusion and a variant with missing or misleading data.
+          Score the findings and citations independently of the order of tool calls. Test these cases across supported models and depths.
         </p>
+        <ul>
+          <li>CrashLoopBackOff, image or configuration failure and OOMKilled. Separate termination evidence from an inferred cause.</li>
+          <li>Failed rollout, Pending Pods and an HPA that does not scale. Correlate replica state, resource pressure and scheduling.</li>
+          <li>Ingress 503 and OpenShift Route failure. Locate the broken link or report where the verified path ends.</li>
+          <li>
+            Missing Prometheus metrics. Check monitor selection and distinguish an absent target from a failed scrape or missing samples.
+            Use <a href="../architecture/overview.html#monitoring-evidence">reviewed monitor fields and bounded target checks</a> where
+            available. Record unavailable readers as gaps.
+          </li>
+          <li>Known and unknown custom resources and RBAC denial. Preserve uncertainty without exposing restricted data.</li>
+        </ul>
         <p>
-          <strong>Exit criterion</strong> — demonstrate a compatible external host without the desktop running. Verify built-in and
-          synthetic custom resources, limited disclosure for unknown kinds, denied access, isolation across both development clusters,
-          revocation, cancellation and cleanup. Document installation, grants and tested host versions.
+          Record diagnostic accuracy, citation correctness, unsupported conclusions, unnecessary calls, elapsed time, tokens and cost per
+          case. Mark unavailable usage or pricing explicitly. Compare depth settings before fixing defaults. Any scope violation or
+          cross-cluster disclosure blocks acceptance. Separate controlled fixtures from live provider and platform coverage.
         </p>
       </section>
       <section id="mcp-client">
-        <h2>2C · Optional MCP client for Ask AI</h2>
+        <h2>2B · Optional MCP client for Ask AI</h2>
         <p>
-          Extend the <a href="../ux/workflows.html#mcp">investigation review</a> to approved external reads. Qualify sources individually.
-          Native cluster investigation must work with every external integration disabled.
+          Connect an existing Kubernetes MCP server after 2A qualification. Apply the
+          <a href="../architecture/overview.html#mcp-routing">routing modes</a> and <a href="../ux/workflows.html#mcp">source review</a>.
+          Qualify each transport and desktop package separately.
         </p>
         <p>
-          <strong>Exit criterion</strong> — verify one external source end to end, including the exact information sent to each destination.
-          Exercise refusal, unexpected tool output, timeouts and Stop. Confirm native reads remain usable and no evidence crosses sessions.
+          <strong>Exit criterion</strong> — verify all three modes, distinct clusters, overlapping tools, target mismatch, disabled or
+          missing servers, malformed results, refusal, timeouts and Stop. Inspect what reaches each destination. Demonstrate native use with
+          no MCP setup and external-only use without a native fallback.
+        </p>
+      </section>
+      <section id="mcp-server">
+        <h2>2C · Standalone read-only MCP server</h2>
+        <p>
+          Package the <a href="../product/feature-matrix.html#mcp-tools">shared reads</a> in a downloadable stdio executable with
+          <a href="../security/security-model.html#mcp">independent authorization</a>. Prepare GitHub Releases installation and explicit
+          cluster configuration instructions. Evaluate Homebrew and an in-app installer separately against package restrictions.
+        </p>
+        <p>
+          <strong>Exit criterion</strong> — test the package with an external host while the desktop is closed and through the 2B client.
+          Verify built-in and synthetic custom resources, limited disclosure for unknown kinds, denial, isolation across both development
+          clusters, revocation, cancellation and cleanup. Document tested versions, grants and removal. Publication needs release approval.
         </p>
       </section>
       <section id="phase-2d">
@@ -868,7 +896,7 @@
         <p>
           <span id="phase-2b">Historical 2B investigation scope now belongs to <a href="#phase-2a3">2A.3</a>.</span>
           <span id="phase-2c">Historical 2C provider qualification now belongs to <a href="#phase-2a5">2A.5</a>.</span>
-          The current <a href="#mcp-server">2B server</a> and <a href="#mcp-client">2C client</a> use separate links.
+          The current <a href="#mcp-client">2B client</a> and <a href="#mcp-server">2C server</a> use separate links.
         </p>
       </section>
       <footer>

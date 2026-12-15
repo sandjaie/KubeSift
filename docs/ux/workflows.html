@@ -436,6 +436,14 @@
         scope visible. Show the current read, a compact activity list and Stop. Ask for the missing target when ambiguous. Explain why wider
         access is needed before offering to expand scope. Declining leaves the current evidence available. Show partial coverage explicitly.
       </p>
+      <h4>Investigation depth and context</h4>
+      <p>
+        In the existing review, show the effective
+        <a href="../architecture/overview.html#ai-capabilities">model capabilities</a> and explain unverified or unavailable tools. Display
+        the inherited view, container and time range when relevant. Allow removal of optional context. Offer Quick, Standard and Deep with
+        their call and time ceilings and warn that deeper runs can cost more. Show remaining budget and the reason for an early stop.
+        Changing depth or context requires a new review.
+      </p>
       <h3 id="ai-approval">Review a proposed fix · Phase 2A.4</h3>
       <p>
         Explain the responsibility at setup and at first use of actions. “AI can make mistakes. Review the target, proposed changes and
@@ -446,12 +454,21 @@
         review. Let the engineer confirm or reject it. Preserve stronger confirmations such as typing a resource name. Show submission and
         observed outcome separately. Keep the investigation usable after a rejection.
       </p>
-      <h3 id="mcp">External sources in Ask AI · Phases 2C and 2D</h3>
       <p>
-        Use the existing investigation review to identify each optional source, its destination, the information it receives and what may
-        reach the model. Let the engineer decline a source and continue with native reads. Show the source in activity and citations
-        alongside its capture time. Mark denied, stale or missing evidence and explain any resulting uncertainty. Keep
-        <a href="../security/security-model.html#mcp">external sharing</a> separate from change approval.
+        Show <a href="../security/security-model.html#ai-excerpts">sensitive excerpt consent</a> independently of a proposed fix. Let the
+        engineer inspect the exact redacted text and decline sharing without ending the investigation.
+      </p>
+      <h3 id="mcp">External sources in Ask AI · Phases 2B and 2D</h3>
+      <p>
+        Under Settings → AI → MCP Servers, add a local command or remote HTTPS endpoint, configure authentication, test the connection and
+        inspect discovered tools and descriptions. Enable selected reads, assign clusters and choose
+        <a href="../architecture/overview.html#mcp-routing">a mode and preferred source</a>. Show verification status and the effective
+        route for overlapping tools. Allow disabling or removing a server and show affected assignments.
+      </p>
+      <p>
+        In the investigation review, show each destination, the arguments it can receive and what may reach the model. Declining a source
+        leaves independently approved reads available. In External MCP mode, explain unavailable coverage without switching credentials.
+        Show source, time and gaps in activity and citations.
       </p>
       <h3>Request inspection from Phase 2A.2 onward</h3>
       <p>

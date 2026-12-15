@@ -183,8 +183,8 @@
             <td><a href="../roadmap/roadmap.html#phase-2a3">2A.3 · Planned</a></td>
             <td>
               Discover and inspect workloads, networking, storage, configuration, access controls, quotas, autoscaling, nodes, namespaces,
-              events, OpenShift resources and installed custom APIs. Use available relationships, log excerpts, metrics and Helm release
-              status. Report inaccessible or unsupported resources individually. Secret inspection is metadata-only.
+              events, OpenShift resources and installed custom APIs. Use verified links, local log previews, log metadata, metrics and Helm
+              release status. Report inaccessible or unsupported resources individually. Secret inspection is metadata-only.
             </td>
           </tr>
           <tr>
@@ -203,21 +203,31 @@
           <tr>
             <td>AI-assisted changes</td>
             <td><a href="../roadmap/roadmap.html#phase-2a4">2A.4 · Planned</a></td>
-            <td>Review the exact proposed operation, confirm, run through existing services and verify the outcome.</td>
-          </tr>
-          <tr id="mcp-tools">
-            <td>Local MCP server for external assistants</td>
-            <td><a href="../roadmap/roadmap.html#mcp-server">2B · Planned</a></td>
             <td>
-              Discover resource kinds, list a bounded page, inspect status and relationships, summarize log availability and read metrics.
-              Return only <a href="../security/security-model.html#mcp">permitted evidence</a> with source, time and limits.
+              Review and verify one proposed change. Separately approve any
+              <a href="../security/security-model.html#ai-excerpts">redacted log or event excerpt</a>.
             </td>
           </tr>
           <tr>
+            <td>Model compatibility and diagnostic quality</td>
+            <td><a href="../roadmap/roadmap.html#phase-2a5">2A.5 · Qualification</a></td>
+            <td>Report tested model features, diagnostic accuracy, evidence gaps and the cost of each investigation depth.</td>
+          </tr>
+          <tr id="mcp-client">
             <td>Optional MCP client in Ask AI</td>
-            <td><a href="../roadmap/roadmap.html#mcp-client">2C · Planned</a></td>
+            <td><a href="../roadmap/roadmap.html#mcp-client">2B · Planned</a></td>
             <td>
-              Read approved external evidence. Prometheus, GitHub and Argo CD are candidate sources. Qualify each integration separately.
+              Connect existing Kubernetes servers and combine approved sources using
+              <a href="../architecture/overview.html#mcp-routing">per-cluster routing</a>. Qualify Prometheus, GitHub and Argo CD
+              separately.
+            </td>
+          </tr>
+          <tr id="mcp-tools">
+            <td>Downloadable MCP server for external assistants</td>
+            <td><a href="../roadmap/roadmap.html#mcp-server">2C · Planned</a></td>
+            <td>
+              Discover resource kinds, list a bounded page, inspect status and relationships, summarize log availability and read metrics.
+              Return only <a href="../security/security-model.html#mcp">permitted evidence</a> with source, time and limits.
             </td>
           </tr>
           <tr>
