@@ -16,6 +16,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	api "k8s.io/client-go/tools/clientcmd/api"
 	"net/url"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -30,6 +31,7 @@ type ContextSummary struct {
 }
 type Snapshot struct {
 	singleFile string
+	fileInfo   os.FileInfo
 	raw        api.Config
 	source     string
 	sources    string
@@ -103,7 +105,11 @@ func Load(paths []string) (*Snapshot, error) {
 			single = path
 		}
 	}
-	return &Snapshot{singleFile: single, raw: *raw, source: hex.EncodeToString(sum[:]), sources: strings.Join(sources, ", ")}, nil
+	var info os.FileInfo
+	if single != "" {
+		info, _ = os.Stat(single)
+	}
+	return &Snapshot{singleFile: single, fileInfo: info, raw: *raw, source: hex.EncodeToString(sum[:]), sources: strings.Join(sources, ", ")}, nil
 }
 func (s *Snapshot) Contexts() []ContextSummary {
 	out := []ContextSummary{}
@@ -177,7 +183,7 @@ func (r Resolved) SafetyIdentity() string {
 }
 
 // SingleFile is the canonical path captured at load. A merged source has no single owner.
-func (s *Snapshot) SingleFile() string { return s.singleFile }
+func (s *Snapshot) SingleFile() (string, os.FileInfo) { return s.singleFile, s.fileInfo }
 
 func (s *Snapshot) SourceDisplay() string { return s.sources }
 

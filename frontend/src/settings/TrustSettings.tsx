@@ -26,7 +26,8 @@ export function TrustSettings({
   const [notice, setNotice] = useState("");
   const [revoke, setRevoke] = useState<TrustedHelper | null>(null);
   const [busy, setBusy] = useState(false);
-  const entry = target && entries.find((e) => tabKey(e) === tabKey(target) && e.snapshotId === target.snapshotId);
+  const [approved, setApproved] = useState<string>();
+  const entry = target && entries.find((e) => tabKey(e) === tabKey(target) && e.snapshotId === (approved ?? target.snapshotId));
   async function load() {
     try {
       setTrusted((await api.TrustedHelpers()) ?? []);
@@ -106,7 +107,13 @@ export function TrustSettings({
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  await api.ApproveHelper(review.entry.sourceId, review.entry.snapshotId, review.entry.context, review.preview.id);
+                  const verified = await api.ApproveHelper(
+                    review.entry.sourceId,
+                    review.entry.snapshotId,
+                    review.entry.context,
+                    review.preview.id,
+                  );
+                  setApproved(verified);
                   setReview(null);
                   setNotice("Approved. Select Connect to start; approval has not executed the helper.");
                 })

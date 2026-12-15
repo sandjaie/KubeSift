@@ -489,25 +489,28 @@ func (c *Coordinator) ReviewHelper(g *trust.Guard, source, snapshot, name string
 	}
 	return g.Review(r)
 }
-func (c *Coordinator) ApproveHelper(g *trust.Guard, source, snapshot, name, review string) error {
+func (c *Coordinator) ApproveHelper(g *trust.Guard, source, snapshot, name, review string) (string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	expected, e := c.registry.Resolve(source, snapshot, name)
 	if e != nil {
-		return e
+		return "", e
 	}
 	fresh, e := c.reload(source, "", true)
 	if e != nil {
-		return e
+		return "", e
 	}
 	r, e := c.registry.Resolve(source, fresh.SnapshotID, name)
 	if e != nil {
-		return e
+		return "", e
 	}
 	if r.SafetyIdentity() != expected.SafetyIdentity() {
-		return model.Fail("stale_target", "Source changed; review the helper again")
+		return "", model.Fail("stale_target", "Source changed; review the helper again")
 	}
-	return g.ApprovePreview(review, r)
+	if e = g.ApprovePreview(review, r); e != nil {
+		return "", e
+	}
+	return fresh.SnapshotID, nil
 }
 func (c *Coordinator) RevokeHelper(g *trust.Guard, fp string) error {
 	c.mu.Lock()

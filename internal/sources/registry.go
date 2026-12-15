@@ -60,11 +60,15 @@ func NewRegistry(path string) (*Registry, error) {
 }
 
 // The default entry stores an empty path and resolves it at load time.
-func (r *Registry) matchesDefault(path string) bool {
+func (r *Registry) matchesDefault(path string, info os.FileInfo) bool {
 	// A missing file can produce an empty snapshot. It must remain possible
 	// to grant access through the native file picker.
 	d := r.records["default"]
-	return d.snapshot != nil && len(d.result.Contexts) > 0 && path != "" && d.snapshot.SingleFile() == path
+	if d.snapshot == nil || len(d.result.Contexts) == 0 || path == "" {
+		return false
+	}
+	def, original := d.snapshot.SingleFile()
+	return def == path || original != nil && info != nil && os.SameFile(original, info)
 }
 func (r *Registry) List() []SourceResult {
 	r.mu.Lock()
@@ -155,7 +159,8 @@ func (r *Registry) Add(path string) (SourceResult, error) {
 	if p, e := filepath.EvalSymlinks(path); e == nil {
 		path = p
 	}
-	if r.matchesDefault(path) {
+	info, _ := os.Stat(path)
+	if r.matchesDefault(path, info) {
 		return SourceResult{}, model.Fail("invalid_source", "This file is already loaded as the default. Use View clusters to connect.")
 	}
 	for _, s := range r.settings.Sources {

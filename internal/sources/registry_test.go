@@ -142,6 +142,13 @@ func TestDefaultFileDuplicate(t *testing.T) {
 	if _, e = r.Add(alias); e == nil {
 		t.Fatal("accepted the default file twice")
 	}
+	hard := filepath.Join(dir, "hard")
+	if e = os.Link(path, hard); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = r.Add(hard); e == nil {
+		t.Fatal("accepted a hard link to the default")
+	}
 	t.Setenv("KUBECONFIG", path+string(os.PathListSeparator)+filepath.Join(dir, "other"))
 	r, e = NewRegistry(store)
 	if e != nil {

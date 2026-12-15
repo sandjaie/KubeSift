@@ -40,7 +40,7 @@ export function AddSource(path: string): $CancellablePromise<sources$0.SourceRes
   return $Call.ByID(2913379282, path);
 }
 
-export function ApproveHelper(source: string, snapshot: string, name: string, review: string): $CancellablePromise<void> {
+export function ApproveHelper(source: string, snapshot: string, name: string, review: string): $CancellablePromise<string> {
   return $Call.ByID(2901286645, source, snapshot, name, review);
 }
 

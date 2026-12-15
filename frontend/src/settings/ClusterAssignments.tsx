@@ -235,6 +235,11 @@ export function UnavailableAssignments({ controller: c }: Props) {
   const [error, setError] = useState("");
   if (!rows.length) return null;
   const current = Math.max(0, Math.min(page, Math.ceil(rows.length / 25) - 1));
+  function description(row: AIRow, view: AIView) {
+    const source = c.sources.find((s) => s.sourceId === row.target.sourceID)?.path || row.target.sourceID;
+    const profile = view.profiles?.find((p) => p.id === row.profileID);
+    return profile ? [source, profile.name, row.modelOverride || profile.model].join(" · ") : source;
+  }
   async function disable() {
     if (!editing) return;
     const message = await c.apply({ action: "disableUnavailable", target: editing.row.target }, editing.base);
@@ -249,7 +254,7 @@ export function UnavailableAssignments({ controller: c }: Props) {
           <div className="ai-line" key={JSON.stringify(row.target)}>
             <div>
               <strong>{row.target.context}</strong>
-              <small>{c.sources.find((s) => s.sourceId === row.target.sourceID)?.path || row.target.sourceID}</small>
+              <small>{description(row, c.view!)}</small>
             </div>
             {row.mode === "profile" ? (
               <button
@@ -286,7 +291,10 @@ export function UnavailableAssignments({ controller: c }: Props) {
             if (!c.saving) setEditing(undefined);
           }}
         >
-          <p>{editing.row.target.context} · This removes its assigned profile. AI stays disabled until you review the current context.</p>
+          <p>
+            {editing.row.target.context} · {description(editing.row, editing.base)}
+          </p>
+          <p>This removes its assigned profile. AI stays disabled until you review the current context.</p>
           {error && <p role="alert">{error}</p>}
           <button disabled={c.saving || c.loading} onClick={() => void disable()}>
             Confirm

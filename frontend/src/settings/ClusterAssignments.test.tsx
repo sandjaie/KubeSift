@@ -232,3 +232,19 @@ test("preview shows the inherited profile and model before saving", async () => 
   await click("Manage");
   expect(host.querySelector("dialog")?.textContent).toContain("Office · demo · https://api.openai.com");
 });
+test("unavailable profiles confirm the matching source for identical names", async () => {
+  bridge.GetAISettings.mockResolvedValue({
+    ...view,
+    unavailable: ["one", "two"].map((sourceID) => ({
+      ...row,
+      mode: "profile",
+      profileID: "p",
+      target: { ...row.target, sourceID, snapshotID: "" },
+    })),
+  });
+  await render();
+  const buttons = Array.from(host.querySelectorAll("button")).filter((b) => b.textContent === "Disable AI");
+  await act(async () => buttons[1].click());
+  expect(host.querySelector("dialog")?.textContent).toContain("two");
+  expect(host.querySelector("dialog")?.textContent).toContain("Office");
+});
