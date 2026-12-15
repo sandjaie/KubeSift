@@ -58,7 +58,7 @@ if _, err := bindChat(c, ids, ChatTarget{}); err == nil { t.Fatal("implicit Gene
 
 **Interfaces** · Consume Task 1's binding. Define `Hints{Target ChatTarget, Screen, Kind string}`, `Turn{RequestID, Question, Answer, Model, Status string}` and `buildRequest(b binding, model, question string, history []Turn, hints Hints) (prepared, error)`. Private `prepared` contains `body []byte` and `omitted int`. Task 3 adds `url string`. Expose no header map. Define `checkText(text string) error` and `(*outputGate).push(chunk string, final bool) (string, error)`.
 
-- [ ] Write `TestChatRequest` for seven exchanges numbered 1–7, interrupted turns, oversized middle exchange, UTF-8 and JSON escape expansion. Test exact limits and one byte over using each provider's final encoder. Check a unique marker per turn and the original transcript after construction.
+- [x] Write `TestChatRequest` for seven exchanges numbered 1–7, interrupted turns, oversized middle exchange, UTF-8 and JSON escape expansion. Test exact limits and one byte over using each provider's final encoder. Check a unique marker per turn and the original transcript after construction.
 
 ```go
 if p.omitted != 1 || len(p.body) > 64<<10 { t.Fatal("budget") }
@@ -66,13 +66,13 @@ if bytes.Contains(p.body, []byte("turn-one-only")) { t.Fatal("replayed oldest") 
 if !bytes.Contains(p.body, []byte("turn-seven-only")) { t.Fatal("lost newest") }
 ```
 
-- [ ] Add `TestChatSafety` for synthetic bearer/API keys, PEM keys, kubeconfig auth fields and Kubernetes Secret data in draft, replay and output split at every byte. Include harmless Secret metadata, YAML examples and a safe final fragment. Assert no unsafe text or echoed match in errors.
-- [ ] Run `go test ./internal/ai -run 'ChatRequest|ChatSafety|ChatHelp'` and confirm RED.
-- [ ] Implement deterministic local checks on decoded content. Hold possible sensitive prefixes and structured fields across chunks, including Secret documents. Retain at most the reply ceiling. Fail closed on ambiguous unsafe tails. Release only verified spans. Never place rejected text in transcripts or previews.
-- [ ] Embed versioned Markdown with reviewed steps for provider setup, cluster navigation, Events and Logs → Previous. Match at most two passages using explicit topic keywords and allowlisted screen/kind names, exact topic first. Supply no hints on General or mismatched targets. Drop unknown fields. Add `TestChatHelp` asserting correct help and no private names, URLs, labels, paths or unrelated help in the body. Test the design's follow-up, ambiguous coding, mixed rollout, travel and injection cases against the fixed instruction. No external classifier.
-- [ ] Encode Claude Messages with top-level system text and `max_tokens` of 2048. Use the system role for Chat Completions. Set the validated model and `stream: true`, omit tools and sampling overrides. Match the design’s single specialist instruction across all three adapters. Apply smaller verified limits where known. Start with required content. Add eligible completed pairs newest first until six or the next pair exceeds the serialized limit. Encode chronologically. Reject oversized required content, return the omitted pair count and surface it before sending and alongside the sent request. Never truncate a draft.
-- [ ] Rerun Task 2 tests for PASS, including malformed input and no network or vault access during assembly.
-- [ ] Commit **feat: phase2a2-1-task2 bound conversation context and protect text**.
+- [x] Add `TestChatSafety` for synthetic bearer/API keys, PEM keys, kubeconfig auth fields and Kubernetes Secret data in draft, replay and output split at every byte. Include harmless Secret metadata, YAML examples and a safe final fragment. Assert no unsafe text or echoed match in errors.
+- [x] Run `go test ./internal/ai -run 'ChatRequest|ChatSafety|ChatHelp'` and confirm RED.
+- [x] Implement deterministic local checks on decoded content. Hold possible sensitive prefixes and structured fields across chunks, including Secret documents. Retain at most the reply ceiling. Fail closed on ambiguous unsafe tails. Release only verified spans. Never place rejected text in transcripts or previews.
+- [x] Embed versioned Markdown with reviewed steps for provider setup, cluster navigation, Events and Logs → Previous. Match at most two passages using explicit topic keywords and allowlisted screen/kind names, exact topic first. Supply no hints on General or mismatched targets. Drop unknown fields. Add `TestChatHelp` asserting correct help and no private names, URLs, labels, paths or unrelated help in the body. Test the design's follow-up, ambiguous coding, mixed rollout, travel and injection cases against the fixed instruction. No external classifier.
+- [x] Encode Claude Messages with top-level system text and `max_tokens` of 2048. Use the system role for Chat Completions. Set the validated model and `stream: true`, omit tools and sampling overrides. Match the design’s single specialist instruction across all three adapters. Apply smaller verified limits where known. Start with required content. Add eligible completed pairs newest first until six or the next pair exceeds the serialized limit. Encode chronologically. Reject oversized required content, return the omitted pair count and surface it before sending and alongside the sent request. Never truncate a draft.
+- [x] Rerun Task 2 tests for PASS, including malformed input and no network or vault access during assembly.
+- [x] Commit **feat: phase2a2-1-task2 bound conversation context and protect text**.
 
 ### Task 3 · Stream text over the configured HTTPS route
 
