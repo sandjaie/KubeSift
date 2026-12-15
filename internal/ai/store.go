@@ -37,12 +37,13 @@ type disk struct {
 	Pending      []pending
 }
 type Service struct {
-	readSlot  chan struct{}
-	transport http.RoundTripper
-	timeout   time.Duration
-	path      string
-	vault     Vault
-	rename    func(string, string) error
+	chatIdle, chatTotal time.Duration
+	readSlot            chan struct{}
+	transport           http.RoundTripper
+	timeout             time.Duration
+	path                string
+	vault               Vault
+	rename              func(string, string) error
 }
 
 var opaque = regexp.MustCompile("^[a-f0-9]{32}$")

@@ -27,6 +27,7 @@ type Turn struct {
 	Status    string `json:"status"`
 }
 type prepared struct {
+	url     string
 	body    []byte
 	omitted int
 }
@@ -71,6 +72,15 @@ type message struct {
 
 func buildRequest(b binding, model, question string, history []Turn, h Hints) (prepared, error) {
 	var p prepared
+	ep, err := canonical(b.endpoint)
+	if err != nil {
+		return p, err
+	}
+	suffix := "/v1/chat/completions"
+	if ep.Provider == "claude" {
+		suffix = "/v1/messages"
+	}
+	p.url = ep.BaseURL + suffix
 	if !modelOK(model) || strings.TrimSpace(question) == "" {
 		return p, errors.New("Enter a model ID and a question.")
 	}

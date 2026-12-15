@@ -80,19 +80,19 @@ if !bytes.Contains(p.body, []byte("turn-seven-only")) { t.Fatal("lost newest") }
 
 **Interfaces** · Extend Task 2’s encoder to build URLs by appending `/v1/messages` for Claude or `/v1/chat/completions` for the other two to the canonical base. Define `(s *Service) stream(ctx context.Context, b binding, p prepared, key string, emit func(string) error) error`. The caller owns cancellation and supplies the validated key. Reuse `s.transport` for controlled tests.
 
-- [ ] Write `TestChatTransport` with a recording round tripper. Assert one POST per explicit attempt, no redirects or URL rewriting, both Claude auth modes, Anthropic version header, official bases, proxy prefixes and no key outside the sole auth header. Simulate rejection, denial, unknown model, 429, 5xx, wrong media type and a sentinel in error bodies.
-- [ ] Write `TestChatStream` with fragmented SSE, CRLF, Unicode, comments, empty deltas, usage-only chunks, timeouts, cancellation, errors after text, malformed frames, tool/function calls and early EOF.
+- [x] Write `TestChatTransport` with a recording round tripper. Assert one POST per explicit attempt, no redirects or URL rewriting, both Claude auth modes, Anthropic version header, official bases, proxy prefixes and no key outside the sole auth header. Simulate rejection, denial, unknown model, 429, 5xx, wrong media type and a sentinel in error bodies.
+- [x] Write `TestChatStream` with fragmented SSE, CRLF, Unicode, comments, empty deltas, usage-only chunks, timeouts, cancellation, errors after text, malformed frames, tool/function calls and early EOF.
 
 ```go
 if requests != 1 || path != "/team/v1/messages" { t.Fatal("gateway routing") }
 if err == nil || strings.Contains(err.Error(), sentinel) { t.Fatal("unsafe failure") }
 ```
 
-- [ ] Run `go test ./internal/ai -run 'ChatTransport|ChatStream'` and confirm RED.
-- [ ] Implement HTTPS POST with the discovery authentication rules, no redirects, a 64 KiB header limit, 128 KiB SSE event limit and 2 MiB total decoded framing limit. Use a two-minute total request deadline and 30 seconds without incoming data, including time to first response. Cancel blocked reads, close bodies and stop timers. Test via short injected deadlines.
-- [ ] Decode [Claude text deltas](https://platform.claude.com/docs/en/build-with-claude/streaming) through `message_stop` and [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) and [OpenRouter](https://openrouter.ai/docs/api/reference/streaming) text through `[DONE]`. Require successful text completion. Handle usage metadata, length cutoffs and provider errors explicitly. Reject tools, empty success, truncated streams and unexpected non-text output. Map failures to safe categories. Never probe another protocol.
-- [ ] Rerun `go test -race ./internal/ai -run 'ChatTransport|ChatStream'` for PASS.
-- [ ] Commit **feat: phase2a2-1-task3 stream text from configured providers**.
+- [x] Run `go test ./internal/ai -run 'ChatTransport|ChatStream'` and confirm RED.
+- [x] Implement HTTPS POST with the discovery authentication rules, no redirects, a 64 KiB header limit, 128 KiB SSE event limit and 2 MiB total decoded framing limit. Use a two-minute total request deadline and 30 seconds without incoming data, including time to first response. Cancel blocked reads, close bodies and stop timers. Test via short injected deadlines.
+- [x] Decode [Claude text deltas](https://platform.claude.com/docs/en/build-with-claude/streaming) through `message_stop` and [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) and [OpenRouter](https://openrouter.ai/docs/api/reference/streaming) text through `[DONE]`. Require successful text completion. Handle usage metadata, length cutoffs and provider errors explicitly. Reject tools, empty success, truncated streams and unexpected non-text output. Map failures to safe categories. Never probe another protocol.
+- [x] Rerun `go test -race ./internal/ai -run 'ChatTransport|ChatStream'` for PASS.
+- [x] Commit **feat: phase2a2-1-task3 stream text from configured providers**.
 
 ### Task 4 · Own one session thread per target
 
