@@ -374,7 +374,7 @@
       </p>
       <h2 id="ai-providers">AI Providers · Phase 2A.1</h2>
       <p>
-        In Settings, put AI Providers and Cluster assignments above Appearance.
+        Settings → AI groups Providers and Cluster assignments above Appearance.
         <strong>Add API Key</strong> opens one dialog with provider, masked key and searchable model selection. Users can enter a model ID
         directly. Match the height, padding and type of the Provider and Authentication selectors to the text fields. Advanced settings
         holds the profile name, HTTPS base URL and authentication choice. Show the destination before contacting a custom gateway. Saving a
@@ -387,8 +387,8 @@
         <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">interaction specification</a>.
       </p>
       <p>
-        During configuration alone the right panel links to Settings and explains that investigation is unavailable. In the later
-        conversation workflow, model selection stays within the bound profile and affects only that conversation.
+        The AI Providers link in chat opens Settings and focuses Providers. A model change in chat applies only to the selected
+        conversation.
       </p>
       <h2 id="ask-ai">Global AI panel · Phase 2</h2>
       <p>
@@ -401,14 +401,14 @@
         Show the pinned target or General, effective provider, destination and conversation model. Explain that this phase has no live
         cluster access. Opening another page keeps the current chat pinned. Offer a deliberate switch to the new target's chat. Show where
         to configure a missing provider. Keep the draft on failure and mark stopped or incomplete replies. Show when earlier messages no
-        longer fit into the next request. In the first increment, New chat asks before clearing a draft, transcript or active reply for that
-        target. Closing the panel keeps the conversation in memory until quit.
+        longer fit into the next request. New chat starts a separate conversation for the pinned target. History lists only this session’s
+        chats for that target. Search and rename stay local. Confirming Delete stops that chat’s reply and removes its draft and transcript.
+        Select another chat explicitly after deletion.
       </p>
       <p>
-        In the second increment, let the user expand the same panel within the app window and restore it with the previous workspace intact.
-        Provide New chat, search, rename and delete within the selected target. Label history as session-only. Group Providers and Cluster
-        assignments under Settings → AI. Keep the KubeSift wordmark as the cluster-list shortcut and remove the duplicate Choose cluster
-        button. See the <a href="mocks/index.html#ask-ai">layout reference</a>.
+        Expand chat uses the same window. Restore sidebar or press Escape to return to the selected resource and dock. Dismiss an open
+        dialog first. Hide AI returns focus to Ask AI. Reopening restores the sidebar with the current draft and model. Quitting clears all
+        chats. Use the KubeSift wordmark to open the cluster list. See the <a href="mocks/index.html#ask-ai">layout reference</a>.
       </p>
       <h3 id="future-ai-ux">Optional future conversation controls</h3>
       <p>

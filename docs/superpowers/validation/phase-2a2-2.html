@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conversation experience · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a
+      ><a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>Index</h2>
+      <a href="../../index.html">Planning index</a>
+      <h2>Product</h2>
+      <a href="../../product/requirements.html">Requirements</a><a href="../../product/feature-matrix.html">Capabilities</a>
+      <h2>Architecture</h2>
+      <a href="../../architecture/overview.html">Overview</a><a href="../../architecture/decisions.html">Decisions</a>
+      <h2>Safeguards</h2>
+      <a href="../../security/security-model.html">Security and AI</a>
+      <h2>Delivery</h2>
+      <a href="../../roadmap/roadmap.html">Roadmap</a><a href="../../ux/workflows.html">UX workflows</a
+      ><a href="../../ux/mocks/index.html">Mockups</a>
+      <h2>Engineering</h2>
+      <a href="../../engineering/engineering.html">Playbook</a><a href="../../engineering/local-development.html">Local development</a
+      ><a href="../../engineering/toolchain.html">Toolchain</a
+      ><a href="../../engineering/kubernetes-development.html">Kubernetes references</a>
+      <h2>Superpowers</h2>
+      <a href="../index.html">Overview</a><a href="../specs/index.html">Specs</a><a href="../plans/README.html">Plans</a
+      ><a href="index.html" aria-current="page">Validation</a><a href="../evidence/index.html">Evidence</a>
+    </aside>
+    <header>
+      <a href="index.html">KubeSift / Validation</a>
+      <h1>Phase 2A.2-2 · Conversation experience</h1>
+      <p>15 December 2026 · Local macOS acceptance with synthetic providers</p>
+    </header>
+    <main id="content">
+      <p>
+        The <a href="../plans/2026-12-15-phase-2a2-2-conversation-experience.md">plan</a> builds on the
+        <a href="phase-2a2-1.html">conversation foundation</a>. PR #44’s squash commit <code>729b6f5</code> is an ancestor of the
+        integration base <code>01b73b7</code>.
+      </p>
+      <h2>Automated checks</h2>
+      <p>
+        macOS 27.2 arm64, Go 1.27.3, Wails 3.1.0 and Node 25.1.0. Each implementation task started with a failing focused test. Native tests
+        exercise identity replacement, summary isolation, storage limits and late events. Mounted UI tests cover delayed reads, discovery,
+        switching, scroll, dialogs, workspace continuity and Settings navigation.
+      </p>
+      <p>
+        Wails bindings regenerated without drift. The production build, scripts/check.sh (including Go tests and vet, frontend lint,
+        typecheck and 186 tests across 49 files), race tests for ai, desktop, explorer and sources, and macappstore tests for ai and desktop
+        passed. Wails packaging and strict deep signature verification passed on the standard app. The linker reported duplicate libraries
+        and deployment target warnings. This run covers the local OS only.
+      </p>
+      <h2>Packaged desktop acceptance</h2>
+      <p>
+        Computer control exercised both local ad-hoc packages below. Both used the production frontend, disposable HTTPS trust scoped to the
+        fixture builds, isolated metadata and synthetic Keychain profiles. Only kind-dev-local-a and kind-dev-local-b were available to the
+        apps. The fixture rejected unexpected paths, authentication, cluster names, local paths and synthetic credential, title, draft and
+        search markers in request bodies.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Package</th>
+            <th>Signature and isolation</th>
+            <th>Provider results</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Direct · dark</td>
+            <td>Strict deep verification passed with aitest and no sandbox entitlement.</td>
+            <td>
+              Claude API key and Claude Bearer used Messages. OpenAI and OpenRouter used Chat Completions. All four sent views matched
+              captured bodies.
+            </td>
+          </tr>
+          <tr>
+            <td>Sandbox · light</td>
+            <td>
+              Strict deep verification passed with aitest, macappstore and AppStore.entitlements. Inspection confirmed app sandbox and
+              network client.
+            </td>
+            <td>Both Claude routes, OpenAI and OpenRouter passed the same header, path, streaming and sent-body checks.</td>
+          </tr>
+        </tbody>
+      </table>
+      <h3>Observed in each package</h3>
+      <ul>
+        <li>
+          Command-comma opened AI above Appearance. The wordmark opened Clusters and its shortcut opened an assignment without connecting.
+          No provider traffic occurred during initial navigation. AI Providers returned from expanded chat to the settings section.
+        </li>
+        <li>
+          Created two chats on A. Renamed the first, searched with matches and no matches, verified independent drafts and model choices and
+          switched during streaming. Escape cancelled deletion without collapsing the view. Confirmed deletion stopped the selected stream,
+          left the selection empty and preserved its sibling.
+        </li>
+        <li>
+          Restored the same CoreDNS Pod, Logs tab, expanded session dock and 360-point sidebar. Escape returned focus to Expand chat. Hide
+          AI focused Ask AI and reopened in sidebar mode. Checked long replies and keyboard controls.
+        </li>
+        <li>
+          Browsing B kept A pinned. B and General started independent histories. A stayed pinned after its tab closed. Disabling A during a
+          response cancelled it and blocked Send. Changing the application default left older General chats read-only. A new chat required a
+          fresh gateway confirmation.
+        </li>
+        <li>
+          Verified manual model entry, explicit discovery and selection, local setup guidance, redacted preview and sent payload. Sensitive
+          input was blocked. A split credential echo and truncated stream stayed incomplete. Retry was explicit and Stop showed
+          cancellation. Quit both apps during streaming.
+        </li>
+      </ul>
+      <h3>Layout recheck and cleanup</h3>
+      <p>
+        The first pass exposed crowded status text and a tall history list in split view. Added a status separator, kept the two-column
+        layout down to 720 points and limited the stacked list height. Rebuilt both packages and repeated history checks at 757 points. Long
+        transcripts retained their scrolled position across restore and expand. Relaunching after streaming showed only an empty Chat 1 with
+        empty search and composer.
+      </p>
+      <p>
+        Across the initial and revised builds all 37 POST body digests matched previews, including five distinct sent views per package. The
+        two catalog calls followed explicit requests. Scans of QA logs, fixture output and isolated state found no tested content or
+        credential markers. No new crash reports appeared for the two packages. Verified eight synthetic Keychain deletions per package over
+        two runs, zero pending references, and removal of the isolated state, temporary context files, fixture TLS material, listener and QA
+        bundles.
+      </p>
+      <h2>Limits</h2>
+      <p>
+        No personal credentials, external clusters, live model quality evaluation, distribution signing, notarization or App Store
+        submission. These fixtures test routing and UI behavior only. No release.
+      </p>
+    </main>
+  </body>
+</html>
