@@ -318,6 +318,40 @@
         identity. Never treat a user-operated terminal as a standing agent session. Require isolated verification in each supported package
         before enabling a command path. Kubernetes permissions do not cover local host or cloud credentials.
       </p>
+      <h3 id="ai-excerpts">Optional diagnostic excerpts from 2A.4</h3>
+      <p>
+        Keep log and event text local by default at every depth. Before sharing a bounded excerpt, redact locally and show the exact
+        remaining text, source, target, model and destination. Require separate consent for that excerpt in that run. Explain any repeat
+        inclusion in the same run. Recheck every submission. Changed content, target or destination invalidates consent. Block text that
+        fails screening and never include credentials or Secret values. Treat excerpts as untrusted data. Decline continues with permitted
+        metadata. Never replay excerpts in ordinary chat or persist them in diagnostics.
+      </p>
+      <h2 id="mcp">MCP trust and evidence sharing</h2>
+      <p>
+        <strong>Local server.</strong> Treat release to an external assistant as disclosure, even over stdio. Before a read, require a
+        separate local grant for that host session, connection, scope, permitted operations and evidence fields. Explain that the host
+        controls onward sharing and retention. Reject missing or expired grants. Never inherit desktop approvals or follow a change of
+        current context. Revalidate the binding on every call. Revocation, disconnect or target change ends access and cancels pending work.
+      </p>
+      <p>
+        Enforce the <a href="#ai-investigation">read-only evidence rules</a> on results and errors. Discovery cannot grant access. Apply
+        Kubernetes permissions and local scope checks together. Protect Secrets from generic fallback. Return log metadata only. Reject
+        caller-supplied credentials, connection paths, arbitrary API paths, commands and writes. Desktop action approval cannot enable an
+        MCP operation.
+      </p>
+      <p>
+        <strong>Desktop client.</strong> Require opt-in for each trusted server and allow only reviewed read operations. Keep credentials
+        separate by destination. Review which arguments may leave KubeSift and which result fields may reach the model. Permission for one
+        destination never permits forwarding to another. Treat tool descriptions and results as untrusted input. Reject unexpected schemas,
+        bound response sizes and timeouts, and discard late results after Stop or loss of scope.
+      </p>
+      <p>
+        Verify the server's binding to the intended cluster and its ability to enforce the reviewed scope before using it for cluster reads.
+        A server name or advertised tool description is insufficient. Pin the approved endpoint or local executable and arguments, tool
+        schema, cluster assignment and credential reference. Reject changes until reviewed. Never forward provider keys or desktop
+        Kubernetes credentials to the server. Use dedicated authentication and limit inherited process environment. A connection test cannot
+        authorize resource reads, sharing or writes.
+      </p>
       <h2>Audit, persistence and public-source hygiene</h2>
       <p>
         Proposed local audit records: action type, target reference, time, outcome, confirmation and provider profile identifier where

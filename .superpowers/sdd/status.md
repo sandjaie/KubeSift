@@ -8,6 +8,9 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 - [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · Task 8 · [Validation](../../docs/superpowers/validation/phase-2a3.html) records passing automated checks at `f89f8fa`, earlier desktop fixture coverage and review clearance of KSF-001–007. The corrected packages passed signature checks without launching. Packaged truncation and complete payload inspection remain open. The user will configure OpenAI later and run the three live cases. No PR or merge yet.
 
+- [Investigation design updated](../../docs/architecture/decisions.html#d15). The active plan covers reviewed context, model capability checks and depth limits. [2A.4](../../docs/roadmap/roadmap.html#phase-2a4) owns optional excerpt sharing. [2A.5](../../docs/roadmap/roadmap.html#ai-evaluation) evaluates diagnostic quality and cost.
+- [MCP sequence](../../docs/roadmap/roadmap.html#mcp-client) now starts with existing servers in 2B, followed by the downloadable server in 2C and cross-platform investigation in 2D. Each still needs a reviewed specification. Planning approval does not authorize implementation.
+
 ## Phase 2A.2 · Ask AI conversations
 
 - [Experience plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-2-conversation-experience.md) complete. [PR #45](https://github.com/sandjaie/KubeSift/pull/45) squash-merged into develop at `cd5512f2c51a6059f6ac21a1e853227acccb251f`. Its tree matches the final reviewed head `4362131cb83423baeff822c586ce3d475ba68aaf`.

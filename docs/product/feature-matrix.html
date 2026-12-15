@@ -197,14 +197,44 @@
             </td>
           </tr>
           <tr>
-            <td>GitOps integrations, cost/security scanning</td>
+            <td>GitOps management, cost/security scanning</td>
             <td>Uncommitted</td>
             <td>Not implied by broad resource access</td>
           </tr>
           <tr>
             <td>AI-assisted changes</td>
             <td><a href="../roadmap/roadmap.html#phase-2a4">2A.4 · Planned</a></td>
-            <td>Review the exact proposed operation, confirm, run through existing services and verify the outcome.</td>
+            <td>
+              Review and verify one proposed change. Separately approve any
+              <a href="../security/security-model.html#ai-excerpts">redacted log or event excerpt</a>.
+            </td>
+          </tr>
+          <tr>
+            <td>Model compatibility and diagnostic quality</td>
+            <td><a href="../roadmap/roadmap.html#phase-2a5">2A.5 · Qualification</a></td>
+            <td>Report tested model features, diagnostic accuracy, evidence gaps and the cost of each investigation depth.</td>
+          </tr>
+          <tr id="mcp-client">
+            <td>Optional MCP client in Ask AI</td>
+            <td><a href="../roadmap/roadmap.html#mcp-client">2B · Planned</a></td>
+            <td>
+              Connect existing Kubernetes servers and combine approved sources using
+              <a href="../architecture/overview.html#mcp-routing">per-cluster routing</a>. Qualify Prometheus, GitHub and Argo CD
+              separately.
+            </td>
+          </tr>
+          <tr id="mcp-tools">
+            <td>Downloadable MCP server for external assistants</td>
+            <td><a href="../roadmap/roadmap.html#mcp-server">2C · Planned</a></td>
+            <td>
+              Discover resource kinds, list a bounded page, inspect status and relationships, summarize log availability and read metrics.
+              Return only <a href="../security/security-model.html#mcp">permitted evidence</a> with source, time and limits.
+            </td>
+          </tr>
+          <tr>
+            <td>Cross-platform incident investigation</td>
+            <td><a href="../roadmap/roadmap.html#phase-2d">2D · Planned</a></td>
+            <td>Relate workload observations to metrics, deployments and revisions. Distinguish verified links from possible matches.</td>
           </tr>
           <tr>
             <td>Agent-requested container and local CLI commands</td>
