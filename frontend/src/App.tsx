@@ -4,7 +4,7 @@ Used by: The production React entry point.
 Responsibilities: Preserve appearance/layout and keep global navigation separate from connection targets.
 Important: Startup loads local summaries only; development validation and synthetic fixtures are excluded.
 */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Events } from "@wailsio/runtime";
 import { Service } from "../bindings/internal/desktop";
 import { useConnections } from "./connections/useConnections";
@@ -223,11 +223,38 @@ export default function App() {
       ? { general: false, cluster: { sourceID: active.entry.sourceId, snapshotID: active.entry.snapshotId, context: active.entry.context } }
       : general;
   const showHints = !chatTarget.general && !showingHelm && !showingProjects && !workflow;
-  const chat = useChat(aiSettings, chatTarget, {
-    target: chatTarget,
-    screen: showHints ? workloads.activeSection : "",
-    kind: showHints ? workloads.kind : "",
-  });
+  const [visibleResource, setVisibleResource] = useState<{ resource: ResourceRef; plural: string }>();
+  const onVisibleResource = useCallback(
+    (resource?: ResourceRef, plural = "") => setVisibleResource(resource ? { resource, plural } : undefined),
+    [],
+  );
+  const dedicated = showHints && workloads.kind !== "APIResources";
+  const visible = showingHelm ? undefined : dedicated ? workloads.selection?.resource : visibleResource?.resource;
+  const investigationScope =
+    active &&
+    helmConnection &&
+    !chatTarget.general &&
+    !active.projectUnavailable &&
+    (!visible || sameConnection(visible.connection, helmConnection))
+      ? {
+          connection: helmConnection,
+          namespace: showingHelm ? helmNamespace : active.namespace,
+          projectUID: active.projectUID ?? "",
+          selection: visible ?? null,
+          selectionPlural: dedicated || !visible ? "" : (visibleResource?.plural ?? ""),
+          clusterWide: false,
+        }
+      : undefined;
+  const chat = useChat(
+    aiSettings,
+    chatTarget,
+    {
+      target: chatTarget,
+      screen: showHints ? workloads.activeSection : "",
+      kind: showHints ? workloads.kind : "",
+    },
+    investigationScope,
+  );
   const clusterScoped = showingProjects || (!workflow && !showingHelm && workloads.clusterScoped);
   function leaveHelm(tab: string) {
     setHelmDestinations((old) => {
@@ -785,6 +812,7 @@ export default function App() {
                 </p>
               )}
               <Workspace
+                onVisibleResource={onVisibleResource}
                 key={state.active}
                 tab={active}
                 navigationOpen={!hiddenNavigation[state.active!]}
@@ -802,6 +830,7 @@ export default function App() {
                 projectsPane={
                   workflow && helmConnection ? (
                     <WorkflowWorkspace
+                      onVisibleResource={onVisibleResource}
                       openGeneric={(d) => {
                         leaveHelm(state.active!);
                         workloads.selectKind("APIResources");
@@ -829,6 +858,7 @@ export default function App() {
                     projectBrowser.inventory &&
                     projectCaps && (
                       <ProjectsWorkspace
+                        onVisibleResource={onVisibleResource}
                         key={projectKey}
                         unavailableUID={active?.projectUnavailable ? active.projectUID : undefined}
                         connection={helmConnection}

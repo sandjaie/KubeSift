@@ -8,7 +8,20 @@ import { useEffect, useReducer, useRef } from "react";
 import { Events } from "@wailsio/runtime";
 import { api } from "./api";
 import type { AIController } from "./useAISettings";
-import type { ChatTarget, ChatView, ThreadSummary, Hints, Payload, Submission, Endpoint } from "../../bindings/internal/ai/models";
+import type { Scope } from "../../bindings/internal/investigation/models";
+import type {
+  Investigation,
+  Review,
+  EvidenceView,
+  Turn,
+  ChatTarget,
+  ChatView,
+  ThreadSummary,
+  Hints,
+  Payload,
+  Submission,
+  Endpoint,
+} from "../../bindings/internal/ai/models";
 import { providers } from "../settings/AIProfileDialog";
 export const general: ChatTarget = { general: true, cluster: { sourceID: "", context: "", snapshotID: "" } };
 export function targetName(t: ChatTarget) {
@@ -19,6 +32,12 @@ function matches(a: ChatTarget, b: ChatTarget) {
 }
 type Session = {
   view: ChatView;
+  agent?: { request: Investigation; review: Review; key: string };
+  evidence?: EvidenceView;
+  removed?: string;
+  wide?: string;
+  decision?: string;
+  inspecting?: number;
   scroll: number | null;
   reviewInvalidated?: boolean;
   draft: string;
@@ -34,13 +53,13 @@ type Session = {
 };
 function problem(e: unknown) {
   const s = e instanceof Error ? e.message : typeof e === "string" ? e : "";
-  return /^(Chat |AI is |Set up |Request changed|Shorten |Possible sensitive|Enter a |Confirm this |Invalid provider|Wait for |Settings or sources|No sent |AI configuration)/.test(
+  return /^(Investigation |Invalid investigation|Target changed|Chat |AI is |Set up |Request changed|Shorten |Possible sensitive|Enter a |Confirm this |Invalid provider|Wait for |Settings or sources|No sent |AI configuration)/.test(
     s,
   )
     ? s
     : "Chat unavailable. Review AI Providers and try again.";
 }
-export function useChat(settings: AIController, target: ChatTarget, hints: Hints) {
+export function useChat(settings: AIController, target: ChatTarget, hints: Hints, scope?: Scope) {
   const [, draw] = useReducer((x) => x + 1, 0);
   const state = useRef({
     sessions: new Map<string, Session>(),
@@ -65,6 +84,135 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   const live = useRef({ target, hints, settings });
   live.current = { target, hints, settings };
   const current = s.sessions.get(s.selected);
+  const bound = current?.view.target;
+  const available =
+    bound &&
+    !target.general &&
+    matches(bound, target) &&
+    bound.cluster.snapshotID === target.cluster.snapshotID &&
+    scope &&
+    (!scope.selection ||
+      (scope.selection.connection.id === scope.connection.id &&
+        scope.selection.connection.generation === scope.connection.generation &&
+        (!scope.selection.namespace || scope.selection.namespace === scope.namespace)))
+      ? scope
+      : undefined;
+  const sourceKey = JSON.stringify([available, target, current?.model, current?.view.threadID]);
+  const wide = current?.wide === sourceKey;
+  const selection = current?.removed === sourceKey ? null : (available?.selection ?? null);
+  const namespace = wide || (selection && !selection.namespace) ? "" : (available?.namespace ?? "");
+  const effective = available
+    ? {
+        ...available,
+        namespace,
+        projectUID: namespace ? available.projectUID : "",
+        selection,
+        selectionPlural: selection ? available.selectionPlural : "",
+        clusterWide: wide,
+      }
+    : undefined;
+  const key = JSON.stringify([sourceKey, effective, current?.draft, current?.view.version, settings.view?.revision]);
+  const latest = useRef(key);
+  latest.current = key;
+  const review = current?.agent?.key === key ? current.agent : undefined;
+  useEffect(() => {
+    if (current?.agent && current.agent.key !== key) current.agent = undefined;
+  }, [key, current]);
+  async function reviewInvestigation(retry?: Turn) {
+    const t = current;
+    if (
+      !t ||
+      !effective ||
+      t.busy ||
+      t.view.status === "blocked" ||
+      t.view.activeRequestID ||
+      (!effective.namespace && !effective.selection && !wide)
+    )
+      return;
+    const epoch = s.opening;
+    const request: Investigation = {
+      threadID: t.view.threadID,
+      model: t.model,
+      scope: effective,
+      question: retry?.question ?? t.draft,
+      confirmedEndpoint: null,
+    };
+    t.busy = true;
+    t.error = "";
+    t.waiting = undefined;
+    t.payload = undefined;
+    t.evidence = undefined;
+    draw();
+    try {
+      const result = await api.ReviewInvestigation(request);
+      if (epoch === s.opening && latest.current === key && s.selected === request.threadID) t.agent = { request, review: result, key };
+    } catch (e) {
+      t.error = problem(e);
+    } finally {
+      t.busy = false;
+      draw();
+    }
+  }
+  async function startInvestigation(confirmed = false) {
+    const t = current;
+    if (!t || !review || t.busy || latest.current !== review.key || s.selected !== t.view.threadID) return;
+    const { request, review: r } = review;
+    t.busy = true;
+    t.error = "";
+    draw();
+    try {
+      const v = await api.StartInvestigation({ ...request, confirmedEndpoint: confirmed ? r.endpoint : null }, r.id);
+      if (!s.sessions.has(request.threadID)) return;
+      t.submitted = { id: v.activeRequestID, draft: request.question };
+      merge(t, v.version < t.view.version ? t.view : v);
+      await refresh(request.threadID);
+    } catch (e) {
+      t.error = problem(e);
+    } finally {
+      t.agent = undefined;
+      t.busy = false;
+      draw();
+    }
+  }
+  async function decideRead(id: string, allow: boolean) {
+    const t = current,
+      v = t?.view;
+    if (!t || !v?.activeRequestID || t.decision || v.turns?.[v.turns.length - 1]?.run?.pending?.id !== id) return;
+    t.decision = id;
+    draw();
+    try {
+      await api.DecideRead(v.threadID, v.activeRequestID, id, allow);
+      await refresh(v.threadID);
+    } catch (e) {
+      t.error = problem(e);
+    } finally {
+      t.decision = undefined;
+      draw();
+    }
+  }
+  async function inspect(req: string, lookup: string | number) {
+    const t = current,
+      run = t?.view.turns?.find((turn) => turn.requestID === req)?.run;
+    if (!t || !run || (typeof lookup === "string" && !run.evidenceIDs?.includes(lookup))) return;
+    const n = (t.inspecting = (t.inspecting ?? 0) + 1),
+      thread = t.view.threadID;
+    try {
+      const data = typeof lookup === "string" ? await api.Evidence(thread, req, lookup) : await api.SentStep(thread, req, lookup);
+      if (n !== t.inspecting || s.selected !== thread || !s.sessions.has(thread)) return;
+      if ("local" in data) {
+        t.evidence = data;
+        t.payload = undefined;
+      } else {
+        t.payload = data;
+        t.sent = true;
+        t.evidence = undefined;
+      }
+    } catch (e) {
+      if (n === t.inspecting) t.error = problem(e);
+    } finally {
+      draw();
+    }
+  }
   function merge(t: Session, v: ChatView) {
     if (v.threadID !== t.view.threadID || v.version < t.view.version || !s.sessions.has(v.threadID)) return;
     t.view = s.selected === v.threadID ? v : { ...v, turns: [] };
@@ -144,6 +292,9 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   function leave() {
     const old = s.sessions.get(s.selected);
     if (old) {
+      old.agent = undefined;
+      old.evidence = undefined;
+      old.inspecting = (old.inspecting ?? 0) + 1;
       old.view = { ...old.view, turns: [] };
       old.reviewInvalidated ||= !!old.reviewed;
       old.payload = old.reviewed = old.waiting = undefined;
@@ -285,7 +436,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   }
   function edit(fields: Partial<Session>) {
     if (current) {
-      Object.assign(current, { error: "", payload: undefined, waiting: undefined, ...fields });
+      current.inspecting = (current.inspecting ?? 0) + 1;
+      Object.assign(current, { agent: undefined, evidence: undefined, error: "", payload: undefined, waiting: undefined, ...fields });
       draw();
     }
   }
@@ -384,6 +536,16 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   }
   return {
     current,
+    review,
+    reviewInvestigation,
+    startInvestigation,
+    decideRead,
+    scope: effective,
+    toggleWide: () => edit({ wide: wide ? undefined : sourceKey }),
+    toggleSelection: () => edit({ removed: selection ? sourceKey : undefined, wide: undefined }),
+    hasSelection: !!available?.selection,
+    showEvidence: (req: string, id: string) => inspect(req, id),
+    showStep: (req: string, i: number) => inspect(req, i),
     open,
     threads: s.results,
     query: s.query,

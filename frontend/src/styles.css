@@ -2296,3 +2296,25 @@ dialog:has(.ai-form) .modal-header {
     padding: 20px 32px;
   }
 }
+
+.chat-body .ai-line {
+  flex-wrap: wrap;
+}
+.agent-scope,
+.run-activity {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.run-activity {
+  border-left: 2px solid var(--line);
+  padding-left: 10px;
+}
+.agent-scope label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.chat-body .agent-scope input {
+  min-width: auto;
+}

@@ -10,6 +10,8 @@ import type { AIController } from "./useAISettings";
 import { ChatMessage } from "./ChatMessage";
 import { AIModelPicker } from "../settings/AIModelPicker";
 import { providers } from "../settings/AIProfileDialog";
+import { InvestigationReview } from "./InvestigationReview";
+import { RunActivity } from "./RunActivity";
 import { ChatHistory } from "./ChatHistory";
 export function InvestigationPanel({
   visible = true,
@@ -67,6 +69,8 @@ export function InvestigationPanel({
           y.cluster.snapshotID === x.cluster.snapshotID,
       ) === i,
   );
+  const scope = chat.scope;
+  const canInvestigate = !!scope && (!!scope.namespace || !!scope.selection || scope.clusterWide);
   const pending = chat.sessions.filter((s) => s.view.activeRequestID).length;
   return (
     <aside className="ai-panel chat-panel" tabIndex={-1} aria-label="Ask AI">
@@ -114,7 +118,13 @@ export function InvestigationPanel({
         </div>
         <div className="ai-content chat-body">
           {chat.empty && <p>Select a conversation from History or start a new chat.</p>}
-          <small className="muted">No live cluster access</small>
+          <small className="muted">
+            {v?.target.general || !v
+              ? "No live cluster access"
+              : scope
+                ? "Send uses text only. Investigate reviews live reads."
+                : "Connect to this chat’s cluster to investigate."}
+          </small>
           {chat.error && (
             <div role="alert">
               {chat.error} <button onClick={() => void chat.retryOpen()}>Try again</button>
@@ -168,15 +178,39 @@ export function InvestigationPanel({
                 {!turns.length && <p className="muted">Ask about KubeSift, Kubernetes or cloud operations.</p>}
                 {turns.map((turn) => (
                   <div key={turn.requestID}>
-                    <ChatMessage turn={turn} />
-                    <button className="chat-link" onClick={() => void chat.sent(turn.requestID)}>
-                      View sent payload
-                    </button>
+                    <ChatMessage turn={turn} cite={(id) => void chat.showEvidence(turn.requestID, id)} />
+                    {turn.investigation ? (
+                      <RunActivity turn={turn} chat={chat} />
+                    ) : (
+                      <button className="chat-link" onClick={() => void chat.sent(turn.requestID)}>
+                        View sent payload
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
               {v.problem && <p role="alert">{v.problem}</p>}
               {v.status === "blocked" && <p>Start a new chat after reviewing the assignment.</p>}
+              {chat.review && <InvestigationReview key={chat.review.review.id} chat={chat} />}
+              {t.evidence && (
+                <div className="chat-payload">
+                  <strong>
+                    {t.evidence.id} · {t.evidence.source}
+                  </strong>
+                  <small>
+                    {t.evidence.target} · {t.evidence.at}
+                    {t.evidence.partial ? " · Partial coverage" : ""}
+                  </small>
+                  <pre>{t.evidence.body}</pre>
+                  {t.evidence.local && (
+                    <>
+                      <small>Local log excerpt · Never sent</small>
+                      <pre>{t.evidence.local}</pre>
+                    </>
+                  )}
+                  <button onClick={chat.dismiss}>Close evidence</button>
+                </div>
+              )}
               {t.payload && (
                 <div className="chat-payload">
                   <strong>{t.sent ? "Sent payload" : "Redacted payload"}</strong>
@@ -197,10 +231,41 @@ export function InvestigationPanel({
                 </div>
               )}
               <div className="chat-compose">
+                {!active && scope && (
+                  <div className="ai-line agent-scope">
+                    <small>
+                      {scope.clusterWide ? "Entire cluster" : scope.namespace || (scope.selection ? "Selected only" : "Choose a scope")}
+                      {scope.selection && " · " + scope.selection.kind + " " + scope.selection.name}
+                    </small>
+                    {chat.hasSelection && (
+                      <button className="chat-link" disabled={disabled} onClick={chat.toggleSelection}>
+                        {scope.selection ? "Remove selection" : "Use selection"}
+                      </button>
+                    )}
+                    <label>
+                      <input type="checkbox" disabled={disabled} checked={scope.clusterWide} onChange={chat.toggleWide} /> Entire cluster
+                    </label>
+                  </div>
+                )}
                 <small>Keep secrets out of chat. Detection is limited.</small>
                 <textarea
                   aria-label="Question"
                   placeholder="Ask a question…"
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing &&
+                      !e.repeat &&
+                      !disabled &&
+                      t.draft.trim() &&
+                      t.model &&
+                      !t.waiting
+                    ) {
+                      e.preventDefault();
+                      void chat.submit("send");
+                    }
+                  }}
                   disabled={active || t.busy || v.status === "blocked"}
                   value={t.draft}
                   onChange={(e) => chat.draft(e.target.value)}
@@ -221,8 +286,19 @@ export function InvestigationPanel({
                         View redacted payload
                       </button>
                       {last && last.status !== "complete" && (
-                        <button disabled={disabled} onClick={() => void chat.submit("retry")}>
+                        <button
+                          disabled={disabled || (!!last.investigation && !canInvestigate)}
+                          onClick={() => (last.investigation ? void chat.reviewInvestigation(last) : void chat.submit("retry"))}
+                        >
                           Retry
+                        </button>
+                      )}
+                      {!v.target.general && (
+                        <button
+                          disabled={!canInvestigate || disabled || !t.draft.trim() || !t.model || !!t.waiting}
+                          onClick={() => void chat.reviewInvestigation()}
+                        >
+                          Investigate
                         </button>
                       )}
                       <button

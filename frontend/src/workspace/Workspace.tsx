@@ -32,6 +32,7 @@ import { ClusterTable } from "../cluster/ClusterTable";
 import { EventInventory } from "../cluster/EventInventory";
 import { APIResourceBrowser } from "../discovery/APIResourceBrowser";
 export function Workspace({
+  onVisibleResource,
   tab,
   controller: c,
   navigationWidth,
@@ -59,6 +60,7 @@ export function Workspace({
   onHelm,
   onResourceDestination,
 }: {
+  onVisibleResource?: (ref?: import("../../bindings/internal/kube/models").ResourceRef, plural?: string) => void;
   tab: ConnectionTab;
   controller: WorkloadController;
   navigationWidth: number;
@@ -158,6 +160,7 @@ export function Workspace({
         ) : kind === "APIResources" ? (
           tab.view?.ref && (
             <APIResourceBrowser
+              onVisibleResource={onVisibleResource}
               key={JSON.stringify(tab.view.ref)}
               connection={tab.view.ref}
               namespace={tab.namespace}
