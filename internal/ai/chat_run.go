@@ -140,7 +140,7 @@ func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, 
 	}
 	a.emit(started)
 	gate := outputGate{key: key}
-	last := time.Now()
+	var last time.Time
 	publish := func(chunk string, final bool) error {
 		if ctx.Err() != nil {
 			return chatTimeout

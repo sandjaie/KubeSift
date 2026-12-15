@@ -7,6 +7,7 @@ Important: Keep credentials and conversation content out of diagnostics.
 package ai
 
 import (
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -111,5 +112,30 @@ func TestChatBudget(t *testing.T) {
 		if (e == nil) != (n == 32768) {
 			t.Fatal(n)
 		}
+	}
+}
+
+func TestChatFirstFragment(t *testing.T) {
+	a, g, s, _ := chatFixture(t)
+	seen := make(chan struct{}, 1)
+	a.notify = func(e ChatEvent) {
+		v, _ := a.View(e.ThreadID)
+		if v.ActiveRequestID != "" && len(v.Turns) > 0 && v.Turns[0].Answer != "" {
+			select {
+			case seen <- struct{}{}:
+			default:
+			}
+		}
+	}
+	reader, writer := io.Pipe()
+	defer reader.Close()
+	defer writer.Close()
+	s.transport = transport(func(*http.Request) (*http.Response, error) { r := sse(""); r.Body = reader; return r, nil })
+	submit(t, a, Submission{ThreadID: g.ThreadID, Question: "test", Model: "m"})
+	go io.WriteString(writer, strings.Replace(claudeText, "π", strings.Repeat("hello ", 7), 1))
+	select {
+	case <-seen:
+	case <-time.After(time.Second):
+		t.Fatal("first publish waited for another fragment")
 	}
 }

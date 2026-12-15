@@ -50,7 +50,7 @@ func guidance(b binding, q string, h Hints) string {
 		text += "\nKind: " + h.Kind
 	}
 	sections := strings.Split(helpText, "\n## ")
-	topics := [][]string{{"ai setup", "api key", "provider", "configure ai"}, {"choose cluster", "switch cluster", "cluster tab"}, {"event", "warning"}, {"previous", "logs", "restart"}}
+	topics := [][]string{{"ai setup", "setup ai", "set up ai", "api key", "provider", "configure ai"}, {"choose cluster", "switch cluster", "cluster tab"}, {"event", "warning"}, {"previous", "logs", "restart"}}
 	used := map[int]bool{}
 	for _, input := range []string{strings.ToLower(q), strings.ToLower(h.Screen)} {
 		for i, keys := range topics {

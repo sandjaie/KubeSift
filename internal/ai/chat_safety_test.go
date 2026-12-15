@@ -45,3 +45,13 @@ func TestChatSafetyProgress(t *testing.T) {
 		t.Fatal("split key")
 	}
 }
+
+func TestChatSafetyAmbiguousTail(t *testing.T) {
+	for _, tail := range []string{"-----BEGIN RSA PRI", "safe\nsynthetic-pri", "sk-ant-", "Bearer "} {
+		g := outputGate{key: sentinel}
+		out, e := g.push(tail, true)
+		if e == nil || out != "" {
+			t.Fatal("released ambiguous suffix")
+		}
+	}
+}
