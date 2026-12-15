@@ -4,7 +4,7 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.2 · Ask AI conversations
 
-- [Experience plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-2-conversation-experience.md) · Task 5 · Direct and sandbox packages, synthetic routing, desktop checks, cleanup and automated suites passed. Independent review and publication remain.
+- [Experience plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-2-conversation-experience.md) · Task 5 · Direct and sandbox packages, synthetic routing, desktop checks, cleanup and automated suites passed. Review findings KSF-001–005 resolved. Ready PR and merge remain.
 
 - [Foundation plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md) complete. [PR #44](https://github.com/sandjaie/KubeSift/pull/44) squash-merged into develop at `729b6f536b88e0c52061da1ab5a98d3aba6e53b2`. Its tree matches the final reviewed head `fb2c104891e5c1f7be52e41e9c92e1a62fdf09ec`.
 - [Validation](../../docs/superpowers/validation/phase-2a2-1.html) passed in direct and sandbox packages with synthetic credentials. Independent review cleared KSF-001–006. Live model behavior and distribution signing remain unverified. No release.

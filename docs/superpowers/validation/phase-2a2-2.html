@@ -49,7 +49,7 @@
       </p>
       <p>
         Wails bindings regenerated without drift. The production build, scripts/check.sh (including Go tests and vet, frontend lint,
-        typecheck and 187 tests across 49 files), race tests for ai, desktop, explorer and sources, and macappstore tests for ai and desktop
+        typecheck and 196 tests across 49 files), race tests for ai, desktop, explorer and sources, and macappstore tests for ai and desktop
         passed. Wails packaging and strict deep signature verification passed on the standard app. The linker reported duplicate libraries
         and deployment target warnings. This run covers the local OS only.
       </p>
@@ -90,8 +90,9 @@
       <h3>Observed in each package</h3>
       <ul>
         <li>
-          Command-comma opened AI above Appearance. The wordmark opened Clusters and its shortcut opened an assignment without connecting.
-          No provider traffic occurred during initial navigation. AI Providers returned from expanded chat to the settings section.
+          Before shortcut removal, Command-comma opened Settings with AI above Appearance. The wordmark opened Clusters and its shortcut
+          opened an assignment without connecting. No provider traffic occurred during initial navigation. AI Providers returned from
+          expanded chat to the settings section.
         </li>
         <li>
           Created two chats on A. Renamed the first, searched with matches and no matches, verified independent drafts and model choices and
@@ -133,6 +134,51 @@
         verified the generated frontend and both signed executables contained the expected label <code>0.5.0.185</code> for the tested
         checkout. Inspected the sandbox entitlements again. The label itself was not visually rechecked in the running app to avoid further
         desktop disruption. The local suffix follows the <a href="../../engineering/toolchain.html">build configuration</a>.
+      </p>
+      <h2>Independent review</h2>
+      <p>
+        Reviewer <code>/root/experience_review</code> inspected all changes from develop and merge base
+        <code>01b73b76a3bb57281921ab10f64348153e502ecd</code> through <code>89c7834795ced8dc7b3a4386dd9d239d27341f22</code>. The initial
+        review reported five blocking P2 findings. Locations below refer to that candidate.
+      </p>
+      <ol>
+        <li>
+          <strong>KSF-001 · Fixed</strong> · <code>frontend/src/App.tsx:418–425,749–752</code>. Repeating Settings cleared the selected
+          helper review. Kept the active trust target and verified the same selector stays mounted. Removed the Command-comma shortcut at
+          the user’s request and retained the native Settings… menu item.
+        </li>
+        <li>
+          <strong>KSF-002 · Fixed</strong> · <code>frontend/src/App.tsx:451–460</code>. Back to release could navigate behind expanded chat.
+          Revealed the workspace before returning to the release. A mounted test preserves the pending chat.
+        </li>
+        <li>
+          <strong>KSF-003 · Fixed</strong> · <code>frontend/src/ai/useChat.ts:153–166,241–251</code>. Deleting A while loading B could
+          invalidate B’s selection. Tracked the pending ID and tested both completion orders, sibling draft and model restoration, and
+          deletion of the selected ID.
+        </li>
+        <li>
+          <strong>KSF-004 · Fixed</strong> · <code>frontend/src/ai/ChatHistory.tsx:13,31–46 and internal/ai/chat_history.go:114–131</code>.
+          Padded input could retain an oversized title buffer. Bound temporary edits, cleared state on exit and cloned validated native
+          titles. Tested large pastes, padding and 80 Unicode characters.
+        </li>
+        <li>
+          <strong>KSF-005 · Fixed</strong> · <code>frontend/src/ai/useChat.ts:83–89,109–125 and internal/ai/chat_history.go:92–112</code>.
+          Streaming updates could queue redundant list requests and discard visible progress. Limited history reads to one in flight with
+          one queued refresh. A delayed-read test verifies intermediate results and the final status.
+        </li>
+      </ol>
+      <p>
+        The same reviewer rechecked the affected code, callers, tests and Settings menu change through
+        <code>b964fcf1ab58082b12e8a8c1b4f8046fb8cb3215</code>. KSF-001–004 cleared. KSF-005 required a further change to clear the deleted
+        composer immediately and let New chat finish while a refresh waits. Both regressions passed after the fix at
+        <code>bc737c04a0e744874482d6fc361c038b67834d2b</code>. The reviewer cleared KSF-005 on this delta. Rebuilding the committed frontend
+        with the same 187 suffix produced identical packaged assets. The final documentation delta is identified in the pull request.
+      </p>
+      <p>
+        Rebuilt the direct and sandbox packages and verified signatures, entitlements and the embedded version. The Go menu test verifies
+        the menu position and absence of a keyboard shortcut. Automated regression tests cover all five fixes. The interactive desktop runs
+        above preceded these follow-ups. To avoid further disruption, no additional windows were opened for the menu, version label or
+        review fixes.
       </p>
       <h2>Limits</h2>
       <p>
