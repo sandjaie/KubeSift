@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Read-only AI investigations · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a
+      ><a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>Index</h2>
+      <a href="../../index.html">Planning index</a>
+      <h2>Product</h2>
+      <a href="../../product/requirements.html">Requirements</a><a href="../../product/feature-matrix.html">Capabilities</a>
+      <h2>Architecture</h2>
+      <a href="../../architecture/overview.html">Overview</a><a href="../../architecture/decisions.html">Decisions</a>
+      <h2>Safeguards</h2>
+      <a href="../../security/security-model.html">Security and AI</a>
+      <h2>Delivery</h2>
+      <a href="../../roadmap/roadmap.html">Roadmap</a><a href="../../ux/workflows.html">UX workflows</a
+      ><a href="../../ux/mocks/index.html">Mockups</a>
+      <h2>Engineering</h2>
+      <a href="../../engineering/engineering.html">Playbook</a><a href="../../engineering/local-development.html">Local development</a
+      ><a href="../../engineering/toolchain.html">Toolchain</a
+      ><a href="../../engineering/kubernetes-development.html">Kubernetes references</a>
+      <h2>Superpowers</h2>
+      <a href="../index.html">Overview</a><a href="../specs/index.html">Specs</a><a href="../plans/README.html">Plans</a
+      ><a href="index.html" aria-current="page">Validation</a><a href="../evidence/index.html">Evidence</a>
+    </aside>
+    <header>
+      <a href="index.html">KubeSift / Validation</a>
+      <h1>Phase 2A.3 · Read-only AI agent</h1>
+      <p>15 December 2026 · Local macOS acceptance</p>
+    </header>
+    <main id="content">
+      <p>
+        Follow the <a href="../plans/2026-12-15-phase-2a3-read-only-agent.md">plan</a>,
+        <a href="../specs/2026-12-15-phase-2a3-read-only-agent-design.md">approved design</a> and
+        <a href="../../security/security-model.html#ai-investigation">evidence rules</a>.
+      </p>
+      <h2>Automated checks</h2>
+      <p>
+        Candidate 71ccb2e on macOS 27.2 with Go 1.27.3, Node 25.1.0 and Wails 3.1.0. Bindings regenerated cleanly. The production frontend
+        build, scripts/check.sh, Go tests and vet, 203 frontend tests across 50 files, lint and type checking passed. Race tests passed for
+        ai, investigation, desktop, kube, helmreader, explorer and sources. Tests with macappstore passed for ai, investigation and desktop.
+        The linker emitted deployment target warnings. Vite reported a large bundle.
+      </p>
+      <p>
+        Controlled tests exercised Claude, OpenAI and OpenRouter stream parsing, review, scoped reads, pagination, cancellation, private
+        projections and thread separation. Distribution signing and live Claude and OpenRouter use are outside this validation.
+      </p>
+      <h2>Packaged checks</h2>
+      <p>
+        Strict deep codesign verification passed on the normal local package and both ad-hoc QA builds. Test-only overlays isolated
+        metadata, aitest Keychain items and trust in a loopback HTTPS fixture. The sandbox package used macappstore and the app sandbox,
+        network and user-selected read-only entitlements. Only the two approved kind contexts were available.
+      </p>
+      <p>
+        Computer use in both packages exercised cancel with preserved draft, separate gateway confirmation, sidebar and expanded chat,
+        selected shop/web-frontend and unselected shop inventory, a second thread, ordinary Enter, Stop, switching to billing and closing
+        the original tab. Both local snapshots showed desired and ready counts of two. E1 opened its snapshot and the extra E99 was
+        unverified. The selected runs used two submissions each. The inventory and declined Node list used three each. Declining exposed
+        partial coverage. Both theme controls changed state. The earlier thread stayed pinned with Investigate disabled after switching
+        tabs.
+      </p>
+      <p>
+        Step controls opened both selected payloads. The fixture checked destination path, auth, model, byte limits and privacy markers. It
+        did not log bodies. The largest observed submission was 5,525 bytes. Visual inspection of every payload and desktop truncation
+        remain open. Automated tests cover byte and page limits. Both QA windows quit. The fixture listener stopped, both credential
+        journals were empty, and scans of isolated files found no tested markers. QA apps, temporary TLS files and duplicate context files
+        were removed. The running normal package retains its isolated two-context file for manual testing.
+      </p>
+      <h2>OpenAI investigations</h2>
+      <p>
+        The user deferred key setup and elected to run the live checks personally. No OpenAI request was made. The independent baseline
+        found both Deployments at 2 of 2 ready and the synthetic Pod at 0 of 1 ready with ImagePullBackOff. No cluster fixtures were
+        created. Repeat the three checks in the <a href="../plans/2026-12-15-phase-2a3-read-only-agent.md">acceptance plan</a> and compare
+        with fresh independent reads. The controlled answers do not establish live model quality.
+      </p>
+      <h2>Independent review</h2>
+      <p>Pending.</p>
+    </main>
+  </body>
+</html>
