@@ -65,3 +65,30 @@ func TestToolArguments(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestScopeRBAC(t *testing.T) {
+	q := kube.ResourceRef{Connection: conn, Kind: "ClusterRole", Name: "system:discovery", APIVersion: "rbac.authorization.k8s.io/v1", UID: "role"}
+	a := NewRun(Scope{Connection: conn, Selection: &q})
+	if e := a.Scope.Validate(); e != nil {
+		t.Fatal("RBAC identity", e)
+	}
+	if _, e := a.entry(q, "clusterroles", nil, nil); e != nil {
+		t.Fatal(e)
+	}
+	for _, v := range []string{"../x", "bad/name", "http://abc", "a%2fb", "bad?key", "bad#fragment", "bad code"} {
+		q.Name = v
+		if (Scope{Connection: conn, Selection: &q}).Validate() == nil {
+			t.Fatal(v)
+		}
+	}
+}
+func TestScopeAPIService(t *testing.T) {
+	q := kube.ResourceRef{Connection: conn, Kind: "APIService", Name: "v1.", APIVersion: "apiregistration.k8s.io/v1", UID: "api"}
+	a := NewRun(Scope{Connection: conn, Selection: &q})
+	if e := a.Scope.Validate(); e != nil {
+		t.Fatal("API identity", e)
+	}
+	if _, e := a.entry(q, "apiservices", nil, nil); e != nil {
+		t.Fatal(e)
+	}
+}

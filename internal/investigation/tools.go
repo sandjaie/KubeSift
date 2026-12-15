@@ -13,6 +13,7 @@ import (
 	"github.com/sandjaie/KubeSift/internal/kube"
 	"io"
 	"regexp"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -43,6 +44,28 @@ var Tools = []Tool{
 }
 var ErrInvalid = errors.New("Invalid investigation read.")
 var nameRE = regexp.MustCompile("^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")
+var objectSegment = regexp.MustCompile("^[A-Za-z0-9_:][-A-Za-z0-9._:]*$")
+
+func objectNameOK(version, kind, name string) bool {
+	if len(name) > 253 || !objectSegment.MatchString(name) {
+		return false
+	}
+	if version == "image.openshift.io/v1" && kind == "ImageStreamTag" {
+		stream, tag, ok := strings.Cut(name, ":")
+		return ok && nameOK(stream) && tag != "" && !strings.Contains(tag, ":")
+	}
+	if version == "rbac.authorization.k8s.io/v1" {
+		switch kind {
+		case "Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding":
+			return true
+		}
+	}
+	if version == "apiregistration.k8s.io/v1" && kind == "APIService" && strings.HasSuffix(name, ".") {
+		return len(name) <= 64 && nameOK(strings.TrimSuffix(name, "."))
+	}
+	return nameOK(name)
+}
+
 var partRE = regexp.MustCompile("^[a-zA-Z0-9_-]+$")
 var kindRE = regexp.MustCompile("^[A-Za-z][A-Za-z0-9]*$")
 
@@ -84,12 +107,16 @@ func Parse(c Call) (Read, error) {
 				return r, ErrInvalid
 			}
 			switch k {
-			case "name", "namespace", "group":
+			case "name":
+				if !objectSegment.MatchString(s) {
+					return r, ErrInvalid
+				}
+			case "namespace", "group":
 				if s != "" && !nameOK(s) {
 					return r, ErrInvalid
 				}
 			case "namePrefix":
-				if !nameOK(s + "x") {
+				if !objectSegment.MatchString(s + "x") {
 					return r, ErrInvalid
 				}
 			default:

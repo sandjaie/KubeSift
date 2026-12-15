@@ -12,6 +12,7 @@ export function RunActivity({ turn, chat }: { turn: Turn; chat: ChatController }
   const d = r.pending;
   return (
     <div className="run-activity">
+      <strong>{r.scopeLabel}</strong>
       <small role="status">
         Read-only · {r.activity?.length ?? 0}/8 reads · {r.steps}/9 requests{r.partial ? " · Partial coverage" : ""}
       </small>

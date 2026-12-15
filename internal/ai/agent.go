@@ -18,6 +18,7 @@ import (
 )
 
 type AgentAccess interface {
+	HistoryRevision(model.ConnectionRef) (string, error)
 	Lifetime(ChatTarget, inv.Scope) (context.Context, error)
 	ValidateSelection(context.Context, inv.Scope) error
 	Read(context.Context, *inv.Run, inv.Read) (inv.Snapshot, error)
@@ -33,6 +34,7 @@ type Review struct {
 	Sharing  string    `json:"sharing"`
 }
 type RunView struct {
+	ScopeLabel  string        `json:"scopeLabel"`
 	Activity    []string      `json:"activity"`
 	Pending     *inv.Decision `json:"pending"`
 	EvidenceIDs []string      `json:"evidenceIDs"`
@@ -136,6 +138,10 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 	if e != nil || life == nil || life.Err() != nil {
 		return review, v, routeChanged
 	}
+	history, e := a.access.HistoryRevision(q.Scope.Connection)
+	if e != nil {
+		return review, v, routeChanged
+	}
 	err = a.withRoutes(context.Background(), func(c Config, ids []Identity) error {
 		t := a.threads[q.ThreadID]
 		if t == nil || t.ActiveRequestID != "" || t.Status == "blocked" || t.Target != prior.Target || life.Err() != nil {
@@ -152,7 +158,7 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 		if e != nil {
 			return e
 		}
-		data, e := json.Marshal([]any{q.ThreadID, t.Version, b.target(), b.route, b.endpoint, q.Scope, p.body})
+		data, e := json.Marshal([]any{q.ThreadID, t.Version, b.target(), b.route, b.endpoint, q.Scope, history, p.body})
 		if e != nil {
 			return reviewAgain
 		}
@@ -186,6 +192,7 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 		v = t.view()
 		a.workers.Add(1)
 		w := agentWorker{a: a, ctx: ctx, q: q, b: b, id: t.ActiveRequestID, run: inv.NewRun(q.Scope)}
+		w.run.HistoryRevision = history
 		go w.execute(p)
 		return nil
 	})

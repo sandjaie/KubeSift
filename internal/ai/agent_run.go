@@ -46,6 +46,10 @@ func (w *agentWorker) update(fn func(*thread, *record, *Turn)) error {
 	if e != nil || life == nil || life.Err() != nil {
 		return routeChanged
 	}
+	history, e := a.access.HistoryRevision(w.q.Scope.Connection)
+	if e != nil || history != w.run.HistoryRevision {
+		return inv.ErrStale
+	}
 	var ev ChatEvent
 	e = a.withRoutes(w.ctx, func(c Config, ids []Identity) error {
 		t := a.threads[w.q.ThreadID]
@@ -66,7 +70,7 @@ func (w *agentWorker) update(fn func(*thread, *record, *Turn)) error {
 			r = &record{evidence: map[string]EvidenceView{}, bytes: len(w.q.Question) + len(w.q.Model) + 16384}
 			t.records[w.id] = r
 			t.Model = w.q.Model
-			t.Turns = append(t.Turns, Turn{RequestID: w.id, Investigation: true, Question: w.q.Question, Model: w.q.Model, Status: "streaming", Run: &RunView{Activity: []string{}, EvidenceIDs: []string{}}})
+			t.Turns = append(t.Turns, Turn{RequestID: w.id, Investigation: true, Question: w.q.Question, Model: w.q.Model, Status: "streaming", Run: &RunView{ScopeLabel: scopeLabel(w.q.Scope), Activity: []string{}, EvidenceIDs: []string{}}})
 		}
 		fn(t, r, &t.Turns[len(t.Turns)-1])
 		ev = t.event(w.id)
@@ -225,4 +229,21 @@ func (w *agentWorker) read(read inv.Read) (inv.Result, error) {
 			u.Activity[i] += " · " + x.Gap
 		}
 	})
+}
+
+func scopeLabel(s inv.Scope) string {
+	label := "Selected object only"
+	if s.ClusterWide {
+		label = "Entire cluster"
+	} else if s.Namespace != "" {
+		label = "Namespace " + s.Namespace
+	}
+	if p := s.Selection; p != nil {
+		label += " · " + p.Kind + " "
+		if s.ClusterWide && p.Namespace != "" {
+			label += p.Namespace + "/"
+		}
+		label += p.Name
+	}
+	return label
 }

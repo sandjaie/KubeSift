@@ -16,6 +16,8 @@ import (
 )
 
 type agentFixtureAccess struct {
+	revision      atomic.Int32
+	changeOnRead  bool
 	ctx           context.Context
 	reads, checks atomic.Int32
 	stale         bool
@@ -33,6 +35,9 @@ func (f *agentFixtureAccess) ValidateSelection(ctx context.Context, s inv.Scope)
 }
 func (f *agentFixtureAccess) Read(ctx context.Context, a *inv.Run, r inv.Read) (inv.Snapshot, error) {
 	f.reads.Add(1)
+	if f.changeOnRead {
+		f.revision.Store(1)
+	}
 	return inv.Snapshot{Target: "private", Result: inv.Result{ID: "E1", Source: r.Action}}, nil
 }
 func agentFixture(t *testing.T) (*Chats, *Service, *agentFixtureAccess, Investigation) {
@@ -69,5 +74,51 @@ func TestAgentReview(t *testing.T) {
 	settled(t, a, q.ThreadID)
 	if calls.Load() != 0 || f.reads.Load() != 0 {
 		t.Fatal("stale dispatch")
+	}
+}
+
+func (f *agentFixtureAccess) HistoryRevision(model.ConnectionRef) (string, error) {
+	if f.revision.Load() == 0 {
+		return "", nil
+	}
+	return "other", nil
+}
+func TestAgentHistoryRevision(t *testing.T) {
+	a, s, f, q := agentFixture(t)
+	var calls atomic.Int32
+	s.transport = transport(func(*http.Request) (*http.Response, error) {
+		calls.Add(1)
+		f.revision.Store(0)
+		return sse(claudeCall), nil
+	})
+	v, e := a.ReviewInvestigation(q)
+	if e != nil {
+		t.Fatal(e)
+	}
+	f.revision.Store(1)
+	if _, e = a.StartInvestigation(q, v.ID); e == nil {
+		t.Fatal("accepted newly configured history")
+	}
+	startAgent(t, a, q)
+	x := settled(t, a, q.ThreadID)
+	if calls.Load() != 1 || f.reads.Load() != 0 || x.Problem == "" {
+		t.Fatal("source changed during stream", x)
+	}
+}
+
+func TestAgentHistoryChangeAfterRead(t *testing.T) {
+	a, s, f, q := agentFixture(t)
+	f.changeOnRead = true
+	var calls atomic.Int32
+	s.transport = transport(func(*http.Request) (*http.Response, error) {
+		if calls.Add(1) == 1 {
+			return sse(claudeCall), nil
+		}
+		return sse(agentText), nil
+	})
+	startAgent(t, a, q)
+	x := settled(t, a, q.ThreadID)
+	if calls.Load() != 1 || f.reads.Load() != 1 || x.Problem == "" {
+		t.Fatal("submitted evidence after history changed", x)
 	}
 }

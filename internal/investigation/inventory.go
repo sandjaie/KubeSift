@@ -17,6 +17,7 @@ import (
 type continuation struct {
 	key, cursor string
 	rows        []item
+	at          time.Time
 }
 
 func (r Read) query() string {
@@ -35,7 +36,9 @@ func (b *Reader) inventory(ctx context.Context, a *Run, r Read, s *Snapshot) err
 		if e := b.fetch(ctx, a, r, &c); e != nil {
 			return e
 		}
+		c.at = time.Now().UTC()
 	}
+	s.Result.At = c.at
 	// Reserve the continuation before measuring whole items.
 	s.Result.Next = model.ID()
 	s.Result.Partial = true
@@ -82,7 +85,11 @@ func (b *Reader) fetch(ctx context.Context, a *Run, r Read, c *continuation) err
 		}
 		c.cursor = page.Next
 		for _, v := range page.Items {
-			add(v.Resource, nil, nil)
+			i, _, e := workflowSummary(v)
+			if e != nil {
+				return e
+			}
+			add(v.Resource, nil, i)
 		}
 	case "project":
 		page, e := b.k.ListProjects(ctx, p.Connection, c.cursor)

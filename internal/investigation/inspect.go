@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"github.com/sandjaie/KubeSift/internal/kube"
 	"github.com/sandjaie/KubeSift/internal/model"
+	"strings"
 	"time"
 )
 
@@ -68,8 +69,7 @@ func (b *Reader) inspect(ctx context.Context, a *Run, r Read, s *Snapshot) error
 		if len(page.Items) != 1 || page.Items[0].Resource != p {
 			return ErrStale
 		}
-		raw = page.Items[0].Fields
-		details = true
+		return a.projectWorkflow(s, page.Items[0], r.plural)
 	case "project":
 		x, e := b.k.ReadProject(ctx, p.Connection, p.Name, p.UID)
 		if e != nil {
@@ -125,12 +125,43 @@ func (b *Reader) inspect(ctx context.Context, a *Run, r Read, s *Snapshot) error
 			return nil
 		}
 	}
-	for _, o := range x.Metadata.OwnerReferences {
-		if !kindRE.MatchString(o.Kind) || !nameOK(o.Name) || o.UID == "" || len(o.UID) > 256 || len(o.Kind) > 128 || len(o.APIVersion) > 253 {
+	for index, o := range x.Metadata.OwnerReferences {
+		if index >= 8 {
+			s.Result.Partial = true
+			break
+		}
+		if !kindRE.MatchString(o.Kind) || !objectNameOK(o.APIVersion, o.Kind, o.Name) || o.UID == "" || len(o.UID) > 256 || len(o.Kind) > 128 || len(o.APIVersion) > 253 {
 			continue
 		}
-		q := kube.ResourceRef{Connection: p.Connection, APIVersion: o.APIVersion, Kind: o.Kind, Namespace: p.Namespace, Name: o.Name, UID: o.UID}
-		j := item{"ownerKind": o.Kind, "ref": a.resource(q, "")}
+		// A namespaced dependent can have a cluster-scoped owner.
+		group, version, grouped := strings.Cut(o.APIVersion, "/")
+		if !grouped {
+			group, version = "", group
+		}
+		if grouped && !nameOK(group) || !nameOK(version) {
+			s.Result.Partial = true
+			continue
+		}
+		cat, err := b.catalog(ctx, p.Connection, group, version)
+		var owner *kube.APIResourceDescriptor
+		for _, entry := range cat.Resources {
+			if entry.Kind == o.Kind {
+				if owner != nil {
+					owner = nil
+					break
+				}
+				owner = &entry
+			}
+		}
+		if err != nil || owner == nil || owner.InvestigationRoute() == "" || !owner.SupportsManifestRead() || owner.Namespaced && p.Namespace == "" {
+			s.Result.Partial = true
+			continue
+		}
+		q := kube.ResourceRef{Connection: p.Connection, APIVersion: o.APIVersion, Kind: o.Kind, Name: o.Name, UID: o.UID}
+		if owner.Namespaced {
+			q.Namespace = p.Namespace
+		}
+		j := item{"ownerKind": o.Kind, "ref": a.resource(q, owner.Resource)}
 		if a.Scope.covers(q) {
 			j["name"] = q.Name
 		}

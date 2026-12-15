@@ -35,7 +35,7 @@ func (s Scope) Validate() error {
 		}
 		return nil
 	}
-	if p.Connection != s.Connection || p.UID == "" || len(p.UID) > 256 || !nameOK(p.Name) || len(p.Kind) > 128 || !kindRE.MatchString(p.Kind) || p.Namespace != s.Namespace && !s.ClusterWide || p.Namespace != "" && !nameOK(p.Namespace) {
+	if p.Connection != s.Connection || p.UID == "" || len(p.UID) > 256 || !objectNameOK(p.APIVersion, p.Kind, p.Name) || len(p.Kind) > 128 || !kindRE.MatchString(p.Kind) || p.Namespace != s.Namespace && !s.ClusterWide || p.Namespace != "" && !nameOK(p.Namespace) {
 		return ErrInvalid
 	}
 	parts := strings.Split(p.APIVersion, "/")
@@ -62,16 +62,16 @@ type container struct {
 	name string
 }
 type Run struct {
-	history    string
-	Scope      Scope
-	expires    time.Time
-	objects    map[string]object
-	resources  map[string]kube.APIResourceDescriptor
-	containers map[string]container
-	pages      map[string]continuation
-	sequence   int
-	pending    *Decision
-	denied     map[string]bool
+	HistoryRevision string
+	Scope           Scope
+	expires         time.Time
+	objects         map[string]object
+	resources       map[string]kube.APIResourceDescriptor
+	containers      map[string]container
+	pages           map[string]continuation
+	sequence        int
+	pending         *Decision
+	denied          map[string]bool
 }
 
 var ErrDeclined = errors.New("Read declined.")
@@ -150,6 +150,9 @@ func (a *Run) Check(r Read) (Decision, error) {
 		api := desc.Version
 		if desc.Group != "" {
 			api = desc.Group + "/" + api
+		}
+		if r.Name != "" && !objectNameOK(api, desc.Kind, r.Name) {
+			return d, ErrInvalid
 		}
 		r.Target = kube.ResourceRef{Connection: a.Scope.Connection, Namespace: r.Namespace, Name: r.Name, Kind: desc.Kind, APIVersion: api}
 		if p := a.Scope.Selection; p != nil && p.Name == r.Name && p.Namespace == r.Namespace && p.Kind == desc.Kind && p.APIVersion == api {

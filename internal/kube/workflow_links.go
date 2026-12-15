@@ -201,3 +201,24 @@ func (s *Service) ReadOperatorInstance(ctx context.Context, q WorkflowQuery, dec
 	out.Fields = string(b)
 	return out, verify()
 }
+
+// InvestigationTarget resolves the declared address locally. The investigation
+// reader checks scope, discovery and identity before reading the destination.
+func (l WorkflowLink) InvestigationTarget(c model.ConnectionRef) (ResourceRef, string, bool) {
+	p := ResourceRef{Connection: c, Namespace: l.Namespace, Name: l.Name, Kind: l.Kind, UID: l.UID}
+	switch l.Kind {
+	case "Service":
+		p.APIVersion = "v1"
+		return p, "services", true
+	case "ImageStreamTag":
+		p.APIVersion = "image.openshift.io/v1"
+		return p, "imagestreamtags", true
+	}
+	for _, api := range workflowAPIs {
+		if api.kind == l.Kind && api.namespaced {
+			p.APIVersion = api.apiVersion()
+			return p, api.plural, true
+		}
+	}
+	return ResourceRef{}, "", false
+}

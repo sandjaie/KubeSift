@@ -177,6 +177,7 @@ func (b *Reader) discover(ctx context.Context, a *Run, r Read, s *Snapshot) erro
 		if e != nil {
 			return e
 		}
+		s.Result.At = cat.FetchedAt
 		s.Result.Partial = cat.CoreProblem != nil || cat.APIsProblem != nil
 		for _, g := range cat.Groups {
 			if !s.add(item{"group": g.Group, "versions": g.Versions, "preferred": g.Preferred}) {
@@ -189,6 +190,7 @@ func (b *Reader) discover(ctx context.Context, a *Run, r Read, s *Snapshot) erro
 	if e != nil {
 		return e
 	}
+	s.Result.At = cat.FetchedAt
 	for _, d := range cat.Resources {
 		if d.InvestigationRoute() == "" || !d.List && !d.SupportsManifestRead() {
 			continue

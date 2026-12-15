@@ -135,6 +135,7 @@ export interface Review {
 }
 
 export interface RunView {
+  scopeLabel: string;
   activity: string[] | null;
   pending: investigation$0.Decision | null;
   evidenceIDs: string[] | null;

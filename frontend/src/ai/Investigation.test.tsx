@@ -119,7 +119,13 @@ test("one decision per call and late citation stays with its turn", async () => 
         question: "why?",
         status: "streaming",
         answer: "[E1] [E9] `[E1]`",
-        run: { activity: [], steps: 1, evidenceIDs: ["E1"], pending: { id: "permit", target: "Node" } },
+        run: {
+          scopeLabel: "Namespace shop · Pod web",
+          activity: [],
+          steps: 1,
+          evidenceIDs: ["E1"],
+          pending: { id: "permit", target: "Node" },
+        },
       },
     ],
   };
@@ -127,6 +133,8 @@ test("one decision per call and late citation stays with its turn", async () => 
   api.StartInvestigation.mockResolvedValue(v);
   await click("Investigate");
   await click("Investigate once");
+  await act(async () => root.render(<Harness generation={3} />));
+  expect(host.textContent).toContain("Namespace shop · Pod web");
   await click("Decline");
   expect(api.DecideRead).toHaveBeenCalledWith("a", "run", "permit", false);
   expect(host.querySelectorAll(".chat-turn button")).toHaveLength(1);

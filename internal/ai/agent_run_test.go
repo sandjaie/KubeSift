@@ -115,7 +115,7 @@ func TestAgentDecisionLifetime(t *testing.T) {
 	th.reserved = agentBudget
 	th.charge += agentBudget
 	a.used += agentBudget
-	w := agentWorker{ctx: ctx, a: a, id: "request", q: q, b: th.bound}
+	w := agentWorker{run: inv.NewRun(q.Scope), ctx: ctx, a: a, id: "request", q: q, b: th.bound}
 	a.mu.Unlock()
 	ch := make(chan bool, 1)
 	if e := w.update(func(t *thread, _ *record, v *Turn) { t.decision = ch; v.Run.Pending = &inv.Decision{ID: "pending"} }); e != nil {

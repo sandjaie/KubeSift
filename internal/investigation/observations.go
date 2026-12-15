@@ -10,6 +10,7 @@ import (
 	"context"
 	"github.com/sandjaie/KubeSift/internal/helmreader"
 	"github.com/sandjaie/KubeSift/internal/kube"
+	"github.com/sandjaie/KubeSift/internal/model"
 	"time"
 )
 
@@ -85,19 +86,19 @@ func (b *Reader) observe(ctx context.Context, a *Run, r Read, s *Snapshot) error
 	if e != nil {
 		return e
 	}
-	if a.history != "" && a.history != src.Revision {
+	if a.HistoryRevision != src.Revision {
 		return ErrStale
 	}
 	if src.Revision == "" || src.Origin == "" {
 		s.Result.Gap = "No configured history source"
 		return nil
 	}
-	a.history = src.Revision
+
 	h, e := b.k.ReadHistoricalMetrics(ctx, kube.HistoryRequest{SourceID: src.Revision, Resource: p, Container: r.containerName, Preset: r.Preset})
 	if e != nil {
 		return e
 	}
-	if h.SourceID != a.history || h.Resource != p {
+	if h.SourceID != a.HistoryRevision || h.Resource != p {
 		return ErrStale
 	}
 	s.Result.At = time.Unix(h.FetchedAt, 0).UTC()
@@ -121,4 +122,10 @@ func (b *Reader) observe(ctx context.Context, a *Run, r Read, s *Snapshot) error
 		s.add(item{"source": "configured history", "unit": v.unit, "min": lo, "max": hi, "latest": m.Points[len(m.Points)-1], "samples": len(m.Points), "start": h.EffectiveStart, "end": h.End})
 	}
 	return nil
+}
+
+// HistoryRevision reads local configuration only, including an absent source.
+func (b *Reader) HistoryRevision(c model.ConnectionRef) (string, error) {
+	src, err := b.k.HistorySource(c)
+	return src.Revision, err
 }

@@ -47,7 +47,7 @@ func (s *Snapshot) add(i item) bool {
 	return true
 }
 func code(v string) string {
-	const allowed = " Active Bound Lost Released Pending Running Succeeded Failed Unknown Ready Available Progressing ReplicaFailure Initialized Scheduled PodScheduled ContainersReady PodReadyToStartContainers DisruptionTarget Terminating Completed Complete Normal Warning True False ImagePullBackOff ErrImagePull BackOff CrashLoopBackOff Error OOMKilled Evicted ContainerCreating PodInitializing CreateContainerConfigError CreateContainerError RunContainerError InvalidImageName FailedScheduling FailedMount FailedCreate FailedAttachVolume Unhealthy Killing Started Created Pulling Pulled SuccessfulCreate SuccessfulDelete ScalingReplicaSet NewReplicaSetAvailable MinimumReplicasAvailable MinimumReplicasUnavailable ProgressDeadlineExceeded ReplicaSetUpdated ContainersNotReady Unschedulable MemoryPressure DiskPressure PIDPressure NetworkUnavailable OutOfDisk ReadyForWork deployed failed pending-install pending-upgrade superseded uninstalled uninstalling pending-rollback unknown "
+	const allowed = " Admitted New Cancelled BuildPodFailed BuildPodDeleted BuildPodEvicted Installing InstallReady Replacing Installed Serving Active Bound Lost Released Pending Running Succeeded Failed Unknown Ready Available Progressing ReplicaFailure Initialized Scheduled PodScheduled ContainersReady PodReadyToStartContainers DisruptionTarget Terminating Completed Complete Normal Warning True False ImagePullBackOff ErrImagePull BackOff CrashLoopBackOff Error OOMKilled Evicted ContainerCreating PodInitializing CreateContainerConfigError CreateContainerError RunContainerError InvalidImageName FailedScheduling FailedMount FailedCreate FailedAttachVolume Unhealthy Killing Started Created Pulling Pulled SuccessfulCreate SuccessfulDelete ScalingReplicaSet NewReplicaSetAvailable MinimumReplicasAvailable MinimumReplicasUnavailable ProgressDeadlineExceeded ReplicaSetUpdated ContainersNotReady Unschedulable MemoryPressure DiskPressure PIDPressure NetworkUnavailable OutOfDisk ReadyForWork deployed failed pending-install pending-upgrade superseded uninstalled uninstalling pending-rollback unknown "
 	if v != "" && !strings.ContainsAny(v, " \t\r\n") && strings.Contains(allowed, " "+v+" ") {
 		return v
 	}
@@ -74,7 +74,7 @@ func eventItem(e kube.ResourceEvent) item {
 	return i
 }
 func (a *Run) entry(p kube.ResourceRef, plural string, created *time.Time, i item) (item, error) {
-	if p.Connection != a.Scope.Connection || !nameOK(p.Name) || len(p.UID) > 256 || p.UID == "" {
+	if p.Connection != a.Scope.Connection || !objectNameOK(p.APIVersion, p.Kind, p.Name) || len(p.UID) > 256 || p.UID == "" {
 		return nil, ErrInvalid
 	}
 	for _, old := range a.objects {

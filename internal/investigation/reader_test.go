@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func workloadServer(t *testing.T, handler http.HandlerFunc) (*kube.Service, model.ConnectionRef) {
@@ -62,7 +63,7 @@ func fixture(t *testing.T) (*Reader, *Run) {
 		case "/apis":
 			fmt.Fprint(w, `{"kind":"APIGroupList","groups":[]}`)
 		case "/api/v1":
-			fmt.Fprint(w, `{"kind":"APIResourceList","groupVersion":"v1","resources":[{"name":"pods","kind":"Pod","namespaced":true,"verbs":["list","get"]},{"name":"widgets","kind":"Widget","namespaced":true,"verbs":["list"]},{"name":"things","kind":"Thing","namespaced":true,"verbs":["get"]}]}`)
+			fmt.Fprint(w, `{"kind":"APIResourceList","groupVersion":"v1","resources":[{"name":"nodes","kind":"Node","namespaced":false,"verbs":["list","get"]},{"name":"pods","kind":"Pod","namespaced":true,"verbs":["list","get"]},{"name":"widgets","kind":"Widget","namespaced":true,"verbs":["list"]},{"name":"things","kind":"Thing","namespaced":true,"verbs":["get"]}]}`)
 		case "/api/v1/namespaces/shop/widgets":
 			a := []string{}
 			for i := 1; i <= 100; i++ {
@@ -74,7 +75,7 @@ func fixture(t *testing.T) (*Reader, *Run) {
 			if strings.Contains(q.URL.Path, "things") {
 				kind = "Thing"
 			}
-			fmt.Fprintf(w, `{"apiVersion":"v1","kind":%q,"metadata":{"namespace":"shop","name":"web","uid":"one","resourceVersion":"7","annotations":{"note":"private"}},"spec":{"nodeName":"private","containers":[{"name":"private"}]},"status":{"phase":"Pending","message":"private","containerStatuses":[{"name":"private","state":{"waiting":{"reason":"ImagePullBackOff","message":"private"}}}]}}`, kind)
+			fmt.Fprintf(w, `{"apiVersion":"v1","kind":%q,"metadata":{"namespace":"shop","name":"web","uid":"one","resourceVersion":"7","ownerReferences":[{"kind":"Node","apiVersion":"v1","name":"private-owner","uid":"private-id"}],"annotations":{"note":"private"}},"spec":{"nodeName":"private","containers":[{"name":"private"}]},"status":{"phase":"Pending","message":"private","containerStatuses":[{"name":"private","state":{"waiting":{"reason":"ImagePullBackOff","message":"private"}}}]}}`, kind)
 		default:
 			w.WriteHeader(403)
 			fmt.Fprint(w, `{"kind":"Status","apiVersion":"v1","reason":"Forbidden","code":403,"message":"private"}`)
@@ -102,7 +103,11 @@ func readFixture(t *testing.T, b *Reader, a *Run, r Read) Snapshot {
 }
 func TestAgentInventory(t *testing.T) {
 	b, a := fixture(t)
-	readFixture(t, b, a, Read{Action: "discover", Version: "v1"})
+	discovered := readFixture(t, b, a, Read{Action: "discover", Version: "v1"})
+	cat, err := b.catalog(context.Background(), a.Scope.Connection, "", "v1")
+	if err != nil || !discovered.Result.At.Equal(cat.FetchedAt) {
+		t.Error("lost discovery time")
+	}
 	var r Read
 	for key, d := range a.resources {
 		if d.Kind == "Widget" {
@@ -119,7 +124,17 @@ func TestAgentInventory(t *testing.T) {
 		t.Fatal("changed filter")
 	}
 	r.NamePrefix = ""
+	cached := a.pages[r.Page]
+	if cached.at.IsZero() || !cached.at.Equal(s.Result.At) {
+		t.Fatal("missing original page time")
+	}
+	captured := cached.at.Add(-time.Minute)
+	cached.at = captured
+	a.pages[r.Page] = cached
 	s = readFixture(t, b, a, r)
+	if !captured.Equal(s.Result.At) {
+		t.Error("overflow capture time changed")
+	}
 	if s.Result.Items[0]["name"] != "item-051" {
 		t.Fatal(s)
 	}
@@ -164,7 +179,7 @@ func TestAgentInventoryFamilies(t *testing.T) {
 		group, kind, plural string
 		ns                  bool
 	}{
-		{"apps", "Deployment", "deployments", true}, {"", "Service", "services", true}, {"", "PersistentVolumeClaim", "persistentvolumeclaims", true}, {"", "ConfigMap", "configmaps", true}, {"rbac.authorization.k8s.io", "Role", "roles", true}, {"policy", "PodDisruptionBudget", "poddisruptionbudgets", true}, {"", "Namespace", "namespaces", false}, {"", "Node", "nodes", false}, {"", "Event", "events", true}, {"route.openshift.io", "Route", "routes", true}, {"example.org", "Widget", "widgets", true},
+		{"apps", "Deployment", "deployments", true}, {"", "Service", "services", true}, {"", "PersistentVolumeClaim", "persistentvolumeclaims", true}, {"", "ConfigMap", "configmaps", true}, {"rbac.authorization.k8s.io", "Role", "roles", true}, {"policy", "PodDisruptionBudget", "poddisruptionbudgets", true}, {"", "Namespace", "namespaces", false}, {"", "Node", "nodes", false}, {"", "Event", "events", true}, {"route.openshift.io", "Route", "routes", true}, {"build.openshift.io", "Build", "builds", true}, {"apiregistration.k8s.io", "APIService", "apiservices", false}, {"example.org", "Widget", "widgets", true},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			prefix, version := "/api/v1", "v1"
@@ -176,6 +191,22 @@ func TestAgentInventoryFamilies(t *testing.T) {
 			if tc.ns {
 				ns = "shop"
 				path += "namespaces/shop/"
+			}
+			name, fields, raw := "sample", "", ""
+			switch tc.kind {
+			case "Role":
+				name = "system:basic-user"
+			case "APIService":
+				name = "v1."
+			case "Build":
+				fields = `,"status":{"phase":"Failed","reason":"BuildPodFailed","message":"private","config":{"kind":"BuildConfig","name":"private-config","namespace":"other"}}`
+			case "Route":
+				fields = `,"spec":{"host":"private","to":{"kind":"Service","name":"shop-api"}},"status":{"ingress":[{"conditions":[{"type":"Admitted","status":"True","message":"private"}]}]}`
+			default:
+				name = ""
+			}
+			if name != "" {
+				raw = fmt.Sprintf(`{"apiVersion":%q,"kind":%q,"metadata":{"resourceVersion":"7","name":%q,"namespace":%q,"uid":"one"}%s}`, version, tc.kind, name, ns, fields)
 			}
 			k, c := workloadServer(t, func(w http.ResponseWriter, q *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
@@ -191,14 +222,16 @@ func TestAgentInventoryFamilies(t *testing.T) {
 				case prefix:
 					fmt.Fprintf(w, `{"kind":"APIResourceList","groupVersion":%q,"resources":[{"name":%q,"kind":%q,"namespaced":%t,"verbs":["list","get"]}]}`, version, tc.plural, tc.kind, tc.ns)
 				case path + tc.plural:
-					fmt.Fprintf(w, `{"apiVersion":%q,"kind":%q,"metadata":{"resourceVersion":"7"},"items":[]}`, version, tc.kind+"List")
+					fmt.Fprintf(w, `{"apiVersion":%q,"kind":%q,"metadata":{"resourceVersion":"7"},"items":[%s]}`, version, tc.kind+"List", raw)
+				case path + tc.plural + "/sample":
+					fmt.Fprint(w, raw)
 				default:
 					t.Errorf("unexpected route %s", q.URL.Path)
 					w.WriteHeader(404)
 				}
 			})
 			b := NewReader(k, nil)
-			a := NewRun(Scope{Connection: c, ClusterWide: true})
+			a := NewRun(Scope{Connection: c, Namespace: ns, ClusterWide: !tc.ns})
 			if tc.group == "" && !readFixture(t, b, a, Read{Action: "discover"}).Result.Partial {
 				t.Fatal("missing partial catalog")
 			}
@@ -210,10 +243,65 @@ func TestAgentInventoryFamilies(t *testing.T) {
 				t.Fatal(e)
 			}
 			for key := range a.resources {
-				if s := readFixture(t, b, a, Read{Action: "list", Resource: key, Namespace: ns}); s.Result.Gap != "" {
+				s := readFixture(t, b, a, Read{Action: "list", Resource: key, Namespace: ns})
+				if s.Result.Gap != "" {
 					t.Fatal(s)
+				}
+				if name == "" {
+					continue
+				}
+				if len(s.Result.Items) != 1 || s.Result.Items[0]["name"] != name {
+					t.Fatal(s)
+				}
+				if fields == "" {
+					continue
+				}
+				row := s.Result.Items[0]
+				detail := readFixture(t, b, a, Read{Action: "inspect", Ref: row["ref"].(string), Section: "relationships"})
+				if len(detail.Result.Items) != 2 {
+					t.Fatal(detail)
+				}
+				link := detail.Result.Items[1]
+				for _, v := range []item{row, detail.Result.Items[0]} {
+					if tc.kind == "Build" && (v["phase"] != "Failed" || v["reason"] != "BuildPodFailed") {
+						t.Fatal(v)
+					}
+					if tc.kind == "Route" && (v["condition"] != "Admitted" || v["status"] != "True") {
+						t.Fatal(v)
+					}
+				}
+				decision, err := a.Check(Read{Action: "inspect", Ref: link["ref"].(string)})
+				if err != nil || decision.NeedsApproval != (tc.kind == "Build") {
+					t.Fatal(err, decision)
+				}
+				if tc.kind == "Build" && (link["name"] != nil || decision.Read.Target.Namespace != "other" || link["relatedKind"] != "BuildConfig") {
+					t.Fatal(link)
+				}
+				if tc.kind == "Route" && (link["name"] != "shop-api" || link["relatedKind"] != "Service") {
+					t.Fatal(link)
 				}
 			}
 		})
 	}
+}
+func TestAgentInspectOutsideOwner(t *testing.T) {
+	b, a := fixture(t)
+	s := readFixture(t, b, a, Read{Action: "inspect", Ref: "selected", Section: "relationships"})
+	for _, v := range s.Result.Items {
+		if v["ownerKind"] == "Node" {
+			if v["name"] != nil {
+				t.Fatal("outside name")
+			}
+			d, e := a.Check(Read{Action: "inspect", Ref: v["ref"].(string), Section: "overview"})
+			if e != nil || !d.NeedsApproval {
+				t.Fatal("scope")
+			}
+			r, e := a.Decide(d.ID, true)
+			if e != nil || r.Target.Namespace != "" || r.Target.UID != "private-id" || r.Target.Name != "private-owner" {
+				t.Fatal("wrong target")
+			}
+			return
+		}
+	}
+	t.Fatal("missing owner")
 }
