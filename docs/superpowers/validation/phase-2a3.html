@@ -43,10 +43,10 @@
       </p>
       <h2>Automated checks</h2>
       <p>
-        Candidate 71ccb2e on macOS 27.2 with Go 1.27.3, Node 25.1.0 and Wails 3.1.0. Bindings regenerated cleanly. The production frontend
-        build, scripts/check.sh, Go tests and vet, 203 frontend tests across 50 files, lint and type checking passed. Race tests passed for
-        ai, investigation, desktop, kube, helmreader, explorer and sources. Tests with macappstore passed for ai, investigation and desktop.
-        The linker emitted deployment target warnings. Vite reported a large bundle.
+        Code revision f89f8fa on macOS 27.2 with Go 1.27.3, Node 25.1.0 and Wails 3.1.0. Bindings regenerated cleanly. The production
+        frontend build, scripts/check.sh, Go tests and vet, 204 frontend tests across 50 files, lint and type checking passed. Race tests
+        passed for ai, investigation, desktop, kube, helmreader, explorer and sources. Tests with macappstore passed for ai, investigation
+        and desktop. The linker emitted deployment target warnings. Vite reported a large bundle.
       </p>
       <p>
         Controlled tests exercised Claude, OpenAI and OpenRouter stream parsing, review, scoped reads, pagination, cancellation, private
@@ -54,9 +54,9 @@
       </p>
       <h2>Packaged checks</h2>
       <p>
-        Strict deep codesign verification passed on the normal local package and both ad-hoc QA builds. Test-only overlays isolated
-        metadata, aitest Keychain items and trust in a loopback HTTPS fixture. The sandbox package used macappstore and the app sandbox,
-        network and user-selected read-only entitlements. Only the two approved kind contexts were available.
+        At 71ccb2e, strict deep codesign verification passed on the normal local package and both ad-hoc QA builds. Test-only overlays
+        isolated metadata, aitest Keychain items and trust in a loopback HTTPS fixture. The sandbox package used macappstore and the app
+        sandbox, network and user-selected read-only entitlements. Only the two approved kind contexts were available.
       </p>
       <p>
         Computer use in both packages exercised cancel with preserved draft, separate gateway confirmation, sidebar and expanded chat,
@@ -71,7 +71,13 @@
         did not log bodies. The largest observed submission was 5,525 bytes. Visual inspection of every payload and desktop truncation
         remain open. Automated tests cover byte and page limits. Both QA windows quit. The fixture listener stopped, both credential
         journals were empty, and scans of isolated files found no tested markers. QA apps, temporary TLS files and duplicate context files
-        were removed. The running normal package retains its isolated two-context file for manual testing.
+        were removed. The isolated two-context file remains local for manual testing.
+      </p>
+      <p>
+        After review, revision f89f8fa passed the production build and strict signature checks in a separate output directory to preserve
+        the earlier running app. The local launcher passed its package and two-context preflight. A fresh macappstore build passed strict
+        signature verification with the exact AppStore.entitlements settings. The temporary sandbox bundle was removed. Neither corrected
+        package was launched. Interactive checks above apply to 71ccb2e only.
       </p>
       <h2>OpenAI investigations</h2>
       <p>
@@ -81,7 +87,25 @@
         with fresh independent reads. The controlled answers do not establish live model quality.
       </p>
       <h2>Independent review</h2>
-      <p>Pending.</p>
+      <p>
+        Independent reviewer agent_pr_review examined the whole change at 9e09a0eb0c77474d4b86ab87658bca1cd77f4f5f against develop and merge
+        base e95fd4500fe4cbd842718d7e3c68816e0aac6c41. Five findings blocked integration. The same reviewer cleared KSF-001 through KSF-006
+        in the follow-up through 3946324f90486ced938e28fe102f96fbf2395545, then cleared KSF-007 through
+        f89f8faebe98835f590e9d3720f6bfc3ed7bb236.
+      </p>
+      <ul>
+        <li>KSF-001 uses discovery to determine owner scope and hides outside names until approval.</li>
+        <li>KSF-002 accepts valid RBAC and APIService names on nonempty pages.</li>
+        <li>KSF-003 pins the history source revision at review, including an absent source, and checks it before reads and submissions.</li>
+        <li>KSF-004 keeps the reviewed scope visible during an investigation and its decisions.</li>
+        <li>KSF-005 projects approved OpenShift status and declared relationships without exposing outside names.</li>
+        <li>KSF-006 preserves capture times on cached discovery and overflow pages.</li>
+        <li>KSF-007 displays the active scope only for the matching request and preserves earlier labels in history.</li>
+      </ul>
+      <p>
+        No open code findings. Packaged truncation, complete payload inspection and the three live investigations remain outstanding.
+        Publication and merge await this evidence and review of any remaining changes.
+      </p>
     </main>
   </body>
 </html>

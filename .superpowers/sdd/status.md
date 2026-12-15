@@ -4,7 +4,7 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.3 · Read-only AI agent
 
-- [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · Task 8 · [Validation](../../docs/superpowers/validation/phase-2a3.html) records passing automated checks and packaged fixture coverage. The user will configure OpenAI later and run the three live cases. Review and merge remain open.
+- [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · Task 8 · [Validation](../../docs/superpowers/validation/phase-2a3.html) records passing automated checks at `f89f8fa`, earlier desktop fixture coverage and review clearance of KSF-001–007. The corrected packages passed signature checks without launching. Packaged truncation and complete payload inspection remain open. The user will configure OpenAI later and run the three live cases. No PR or merge yet.
 
 ## Phase 2A.2 · Ask AI conversations
 
