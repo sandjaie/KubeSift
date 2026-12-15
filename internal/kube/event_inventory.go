@@ -77,6 +77,11 @@ func supportedEventTarget(source ResourceRef, regarding core.ObjectReference) *R
 	return &ref
 }
 func (s *Service) ReadEventInventory(ctx context.Context, req PageRequest) (EventInventoryPage, error) {
+	return s.EventInventoryVersion(ctx, req, "")
+}
+
+// EventInventoryVersion pins the API family for an explicitly discovered list.
+func (s *Service) EventInventoryVersion(ctx context.Context, req PageRequest, version string) (EventInventoryPage, error) {
 	if req.Kind != "Event" {
 		return EventInventoryPage{}, model.Fail("invalid", "Unsupported Event inventory")
 	}
@@ -89,6 +94,9 @@ func (s *Service) ReadEventInventory(ctx context.Context, req PageRequest) (Even
 		return EventInventoryPage{}, err
 	}
 	api := modernEvents
+	if version == "v1" {
+		api = coreEvents
+	}
 	if token != "" {
 		var family string
 		var ok bool
@@ -105,7 +113,7 @@ func (s *Service) ReadEventInventory(ctx context.Context, req PageRequest) (Even
 		return EventInventoryPage{}, err
 	}
 	list, err := listJSON(ctx, api.read(client, req.Namespace, ""), api, token, true)
-	if req.Cursor == "" && eventAPIAbsent(err) {
+	if version == "" && req.Cursor == "" && eventAPIAbsent(err) {
 		api = coreEvents
 		list, err = listJSON(ctx, api.read(client, req.Namespace, ""), api, "", true)
 	}

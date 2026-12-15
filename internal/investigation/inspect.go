@@ -1,0 +1,199 @@
+/*
+Purpose: Capture exact object overviews, event codes and declared references.
+Used by: KubeSift read-only investigations.
+Responsibilities: Keep custom fields, messages, labels and container names out of provider data.
+Important: Keep private data local and use explicit targets.
+*/
+package investigation
+
+import (
+	"context"
+	"encoding/json"
+	"github.com/sandjaie/KubeSift/internal/kube"
+	"github.com/sandjaie/KubeSift/internal/model"
+	"time"
+)
+
+func (b *Reader) inspect(ctx context.Context, a *Run, r Read, s *Snapshot) error {
+	if r.Target.UID == "" || r.Section == "events" || r.descriptor.InvestigationRoute() == "limited" {
+		if e := b.identity(ctx, &r); e != nil {
+			return e
+		}
+	}
+	p, d := r.Target, r.descriptor
+	if r.Section == "events" {
+		page, e := b.k.ReadResourceEvents(ctx, kube.EventRequest{Resource: p})
+		if e != nil {
+			return e
+		}
+		for _, v := range page.Items {
+			if !s.add(eventItem(v)) {
+				break
+			}
+		}
+		if page.Page.NextCursor != "" {
+			s.Result.Partial = true
+			s.Result.Gap = "truncated"
+		}
+		return nil
+	}
+	if r.Section == "helm" {
+		s.Result.Gap = "unsupported"
+		return nil
+	}
+	var raw string
+	var details bool
+	switch d.InvestigationRoute() {
+	case "dedicated":
+		x, e := b.k.ReadResource(ctx, kube.DetailRequest{Resource: p})
+		if e != nil {
+			return e
+		}
+		if x.Resource != p {
+			return ErrStale
+		}
+		raw = x.ObjectJSON
+		details = p.Kind != "Secret"
+	case "generic":
+		x, e := b.k.ReadGenericDetail(ctx, kube.GenericDetailRequest{Connection: p.Connection, Handle: d.Handle, Namespace: p.Namespace, Name: p.Name, UID: p.UID})
+		if e != nil {
+			return e
+		}
+		raw = x.ObjectJSON
+	case "workflow":
+		page, e := b.k.ReadWorkflow(ctx, workflow(a, p, ""))
+		if e != nil {
+			return e
+		}
+		if len(page.Items) != 1 || page.Items[0].Resource != p {
+			return ErrStale
+		}
+		raw = page.Items[0].Fields
+		details = true
+	case "project":
+		x, e := b.k.ReadProject(ctx, p.Connection, p.Name, p.UID)
+		if e != nil {
+			return e
+		}
+		i := item{}
+		i.status("phase", x.Phase)
+		s.add(i)
+	case "limited":
+	default:
+		return ErrInvalid
+	}
+	var x overview
+	if raw != "" {
+		if details {
+			if e := json.Unmarshal([]byte(raw), &x); e != nil {
+				return ErrInvalid
+			}
+		} else {
+			var meta struct {
+				Metadata struct{ CreationTimestamp *time.Time }
+			}
+			if json.Unmarshal([]byte(raw), &meta) == nil {
+				x.Metadata.CreationTimestamp = meta.Metadata.CreationTimestamp
+			}
+		}
+	}
+	i, e := a.entry(p, r.plural, x.Metadata.CreationTimestamp, nil)
+	if e != nil {
+		return e
+	}
+	i["kind"] = p.Kind
+	if details {
+		i.status("phase", x.Status.Phase)
+		i.status("reason", x.Status.Reason)
+		i.count("desired", x.Spec.Replicas)
+		i.count("replicas", x.Status.Replicas)
+		i.count("ready", x.Status.ReadyReplicas)
+		i.count("available", x.Status.AvailableReplicas)
+		i.count("failed", x.Status.Failed)
+		i.count("succeeded", x.Status.Succeeded)
+	} else if r.Section == "relationships" {
+		s.Result.Partial = true
+		s.Result.Gap = "unsupported"
+	}
+	s.add(i)
+	for _, v := range x.Status.Conditions {
+		j := item{}
+		j.status("condition", v.Type)
+		j.status("status", v.Status)
+		j.status("reason", v.Reason)
+		if j["condition"] != nil && !s.add(j) {
+			return nil
+		}
+	}
+	for _, o := range x.Metadata.OwnerReferences {
+		if !kindRE.MatchString(o.Kind) || !nameOK(o.Name) || o.UID == "" || len(o.UID) > 256 || len(o.Kind) > 128 || len(o.APIVersion) > 253 {
+			continue
+		}
+		q := kube.ResourceRef{Connection: p.Connection, APIVersion: o.APIVersion, Kind: o.Kind, Namespace: p.Namespace, Name: o.Name, UID: o.UID}
+		j := item{"ownerKind": o.Kind, "ref": a.resource(q, "")}
+		if a.Scope.covers(q) {
+			j["name"] = q.Name
+		}
+		if !s.add(j) {
+			return nil
+		}
+	}
+	if p.Kind != "Pod" || !details {
+		return nil
+	}
+	if nameOK(x.Spec.NodeName) {
+		q := kube.ResourceRef{Connection: p.Connection, Kind: "Node", APIVersion: "v1", Name: x.Spec.NodeName}
+		j := item{"kind": "Node", "ref": a.resource(q, "nodes")}
+		if a.Scope.covers(q) {
+			j["name"] = q.Name
+		}
+		s.add(j)
+	}
+	statuses := append(x.Status.ContainerStatuses, x.Status.InitContainerStatuses...)
+	for _, v := range append(x.Spec.Containers, x.Spec.InitContainers...) {
+		if !nameOK(v.Name) {
+			continue
+		}
+		key := model.ID()
+		a.containers[key] = container{p, v.Name}
+		j := item{"container": key}
+		for _, z := range statuses {
+			if z.Name == v.Name {
+				j["ready"] = z.Ready
+				j.count("restarts", z.RestartCount)
+				j.status("waiting", z.State.Waiting.Reason)
+				j.status("terminated", z.State.Terminated.Reason)
+				j.status("lastTermination", z.LastState.Terminated.Reason)
+				break
+			}
+		}
+		if !s.add(j) {
+			break
+		}
+	}
+	return nil
+}
+
+type containerStatus struct {
+	Name             string
+	Ready            bool
+	RestartCount     *int32
+	State, LastState struct{ Waiting, Terminated struct{ Reason string } }
+}
+type overview struct {
+	Metadata struct {
+		CreationTimestamp *time.Time
+		OwnerReferences   []struct{ APIVersion, Kind, Name, UID string }
+	}
+	Spec struct {
+		Replicas                   *int32
+		NodeName                   string
+		Containers, InitContainers []struct{ Name string }
+	}
+	Status struct {
+		Phase, Reason                                                 string
+		Replicas, ReadyReplicas, AvailableReplicas, Failed, Succeeded *int32
+		Conditions                                                    []struct{ Type, Status, Reason string }
+		ContainerStatuses, InitContainerStatuses                      []containerStatus
+	}
+}

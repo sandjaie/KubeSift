@@ -42,6 +42,64 @@ func (s *Service) ReadGenericResources(ctx context.Context, req GenericPageReque
 	if err != nil {
 		return GenericResourcePage{}, err
 	}
+	return s.genericPage(ctx, req, api, func() error { _, err := s.resolveDescriptor(req.Connection, req.Handle); return err })
+}
+
+// InvestigationRoute restricts native reads to the exact advertised API.
+func (d APIResourceDescriptor) InvestigationRoute() string {
+	if known, ok := dedicatedAPIs[[2]string{d.Group, d.Resource}]; ok {
+		if known == d.api() && d.Mode == "dedicated" {
+			return "dedicated"
+		}
+		return ""
+	}
+	for _, a := range workflowAPIs {
+		if a.group == d.Group && a.plural == d.Resource {
+			if a == d.api() {
+				return "workflow"
+			}
+			return ""
+		}
+	}
+	if d.Group == ProjectGroup && d.Resource == "projects" {
+		if d.api() == (apiResource{ProjectGroup, "v1", "projects", "Project", false}) {
+			return "project"
+		}
+		return ""
+	}
+	if d.Mode == "generic" {
+		return "generic"
+	}
+	if d.List || d.detailReadable {
+		return "limited"
+	}
+	return ""
+}
+
+// ReadListOnly uses the same bounded metadata projection without granting detail access.
+func (s *Service) ReadListOnly(ctx context.Context, req GenericPageRequest, d APIResourceDescriptor) (GenericResourcePage, error) {
+	if d.InvestigationRoute() != "limited" || !d.List {
+		return GenericResourcePage{}, expiredDiscovery()
+	}
+	check := func() error {
+		cat, err := s.ReadAPIResources(ctx, req.Connection, d.Group, d.Version, false)
+		if err != nil {
+			return err
+		}
+		for _, entry := range cat.Resources {
+			if entry == d {
+				req.Handle = cat.Epoch + "/" + d.Group + "/" + d.Version + "/" + d.Resource
+				return nil
+			}
+		}
+		return expiredDiscovery()
+	}
+	if err := check(); err != nil {
+		return GenericResourcePage{}, err
+	}
+	return s.genericPage(ctx, req, d.api(), check)
+}
+func (s *Service) genericPage(ctx context.Context, req GenericPageRequest, api apiResource, check func() error) (GenericResourcePage, error) {
 	if err := genericAddress(api, req.Namespace); err != nil {
 		return GenericResourcePage{}, err
 	}
@@ -85,7 +143,7 @@ func (s *Service) ReadGenericResources(ctx context.Context, req GenericPageReque
 	if ctx.Err() != nil {
 		return GenericResourcePage{}, safeError(ctx, ctx.Err())
 	}
-	if _, err := s.resolveDescriptor(req.Connection, req.Handle); err != nil {
+	if err := check(); err != nil {
 		return GenericResourcePage{}, err
 	}
 	return out, nil

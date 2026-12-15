@@ -67,6 +67,8 @@ type Run struct {
 	objects    map[string]object
 	resources  map[string]kube.APIResourceDescriptor
 	containers map[string]container
+	pages      map[string]continuation
+	sequence   int
 	pending    *Decision
 	denied     map[string]bool
 }
@@ -74,7 +76,7 @@ type Run struct {
 var ErrDeclined = errors.New("Read declined.")
 
 func NewRun(s Scope) *Run {
-	run := &Run{Scope: s, expires: time.Now().Add(2 * time.Minute), objects: map[string]object{}, resources: map[string]kube.APIResourceDescriptor{}, containers: map[string]container{}, denied: map[string]bool{}}
+	run := &Run{pages: map[string]continuation{}, Scope: s, expires: time.Now().Add(2 * time.Minute), objects: map[string]object{}, resources: map[string]kube.APIResourceDescriptor{}, containers: map[string]container{}, denied: map[string]bool{}}
 	if s.Selection != nil {
 		p := *s.Selection
 		run.Scope.Selection = &p
@@ -154,6 +156,9 @@ func (a *Run) Check(r Read) (Decision, error) {
 			return d, ErrInvalid
 		}
 		r.containerName = c.name
+	}
+	if r.Page != "" && a.pages[r.Page].key != r.query() {
+		return d, ErrInvalid
 	}
 	d = Decision{Operation: r.Action, Target: r.label(), Read: r}
 	if !a.Scope.covers(r.Target) {
