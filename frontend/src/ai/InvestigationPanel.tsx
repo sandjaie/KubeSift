@@ -231,7 +231,7 @@ export function InvestigationPanel({
                 </div>
               )}
               <div className="chat-compose">
-                {active && last?.run && <small>Investigating · {last.run.scopeLabel}</small>}
+                {active && last?.run && last.requestID === v?.activeRequestID && <small>Investigating · {last.run.scopeLabel}</small>}
                 {!active && scope && (
                   <div className="ai-line agent-scope">
                     <small>

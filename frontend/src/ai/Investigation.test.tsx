@@ -155,3 +155,26 @@ test("stale selection disables investigation", async () => {
   await act(async () => root.render(<Harness generation={3} />));
   expect(Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Investigate")?.disabled).toBe(true);
 });
+test("a pending request never inherits the prior turn's scope label", async () => {
+  const pending = {
+    ...view,
+    version: 2,
+    activeRequestID: "new",
+    turns: [
+      {
+        requestID: "prior",
+        investigation: true,
+        question: "previous question",
+        status: "complete",
+        answer: "done",
+        run: { scopeLabel: "Namespace previous", activity: [], steps: 1, evidenceIDs: [] },
+      },
+    ],
+  };
+  api.ViewChat.mockResolvedValue(pending);
+  api.StartInvestigation.mockResolvedValue(pending);
+  await click("Investigate");
+  await click("Investigate once");
+  expect(host.querySelector(".run-activity")?.textContent).toContain("Namespace previous");
+  expect(host.querySelector(".chat-compose")?.textContent).not.toContain("Namespace previous");
+});
