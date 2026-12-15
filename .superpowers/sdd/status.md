@@ -4,8 +4,8 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.1 · AI provider configuration
 
-- [Plan](../../docs/superpowers/plans/2026-12-14-phase-2a1-ai-provider-configuration.md) · Task 7 · [Packaged acceptance](../../docs/superpowers/validation/phase-2a1.html) and automated checks passed with synthetic data. The reviewer cleared all four fixes at e6b7182. Final evidence review and integration remain.
-
+- [Plan](../../docs/superpowers/plans/2026-12-14-phase-2a1-ai-provider-configuration.md) complete. [PR #43](https://github.com/sandjaie/KubeSift/pull/43) squash-merged into develop at `0e93a8ddb364bb98f743f9d5ca7d65aec746f8cc`. The merged tree matches reviewed head `46585f17bb170d7aac6e5e6320c6c77fd5bfa22b`.
+- [Validation](../../docs/superpowers/validation/phase-2a1.html) passed with synthetic credentials. Assignment desktop checks used the direct build. Live provider accounts and distribution-signed behavior remain unverified. No inference or release.
 
 ## Phase 1G · macOS release readiness
 
