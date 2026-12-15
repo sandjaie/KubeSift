@@ -4,7 +4,8 @@ Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.2 · Ask AI conversations
 
-- [Foundation plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md) · Task 7 · Direct and sandbox fixture checks passed. [Validation](../../docs/superpowers/validation/phase-2a2-1.html) records scope and limitations. Independent review cleared KSF-001–006 at `ab2d46b39efe7bc4bd61f6ee8d20750341c35379`. Final evidence recheck and publication remain.
+- [Foundation plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md) complete. [PR #44](https://github.com/sandjaie/KubeSift/pull/44) squash-merged into develop at `729b6f536b88e0c52061da1ab5a98d3aba6e53b2`. Its tree matches the final reviewed head `fb2c104891e5c1f7be52e41e9c92e1a62fdf09ec`.
+- [Validation](../../docs/superpowers/validation/phase-2a2-1.html) passed in direct and sandbox packages with synthetic credentials. Independent review cleared KSF-001–006. Live model behavior and distribution signing remain unverified. Phase 2A.2-2 has not started. No release.
 
 ## Phase 2A.1 · AI provider configuration
 
