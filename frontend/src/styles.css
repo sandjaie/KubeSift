@@ -2095,7 +2095,7 @@ dialog:has(.ai-form) .modal-header {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: calc(100% - 70px);
+  min-height: 0;
 }
 .chat-body small {
   display: block;
@@ -2109,7 +2109,7 @@ dialog:has(.ai-form) .modal-header {
 .chat-body [role="alert"] {
   color: var(--danger);
 }
-.chat-body select,
+.chat-navigation select,
 .chat-body textarea {
   color: var(--text);
   background: var(--panel);
@@ -2124,15 +2124,14 @@ dialog:has(.ai-form) .modal-header {
   border: 0;
   margin: 0;
 }
+.chat-navigation .ai-line,
 .chat-body .ai-line {
   gap: 6px;
 }
 .chat-body .ai-line input {
   min-width: 95px;
 }
-.chat-history {
-  flex: 1 0 auto;
-}
+
 .chat-turn,
 .chat-payload {
   padding: 12px 0;
@@ -2219,6 +2218,76 @@ dialog:has(.ai-form) .modal-header {
   overflow: auto;
   flex: 1 1 180px;
 }
+.chat-dock-host:not([hidden]) {
+  display: contents;
+}
+.chat-expanded .page-body {
+  display: none;
+}
+.chat-expanded .ai-host {
+  width: 100%;
+  border-left: none;
+}
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+}
+.chat-panel > header .chat-expand {
+  font-size: 13px;
+  color: var(--accent-ink);
+}
+.chat-panel > header .chat-expand + button {
+  margin-left: 0;
+}
+.chat-layout {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.chat-navigation {
+  padding-bottom: 0;
+  overflow-wrap: anywhere;
+}
+.chat-navigation select {
+  flex: 1;
+  min-height: 34px;
+}
+.chat-navigation .chat-link {
+  font-size: 13px;
+}
 .chat-panel .chat-body {
-  height: calc(100% - 72px);
+  flex: 1;
+  min-height: 435px;
+  padding-top: 6px;
+}
+.chat-list small {
+  color: var(--muted);
+}
+@media (min-width: 780px) {
+  .chat-expanded .chat-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 24%) minmax(0, 1fr);
+  }
+  .chat-expanded .chat-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    border-right: 1px solid var(--line);
+  }
+  .chat-expanded .chat-navigation > div:last-child {
+    min-height: 0;
+    overflow: auto;
+  }
+  .chat-expanded .chat-list {
+    border: 0;
+    padding: 0;
+    max-height: none;
+  }
+  .chat-expanded .chat-body {
+    width: min(100%, 880px);
+    margin: 0 auto;
+    padding: 20px 32px;
+  }
 }

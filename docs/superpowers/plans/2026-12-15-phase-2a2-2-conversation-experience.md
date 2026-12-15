@@ -87,7 +87,7 @@ expect(host.textContent).not.toContain("deleted reply")
 
 **Interfaces** · Replace `aiOpen` state in App with `type ChatMode = "hidden" | "sidebar" | "expanded"`. Derive existing visibility flags. Pass `expanded: boolean` and `onExpand(expanded: boolean): void` to the panel. Keep one controller, host, transcript and subscription.
 
-- [ ] Mount the actual layout with mock services. Test `expansion preserves workspace identity`, `nested Escape closes only the dialog` and `restores scroll after background chunks`. Capture the selected resource element, dock state, sidebar width, focus and pending request before expansion.
+- [x] Mount the actual layout with mock services. Test `expansion preserves workspace identity`, `nested Escape closes only the dialog` and `restores scroll after background chunks`. Capture the selected resource element, dock state, sidebar width, focus and pending request before expansion.
 
 ```ts
 expect(host.querySelector(".page-body")).toBe(originalPage)
@@ -96,11 +96,11 @@ expect(api.StopChat).not.toHaveBeenCalled()
 expect(document.activeElement).toBe(expandButton)
 ```
 
-- [ ] Run `npm test -- ChatWorkspace` and confirm RED.
-- [ ] Expand via a mode class on `.main-columns`. Keep `.page-body` mounted but inaccessible to pointer and keyboard while covered. Keep the header reachable and suppress hidden workspace shortcuts. Hide the resize handle during expansion without writing preferences. Show history beside chat where space permits. Retain existing colour tokens, layout widths and theme behavior.
-- [ ] Restore on the control or unhandled Escape after nested controls dismiss. Hide AI restores the underlying workspace and focuses Ask AI. Reopen in sidebar mode. An explicit navigation action restores visibility of the destination first. Preserve dock, tab, selection, in-progress work and composer. Restore scroll after layout. Follow new text only when already at the end.
-- [ ] Run `npm test -- ChatWorkspace ChatHistory InvestigationPanel`, `npm run lint` and `npm run typecheck` for PASS. Check keyboard-only use and a narrow layout in packaged acceptance.
-- [ ] Commit **feat: phase2a2-2-task3 expand chat without remounting the workspace**.
+- [x] Run `npm test -- ChatWorkspace` and confirm RED.
+- [x] Expand via a mode class on `.main-columns`. Keep `.page-body` mounted but inaccessible to pointer and keyboard while covered. Keep the header reachable and suppress hidden workspace shortcuts. Hide the resize handle during expansion without writing preferences. Show history beside chat where space permits. Retain existing colour tokens, layout widths and theme behavior.
+- [x] Restore on the control or unhandled Escape after nested controls dismiss. Hide AI restores the underlying workspace and focuses Ask AI. Reopen in sidebar mode. An explicit navigation action restores visibility of the destination first. Preserve dock, tab, selection, in-progress work and composer. Restore scroll after layout. Follow new text only when already at the end.
+- [x] Run `npm test -- ChatWorkspace ChatHistory InvestigationPanel`, `npm run lint` and `npm run typecheck` for PASS. Check keyboard-only use and a narrow layout in packaged acceptance.
+- [x] Commit **feat: phase2a2-2-task3 expand chat without remounting the workspace**.
 
 ### Task 4 · Consolidate AI settings and simplify the header
 
