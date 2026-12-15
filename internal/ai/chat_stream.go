@@ -94,11 +94,50 @@ func (f chatFrame) text(p Provider) (string, string, error) {
 	return text, c.Finish, nil
 }
 func decodeChat(r io.Reader, p Provider, emit func(string) error) error {
+	hasText, finished := false, false
+	return frames(r, func(raw string) error {
+		if p != "claude" && raw == "[DONE]" {
+			if finished && hasText {
+				return io.EOF
+			}
+			return invalidStream
+		}
+		var f chatFrame
+		if json.Unmarshal([]byte(raw), &f) != nil {
+			return invalidStream
+		}
+		text, reason, e := f.text(p)
+		if e != nil {
+			return e
+		}
+		if reason == "done" {
+			if finished && hasText {
+				return io.EOF
+			}
+			return invalidStream
+		}
+		if finished && (text != "" || reason != "") {
+			return invalidStream
+		}
+		if text != "" {
+			if e := emit(text); e != nil {
+				return e
+			}
+			hasText = hasText || strings.TrimSpace(text) != ""
+		}
+		if reason == "stop" {
+			finished = true
+		}
+		return nil
+	})
+}
+
+func frames(r io.Reader, accept func(string) error) error {
 	scan := bufio.NewScanner(io.LimitReader(r, 2<<20))
 	scan.Buffer(make([]byte, 4096), 128<<10)
 	var data strings.Builder
 	size := 0
-	hasText, finished := false, false
+
 	for scan.Scan() {
 		line := scan.Text()
 		size += len(line) + 1
@@ -120,37 +159,11 @@ func decodeChat(r io.Reader, p Provider, emit func(string) error) error {
 		}
 		raw := strings.TrimSpace(data.String())
 		data.Reset()
-		if p != "claude" && raw == "[DONE]" {
-			if finished && hasText {
+		if e := accept(raw); e != nil {
+			if e == io.EOF {
 				return nil
 			}
-			return invalidStream
-		}
-		var f chatFrame
-		if json.Unmarshal([]byte(raw), &f) != nil {
-			return invalidStream
-		}
-		text, reason, e := f.text(p)
-		if e != nil {
 			return e
-		}
-		if reason == "done" {
-			if finished && hasText {
-				return nil
-			}
-			return invalidStream
-		}
-		if finished && (text != "" || reason != "") {
-			return invalidStream
-		}
-		if text != "" {
-			if e := emit(text); e != nil {
-				return e
-			}
-			hasText = hasText || strings.TrimSpace(text) != ""
-		}
-		if reason == "stop" {
-			finished = true
 		}
 	}
 	if scan.Err() != nil {
