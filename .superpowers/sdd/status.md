@@ -1,12 +1,11 @@
 # KubeSift resumable status
 
-Updated 2026-12-15. Current integration branch is `develop`.
+Updated 2026-12-16. Current integration branch is `develop`.
 
 ## Phase 2A.3 · Read-only AI agent
 
-- [Cluster access follow-up](../../docs/superpowers/plans/2026-12-15-cluster-access.md) on the same branch · [Validation](../../docs/superpowers/validation/phase-2a3.html#cluster-access) records automated checks and KSF-008–010 clearance through `64c7917`. Live AI testing is paused. The user will try the updated Clusters page first. Live AKS access and interactive desktop checks on this build remain unverified.
-
-- [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · Task 8 · [Validation](../../docs/superpowers/validation/phase-2a3.html) records passing automated checks at `f89f8fa`, earlier desktop fixture coverage and review clearance of KSF-001–007. The corrected packages passed signature checks without launching. Packaged truncation and complete payload inspection remain open. The user will configure OpenAI later and run the three live cases. No PR or merge yet.
+- [Cluster access and compact chat](../../docs/superpowers/plans/2026-12-15-cluster-access.md) · [Validation](../../docs/superpowers/validation/phase-2a3.html#chat-settings) records automated, package and targeted review checks through aa0aa77 on develop base 7071470. Local build 0.5.0.207 opens an investigation review on Enter in a connected cluster chat. General remains text only.
+- [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · The user requested a PR before live testing. Keep merge pending for the new unchecked plan items, desktop verification including truncation and complete payload inspection, and three user-deferred live OpenAI cases on synthetic local contexts. Live AKS remains unverified.
 
 - [Investigation design updated](../../docs/architecture/decisions.html#d15). The active plan covers reviewed context, model capability checks and depth limits. [2A.4](../../docs/roadmap/roadmap.html#phase-2a4) owns optional excerpt sharing. [2A.5](../../docs/roadmap/roadmap.html#ai-evaluation) evaluates diagnostic quality and cost.
 - [MCP sequence](../../docs/roadmap/roadmap.html#mcp-client) now starts with existing servers in 2B, followed by the downloadable server in 2C and cross-platform investigation in 2D. Each still needs a reviewed specification. Planning approval does not authorize implementation.

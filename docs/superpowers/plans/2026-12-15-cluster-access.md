@@ -46,4 +46,4 @@ Check stale snapshots, duplicate paths, conflicting assignments, explicit model 
 - [x] Verify certificate precedence and sanitized failure reporting with synthetic files. Apply CA selection only to the standard AKS Azure CLI child process.
 - [x] Reproduce the Pod screen and Deployment question. Collapse model settings and route Enter to local review on a valid cluster. Test explicit Text only, General chat, stale scope and cancellation.
 - [x] Check deployment counts and projected rollout conditions against a controlled reader fixture. Preserve model-directed investigation and separate text-only guidance.
-- [ ] Run repository and package checks and request a targeted follow-up for the implementation and planning merge.
+- [x] Run repository and package checks and request a targeted follow-up for the implementation and planning merge.
