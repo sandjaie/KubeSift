@@ -38,7 +38,7 @@ Use `internal/ai/` for policy, encoding, transport and session state. Keep sourc
 
 **Interfaces** · Consume `Config`, `Resolve(Config, Identity) Resolution`, `IdentityGuard`, `canonical` and `modelOK`. Define `ChatTarget{General bool, Cluster Target}`, private `binding` holding `identity Identity`, `endpoint Endpoint` and `route Resolution`, and `bindChat(c Config, ids []Identity, target ChatTarget) (binding, error)`.
 
-- [ ] Write `TestChatRoute` with two same-named contexts, one disabled, one pinned. Include absent default, invalid pin, changed fingerprint, missing source, mixed General and cluster fields, and an empty target.
+- [x] Write `TestChatRoute` with two same-named contexts, one disabled, one pinned. Include absent default, invalid pin, changed fingerprint, missing source, mixed General and cluster fields, and an empty target.
 
 ```go
 b, err := bindChat(c, ids, ChatTarget{Cluster: ids[1].Target})
@@ -46,11 +46,11 @@ if err != nil || b.route.ProfileID != pinned.ID { t.Fatal("wrong binding") }
 if _, err := bindChat(c, ids, ChatTarget{}); err == nil { t.Fatal("implicit General") }
 ```
 
-- [ ] Run `go test ./internal/ai -run ChatRoute` and confirm the binding contract is missing.
-- [ ] Implement exact initial source ID, snapshot and context matching. Only explicit General with a zero cluster uses the default. Return safe unavailable reasons for Settings. Pin source, context, native fingerprint, origin, profile ID and revision, provider and canonical endpoint including auth. Exclude global revision from identity. A refreshed snapshot with the same fingerprint can resume. An unrelated profile edit cannot invalidate a pin.
-- [ ] Implement `(b binding) recheck(c Config, ids []Identity) (binding, error)`. Refresh snapshot and config revision only after matching the pinned fields. Test disabled inheritance, changed default and replaced key. Keep fingerprints native.
-- [ ] Rerun `go test ./internal/ai -run 'ChatRoute|Routing|Identity'` for PASS.
-- [ ] Commit **feat: phase2a2-1-task1 bind conversations to reviewed profiles**.
+- [x] Run `go test ./internal/ai -run ChatRoute` and confirm the binding contract is missing.
+- [x] Implement exact initial source ID, snapshot and context matching. Only explicit General with a zero cluster uses the default. Return safe unavailable reasons for Settings. Pin source, context, native fingerprint, origin, profile ID and revision, provider and canonical endpoint including auth. Exclude global revision from identity. A refreshed snapshot with the same fingerprint can resume. An unrelated profile edit cannot invalidate a pin.
+- [x] Implement `(b binding) recheck(c Config, ids []Identity) (binding, error)`. Refresh snapshot and config revision only after matching the pinned fields. Test disabled inheritance, changed default and replaced key. Keep fingerprints native.
+- [x] Rerun `go test ./internal/ai -run 'ChatRoute|Routing|Identity'` for PASS.
+- [x] Commit **feat: phase2a2-1-task1 bind conversations to reviewed profiles**.
 
 ### Task 2 · Build a bounded, inspectable request
 
