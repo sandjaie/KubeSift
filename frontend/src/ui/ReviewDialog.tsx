@@ -30,7 +30,9 @@ export function Modal({ title, children, onCancel }: { title: string; children: 
       onKeyDown={(e) => {
         if (e.key !== "Tab") return;
         const nodes = Array.from(
-          e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input,select,textarea,[tabindex="0"]'),
+          e.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled),summary,input:not(:disabled),select:not(:disabled),textarea,[tabindex="0"]',
+          ),
         );
         const first = nodes[0],
           last = nodes[nodes.length - 1];

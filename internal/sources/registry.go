@@ -255,3 +255,25 @@ func (r *Registry) SetLabel(id, name, value string) error {
 	r.records[id] = rec
 	return nil
 }
+
+// ContextIdentity stays native and binds one reviewed context to its source.
+type ContextIdentity struct{ SourceID, SnapshotID, Context, Fingerprint string }
+
+func (r *Registry) WithContextIdentities(fn func([]ContextIdentity) error) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var ids []ContextIdentity
+	for _, source := range r.settings.Sources {
+		rec := r.records[source.ID]
+		if !source.Enabled || rec.result.Problem != nil || rec.snapshot == nil {
+			continue
+		}
+		for _, entry := range rec.result.Contexts {
+			fp := rec.snapshot.LabelIdentity(entry.Context)
+			if fp != "" {
+				ids = append(ids, ContextIdentity{source.ID, rec.result.SnapshotID, entry.Context, fp})
+			}
+		}
+	}
+	return fn(ids)
+}

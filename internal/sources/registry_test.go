@@ -91,3 +91,31 @@ func TestSourcesIsolateSnapshotsAndPersistMetadata(t *testing.T) {
 		}
 	}
 }
+
+func TestContextIdentities(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config")
+	t.Setenv("KUBECONFIG", path)
+	os.WriteFile(path, []byte("apiVersion: v1\nkind: Config\nclusters:\n- name: c\n  cluster: {server: https://example.invalid}\ncontexts:\n- name: same\n  context: {cluster: c}\n"), 0600)
+	r, e := NewRegistry(filepath.Join(dir, "sources.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	capture := func() ContextIdentity {
+		var out ContextIdentity
+		r.WithContextIdentities(func(rows []ContextIdentity) error {
+			if len(rows) != 1 || rows[0].Fingerprint == "" {
+				t.Fatal("missing identity")
+			}
+			out = rows[0]
+			return nil
+		})
+		return out
+	}
+	first := capture()
+	r.Reload("default")
+	second := capture()
+	if first.SnapshotID == second.SnapshotID || first.Fingerprint != second.Fingerprint {
+		t.Fatal("refresh conflated with identity")
+	}
+}

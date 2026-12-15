@@ -9,7 +9,11 @@ import type { CatalogEntry, SourceResult } from "./api";
 import type { ConnectionTab } from "./model";
 import { tabKey } from "./state";
 import { ConnectionStatus } from "./ConnectionStatus";
+import type { AIView } from "../../bindings/internal/desktop/models";
+import { cardAssignment } from "../settings/ClusterAssignments";
 export function ClusterList({
+  aiView,
+  onAISettings,
   sources,
   connections,
   onSelect,
@@ -17,6 +21,8 @@ export function ClusterList({
   loading,
   error,
 }: {
+  aiView?: AIView;
+  onAISettings?: (entry: CatalogEntry) => void;
   sources: SourceResult[];
   connections: Record<string, ConnectionTab>;
   onSelect: (entry: CatalogEntry) => void;
@@ -65,19 +71,27 @@ export function ClusterList({
           {entries.map((entry) => {
             const t = connections[tabKey(entry)];
             return (
-              <button className="cluster-card" key={tabKey(entry)} onClick={() => onSelect(entry)}>
-                <span className="section-heading">
-                  <strong>{entry.context}</strong>
-                  <ConnectionStatus view={t?.view ?? null} unknown={t?.pollFailed} />
-                </span>
-                <span>
-                  Namespace: {entry.namespace}
-                  {entry.environment && ` · ${entry.environment}`}
-                </span>
-                <span className="muted">{entry.endpoint}</span>
-                <span className="source-path">{entry.sourceDisplay}</span>
-                {entry.labelNeedsReview && <span className="warning">Environment label needs review in Settings</span>}
-              </button>
+              <div className="cluster-choice" key={tabKey(entry)}>
+                <button className="cluster-card" onClick={() => onSelect(entry)}>
+                  <span className="section-heading">
+                    <strong>{entry.context}</strong>
+                    <ConnectionStatus view={t?.view ?? null} unknown={t?.pollFailed} />
+                  </span>
+                  <span>
+                    Namespace: {entry.namespace}
+                    {entry.environment && ` · ${entry.environment}`}
+                  </span>
+                  <span className="muted">{entry.endpoint}</span>
+                  <span className="source-path">{entry.sourceDisplay}</span>
+                  {entry.labelNeedsReview && <span className="warning">Environment label needs review in Settings</span>}
+                </button>
+                {onAISettings && (
+                  <div className="ai-line">
+                    <small>{cardAssignment(aiView, entry)}</small>
+                    <button onClick={() => onAISettings(entry)}>AI settings</button>
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

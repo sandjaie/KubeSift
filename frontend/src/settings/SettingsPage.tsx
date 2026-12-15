@@ -7,6 +7,7 @@ Important: Resetting an invalid preferences file is explicit; no trust store is 
 import type { ReactNode } from "react";
 import type { Preferences } from "./preferences";
 export function SettingsPage({
+  ai,
   preferences,
   error,
   saving,
@@ -14,6 +15,7 @@ export function SettingsPage({
   onReset,
   children,
 }: {
+  ai?: ReactNode;
   preferences: Preferences;
   error: string;
   saving: boolean;
@@ -34,6 +36,7 @@ export function SettingsPage({
           </button>
         </div>
       )}
+      {ai}
       <section>
         <h2>Appearance</h2>
         <p className="muted">System follows your operating system, including changes while KubeSift is open.</p>

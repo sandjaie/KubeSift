@@ -530,3 +530,13 @@ func (c *Coordinator) Close() {
 	c.mu.Unlock()
 	c.wg.Wait()
 }
+
+// WithContextIdentities serializes a local metadata commit with source changes.
+func (c *Coordinator) WithContextIdentities(fn func([]sources.ContextIdentity) error) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return model.Fail("cancelled", "Application is closing")
+	}
+	return c.registry.WithContextIdentities(fn)
+}

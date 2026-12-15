@@ -1,10 +1,11 @@
 # KubeSift resumable status
 
-Updated 2026-12-14. Current integration branch is `develop`.
+Updated 2026-12-15. Current integration branch is `develop`.
 
 ## Phase 2A.1 · AI provider configuration
 
-- Design approved 14 December 2026. [Specification](../../docs/superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md), [Settings reference](../../docs/ux/mocks/ai-providers.html) and [seven-task implementation plan](../../docs/superpowers/plans/2026-12-14-phase-2a1-ai-provider-configuration.md). Resume at Task 1 in a separate implementation session from current `origin/develop`. Planning only. No AI implementation or live provider validation yet.
+- [Plan](../../docs/superpowers/plans/2026-12-14-phase-2a1-ai-provider-configuration.md) · Task 7 · [Packaged acceptance](../../docs/superpowers/validation/phase-2a1.html) and automated checks passed with synthetic data. The reviewer cleared all four fixes at e6b7182. Final evidence review and integration remain.
+
 
 ## Phase 1G · macOS release readiness
 
