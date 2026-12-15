@@ -88,6 +88,15 @@ func TestChatHistoryScope(t *testing.T) {
 	}
 	check(z.ThreadID, "", 1)
 }
+func TestPaddedChatTitle(t *testing.T) {
+	a, x, _, _ := chatFixture(t)
+	name := strings.Repeat("😀", 80)
+	row, err := a.Rename(x.ThreadID, strings.Repeat(" ", 65536)+name)
+	if err != nil || row.Title != name {
+		t.Fatal("expected trimmed 80-character title", err)
+	}
+}
+
 func TestChatHistoryDelete(t *testing.T) {
 	a, x, s, _ := chatFixture(t)
 	y, _ := a.New(x.Target)

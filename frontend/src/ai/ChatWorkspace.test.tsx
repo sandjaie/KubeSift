@@ -15,7 +15,7 @@ const fixture = vi.hoisted(() => {
   const state = {
     sources: [{ sourceId: "source", path: "fixture", contexts: [entry] }],
     active: "tab",
-    tabs: { tab: { entry, namespace: "test", view: { state: "connecting" } } },
+    tabs: { tab: { entry, namespace: "test", view: { state: "failed", problem: { code: "trust_required" } } } },
   };
   const view = {
     threadID: "a",
@@ -64,11 +64,17 @@ vi.mock("../../bindings/internal/desktop", () => {
   };
 });
 vi.mock("../connections/useConnections", () => ({ useConnections: () => fixture }));
+vi.mock("../openshift/useProjects", () => ({
+  useProjects: () => ({ workflows: { resources: [{ group: "route.openshift.io" }] } }),
+}));
 vi.mock("../workspace/Workspace", () => ({
-  Workspace: () => (
-    <button aria-pressed="true" id="selection">
-      Pod · api
-    </button>
+  Workspace: ({ onWorkflow }: { onWorkflow: (name: string) => void }) => (
+    <>
+      <button onClick={() => onWorkflow("Routes")}>Routes</button>
+      <button aria-pressed="true" id="selection">
+        Pod · api
+      </button>
+    </>
   ),
 }));
 vi.mock("../sessions/InteractiveSessions", () => ({
@@ -189,4 +195,26 @@ test("menu reaches settings from expanded chat", async () => {
   expect(host.querySelector(".settings-page h2")?.textContent).toBe("AI");
   expect(fixture.connect).not.toHaveBeenCalled();
   expect(fixture.api.SendChat).not.toHaveBeenCalled();
+});
+
+test("repeating Settings preserves the current helper review", async () => {
+  await click("Review helper");
+  const selected = Array.from(host.querySelectorAll("select")).find((select) => select.value.includes("test-cluster"))!;
+  expect(selected.value).toContain("test-cluster");
+  await click("Expand chat");
+  await act(async () => fixture.listeners.get("open-settings")?.({}));
+  expect(host.querySelector(".chat-expanded")).toBeNull();
+  expect(selected.isConnected).toBe(true);
+  expect(selected.value).toContain("test-cluster");
+  expect(fixture.connect).not.toHaveBeenCalled();
+});
+
+test("Back to release reveals the workspace and keeps the pending chat", async () => {
+  await click("Routes");
+  await click("Expand chat");
+  await click("Back to release");
+  expect(host.querySelector(".page-body")?.hasAttribute("inert")).toBe(false);
+  expect(button("Back to release")).toBeUndefined();
+  expect(button("Stop")).toBeTruthy();
+  expect(fixture.api.StopChat).not.toHaveBeenCalled();
 });

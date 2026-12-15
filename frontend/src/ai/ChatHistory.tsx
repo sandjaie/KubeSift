@@ -11,6 +11,12 @@ import type { ChatController } from "./useChat";
 export function ChatHistory({ chat }: { chat: ChatController }) {
   const [editing, setEditing] = useState("");
   const [title, setTitle] = useState("");
+  const [tooLong, setTooLong] = useState(false);
+  function endEdit() {
+    setTitle("");
+    setTooLong(false);
+    setEditing("");
+  }
   const [deleting, setDeleting] = useState("");
   const selected = chat.current?.view.threadID;
   const victim = chat.threads.find((t) => t.threadID === deleting);
@@ -31,19 +37,33 @@ export function ChatHistory({ chat }: { chat: ChatController }) {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (tooLong) return;
                 void chat.rename(editing, title);
-                setEditing("");
+                endEdit();
               }}
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
                   e.stopPropagation();
-                  setEditing("");
+                  endEdit();
                 }
               }}
             >
-              <input autoFocus aria-label="Chat title" value={title} onChange={(e) => setTitle(e.target.value)} />
-              <button type="submit">Save</button>
-              <button type="button" onClick={() => setEditing("")}>
+              <input
+                autoFocus
+                aria-label="Chat title"
+                value={title}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  const invalid = next.length > 160 || Array.from(next.trim()).length > 80;
+                  setTooLong(invalid);
+                  if (!invalid) setTitle(next);
+                }}
+              />
+              {tooLong && <small role="alert">Use at most 80 characters.</small>}
+              <button type="submit" disabled={tooLong}>
+                Save
+              </button>
+              <button type="button" onClick={endEdit}>
                 Cancel
               </button>
             </form>
@@ -58,6 +78,7 @@ export function ChatHistory({ chat }: { chat: ChatController }) {
                   className="chat-link"
                   aria-label={"Rename " + row.title}
                   onClick={() => {
+                    setTooLong(false);
                     setEditing(row.threadID);
                     setTitle(row.title);
                   }}

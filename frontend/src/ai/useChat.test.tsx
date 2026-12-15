@@ -182,3 +182,65 @@ test("clearing at capacity frees a slot for another target", async () => {
   await act(async () => chat.open(other));
   expect(chat.current?.view.threadID).toBe("b");
 });
+
+test.each([
+  ["a", true],
+  ["new", true],
+  ["new", false],
+] as const)("deleting A while selecting %s, deletion first %s", async (id, first) => {
+  await act(async () => chat.open());
+  await act(async () => chat.newChat());
+  act(() => {
+    chat.draft("sibling");
+    chat.model("other");
+  });
+  await act(async () => chat.select("a"));
+  let deleted!: () => void, selected!: (value: unknown) => void;
+  api.DeleteChat.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      deleted = resolve;
+    }),
+  );
+  api.ViewChat.mockReturnValueOnce(
+    new Promise((resolve) => {
+      selected = resolve;
+    }),
+  );
+  await act(async () => {
+    void chat.remove("a");
+    void chat.select(id);
+  });
+  if (first) await act(async () => deleted());
+  await act(async () => selected({ ...view, threadID: id }));
+  if (!first) await act(async () => deleted());
+  expect(chat.sessions.map((s) => s.view.threadID)).toEqual(["new"]);
+  if (id === "a") expect(chat.current).toBeUndefined();
+  else {
+    expect(chat.current?.draft).toBe("sibling");
+    expect(chat.current?.model).toBe("other");
+  }
+});
+
+test("delayed history reads show progress and coalesce streaming updates", async () => {
+  await act(async () => chat.open());
+  api.ListChats.mockClear();
+  const reads: ((value: unknown) => void)[] = [];
+  api.ListChats.mockImplementation(() => new Promise((resolve) => reads.push(resolve)));
+  await act(async () => {
+    void chat.search("match");
+  });
+  for (let version = 2; version <= 7; version++) {
+    api.ViewChat.mockResolvedValue({ ...view, version });
+    await act(async () => fixtureEvent(version));
+  }
+  function fixtureEvent(version: number) {
+    api.on.mock.calls[0][1]({ data: { threadID: "a", version } });
+  }
+  expect(api.ListChats).toHaveBeenCalledTimes(1);
+  await act(async () => reads[0]([{ threadID: "a", title: "match", status: "streaming" }]));
+  expect(chat.threads[0]?.status).toBe("streaming");
+  expect(api.ListChats).toHaveBeenCalledTimes(2);
+  await act(async () => reads[1]([{ threadID: "a", title: "match", status: "ready" }]));
+  expect(chat.threads[0]?.status).toBe("ready");
+  expect(api.ListChats).toHaveBeenCalledTimes(2);
+});

@@ -157,3 +157,23 @@ test("separates thread status from its local title", async () => {
   await click("First");
   expect(api.ViewChat).toHaveBeenCalledWith("a");
 });
+test("rejects oversized title edits before the bridge and accepts 80 Unicode characters", async () => {
+  await click("Rename Chat 1");
+  const input = host.querySelector<HTMLInputElement>('[aria-label="Chat title"]')!;
+  const type = (value: string) =>
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  type(" ".repeat(50000) + "name");
+  expect(input.value).toBe("Chat 1");
+  expect(host.textContent).toContain("80 characters");
+  await click("Save");
+  expect(api.RenameChat).not.toHaveBeenCalled();
+  type("π".repeat(81));
+  expect(input.value).toBe("Chat 1");
+  type("😀".repeat(80));
+  await click("Save");
+  expect(api.RenameChat).toHaveBeenCalledWith("a", "😀".repeat(80));
+  expect(host.querySelector('[aria-label="Chat title"]')).toBeNull();
+});

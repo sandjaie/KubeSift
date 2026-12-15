@@ -128,7 +128,7 @@ func (a *Chats) Rename(id, title string) (ThreadSummary, error) {
 	if t == nil {
 		return ThreadSummary{}, routeChanged
 	}
-	t.title = title
+	t.title = strings.Clone(title)
 	t.Version++
 	return t.summary(), nil
 }

@@ -421,7 +421,7 @@ export default function App() {
     [page],
   );
   function settings() {
-    setTrustTarget(null);
+    if (page !== "settings") setTrustTarget(null);
     setPage("settings");
   }
   return (
@@ -453,6 +453,7 @@ export default function App() {
             onClick={() => {
               const tab = state.active;
               if (!tab) return;
+              setPage("workspace");
               setHelmDestinations((old) => ({ ...old, [tab]: { mode: "helm", source: helmDestination.source } }));
               if (helmDestination.source && active?.namespace !== helmDestination.source) {
                 void controller.selectNamespace(tab, helmDestination.source);

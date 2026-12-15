@@ -45,6 +45,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   const state = useRef({
     sessions: new Map<string, Session>(),
     selected: "",
+    selecting: "",
     opening: 0,
     pending: new Map<string, number>(),
     group: "",
@@ -52,6 +53,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     query: "",
     results: [] as ThreadSummary[],
     searchEpoch: 0,
+    listing: false,
+    listAgain: false,
     empty: false,
     creating: false,
     error: "",
@@ -107,22 +110,36 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     return Array.from(s.sessions.values()).find((t) => t.view.groupID === s.group);
   }
   async function search(query: string) {
-    const epoch = ++s.searchEpoch;
-    const id = anchor()?.view.threadID;
-    s.query = query;
-    if (!id) {
-      s.results = [];
+    if (query !== s.query) {
+      ++s.searchEpoch;
+      s.query = query;
       draw();
+    }
+    if (s.listing) {
+      s.listAgain = true;
       return;
     }
-    draw();
+    s.listing = true;
     try {
-      const rows = await api.ListChats(id, query);
-      if (epoch === s.searchEpoch) s.results = rows ?? [];
-    } catch (e) {
-      if (epoch === s.searchEpoch) s.error = problem(e);
+      do {
+        s.listAgain = false;
+        const epoch = s.searchEpoch;
+        const id = anchor()?.view.threadID;
+        if (!id) {
+          s.results = [];
+        } else {
+          try {
+            const rows = await api.ListChats(id, s.query);
+            if (epoch === s.searchEpoch) s.results = rows ?? [];
+          } catch (e) {
+            if (epoch === s.searchEpoch) s.error = problem(e);
+          }
+        }
+        draw();
+      } while (s.listAgain);
+    } finally {
+      s.listing = false;
     }
-    draw();
   }
   function leave() {
     const old = s.sessions.get(s.selected);
@@ -132,6 +149,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       old.payload = old.reviewed = old.waiting = undefined;
     }
     s.selected = "";
+    s.selecting = "";
     s.error = "";
     ++s.searchEpoch;
     return ++s.opening;
@@ -143,6 +161,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   }
   async function activate(view: ChatView) {
     const t = s.sessions.get(view.threadID) ?? remember(view);
+    s.selecting = "";
     s.selected = view.threadID;
     s.group = view.groupID;
     s.last.set(s.group, s.selected);
@@ -154,6 +173,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     const group = s.group;
     if (!s.results.some((row) => row.threadID === id) && s.sessions.get(id)?.view.groupID !== group) return;
     const epoch = leave();
+    s.selecting = id;
     draw();
     try {
       const view = await api.ViewChat(id);
@@ -245,7 +265,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       s.sessions.delete(id);
       if (s.last.get(group) === id) s.last.set(group, "");
       if (s.group !== group) return;
-      if (s.selected === id || !s.selected) {
+      ++s.searchEpoch;
+      if (s.selected === id || s.selecting === id) {
         leave();
         s.empty = true;
       }
