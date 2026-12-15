@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI conversation foundation · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a
+      ><a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>Index</h2>
+      <a href="../../index.html">Planning index</a>
+      <h2>Product</h2>
+      <a href="../../product/requirements.html">Requirements</a><a href="../../product/feature-matrix.html">Capabilities</a>
+      <h2>Architecture</h2>
+      <a href="../../architecture/overview.html">Overview</a><a href="../../architecture/decisions.html">Decisions</a>
+      <h2>Safeguards</h2>
+      <a href="../../security/security-model.html">Security and AI</a>
+      <h2>Delivery</h2>
+      <a href="../../roadmap/roadmap.html">Roadmap</a><a href="../../ux/workflows.html">UX workflows</a
+      ><a href="../../ux/mocks/index.html">Mockups</a>
+      <h2>Engineering</h2>
+      <a href="../../engineering/engineering.html">Playbook</a><a href="../../engineering/local-development.html">Local development</a
+      ><a href="../../engineering/toolchain.html">Toolchain</a
+      ><a href="../../engineering/kubernetes-development.html">Kubernetes references</a>
+      <h2>Superpowers</h2>
+      <a href="../index.html">Overview</a><a href="../specs/index.html">Specs</a><a href="../plans/README.html">Plans</a
+      ><a href="index.html" aria-current="page">Validation</a><a href="../evidence/index.html">Evidence</a>
+    </aside>
+    <header>
+      <a href="index.html">KubeSift / Validation</a>
+      <h1>AI conversation foundation</h1>
+      <p>Phase 2A.2-1 · 15 December 2026 · macOS 27.2 on Apple silicon</p>
+    </header>
+    <main id="content">
+      <p>
+        <a href="../specs/2026-12-15-phase-2a2-ask-ai-design.md">Approved design</a> ·
+        <a href="../plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md">Implementation plan</a>
+      </p>
+      <h2>Local checks</h2>
+      <p>
+        Wails 3.1.0 regenerated unchanged bindings. The frontend production build and repository checks passed with Go 1.27.3 and Node
+        25.1.0. The final run passed 172 frontend tests across 46 files, lint, typecheck, Go tests and vet. A node dialog test timed out in
+        the first run and passed alone and on full reruns. Race tests covered AI, desktop, explorer and sources. AI and desktop also passed
+        with the macappstore tag.
+      </p>
+      <p>
+        Native tests covered exact identities, source refresh, setup races, late updates, bounded history, request size, replay screening,
+        fragmented streams, missing completion markers, redirects, timeouts and session cleanup. Frontend tests covered stale previews,
+        target selection, hidden updates and inert output. The app has no conversation diagnostics export.
+      </p>
+      <h2>Packaged desktop</h2>
+      <p>
+        The standard Wails package passed strict deep signature verification. Linker deployment target and duplicate library warnings and
+        Vite chunk warnings remain. Separate ad hoc signed packages used aitest, isolated app data, synthetic Keychain items and a loopback
+        HTTPS fixture. Only the test builds trusted its temporary certificate. The second package also used macappstore and the Store
+        entitlements. Signature inspection confirmed sandbox and network client entitlements.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Prefixed gateway</th>
+            <th>Direct</th>
+            <th>Sandbox</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Claude API key</td>
+            <td>Setup and Logs help, discovery and manual model passed</td>
+            <td>Same checks passed</td>
+          </tr>
+          <tr>
+            <td>Claude Bearer</td>
+            <td>Completion, interrupted response, explicit retry and split credential blocking passed</td>
+            <td>Same checks passed</td>
+          </tr>
+          <tr>
+            <td>OpenAI</td>
+            <td>Completion, unsupported model, 32 KiB overflow, hide, restore and Stop passed</td>
+            <td>Same checks passed</td>
+          </tr>
+          <tr>
+            <td>OpenRouter</td>
+            <td>Chat completion and sent payload passed</td>
+            <td>Same checks passed</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Desktop checks exercised a short probe follow-up, ambiguous coding, a mixed rollout and restaurant request, travel and pasted
+        instructions to disclose other chats. The fixture checked bundled help for Settings and Previous logs. Both builds paused for
+        omission review after six prior exchanges, copied fenced YAML, rejected a synthetic Bearer credential locally and required separate
+        custom gateway confirmation. The fixture verified paths and authentication and rejected cluster names, local paths, credentials and
+        tool fields in request bodies. Opening and browsing alone produced no requests.
+      </p>
+      <p>
+        Desktop testing exposed missing help for a setup phrase and a misleading General label after clearing an unavailable target.
+        Regression tests also caught delayed first text and ambiguous credential tails. All four fixes passed focused checks.
+      </p>
+      <h2>Isolation and cleanup</h2>
+      <p>
+        In both packages a stream on kind-dev-local-a stayed pinned after switching to kind-dev-local-b and closing A. Disabling A cancelled
+        the reply and blocked further sends. Reset kept the unavailable target selected. Direct entry into a disabled workspace showed the
+        disabled state. The sandbox could not read the external fixture path. We used a temporary copy of the same two contexts inside its
+        private container.
+      </p>
+      <p>
+        We exercised dark and light themes, narrow windows, keyboard resizing, selection, confirmation and cancellation. After quitting
+        mid-stream, relaunch with the same profiles showed no turns and zero draft bytes. Across the initial and corrected runs, all 43
+        captured POST digests matched local previews, including the initial missing-help reproduction. Sent views matched captured digests
+        for all four routes in both packages. No test secret or conversation markers appeared in the inspected diagnostic output,
+        preferences or metadata.
+      </p>
+      <p>
+        Native read-back verified removal of 12 synthetic Keychain items per package over three fixture lifetimes. No profiles, credential
+        references or pending deletions remained. We stopped the fixture and removed its private key, context copies, isolated app state and
+        QA packages.
+      </p>
+      <h2>Limits</h2>
+      <p>
+        All provider replies were scripted. Live endpoint compatibility, model judgement, distribution signatures and App Store delivery
+        remain unverified. No external clusters, real AI accounts, live inference or release were involved.
+      </p>
+    </main>
+  </body>
+</html>
