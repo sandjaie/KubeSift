@@ -2,6 +2,10 @@
 
 Updated 2026-12-15. Current integration branch is `develop`.
 
+## Phase 2A.3 · Read-only AI agent
+
+- [Design for review](../../docs/superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md). Model-led investigation precedes [approved actions and provider qualification](../../docs/roadmap/roadmap.html#phase-2a4). Include a live OpenAI check with synthetic evidence on the two existing development kind clusters. Implementation and live verification have not started.
+
 ## Phase 2A.2 · Ask AI conversations
 
 - [Experience plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-2-conversation-experience.md) complete. [PR #45](https://github.com/sandjaie/KubeSift/pull/45) squash-merged into develop at `cd5512f2c51a6059f6ac21a1e853227acccb251f`. Its tree matches the final reviewed head `4362131cb83423baeff822c586ce3d475ba68aaf`.

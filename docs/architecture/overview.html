@@ -78,8 +78,8 @@
             <td>AI services, Phase 2</td>
             <td>
               <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">Native profile service</a> with a
-              credential vault, source-bound routing and provider catalogs. The <a href="#ai-conversations">conversation service</a>
-              owns text inference. Later services own read-only evidence, sharing policy and citations.
+              credential vault, source-bound routing and provider catalogs. The <a href="#ai-conversations">conversation service</a> owns
+              text inference. The planned <a href="#ai-agent">agent loop</a> reuses these services and native operations.
             </td>
           </tr>
         </table>
@@ -172,6 +172,19 @@
         summaries only if long investigations routinely lose needed context. Evaluate a model-specific threshold such as 75% with six recent
         exchanges retained against simpler replay. Follow the
         <a href="../security/security-model.html#future-ai-storage">summary safeguards</a>.
+      </p>
+      <h2 id="ai-agent">Model-led investigations and approved changes</h2>
+      <p>
+        The selected model plans an investigation and interprets observations. KubeSift supplies the current app capabilities, explicit
+        target and a small set of structured tools. Reuse native discovery, resource readers, logs, metrics and operation previews. Keep one
+        interface per capability across resource kinds. Avoid a diagnostic rules engine or a second copy of RBAC.
+      </p>
+      <p>
+        The native conversation service runs a bounded sequence of provider requests and tool results within one thread. Normalize complete
+        tool calls across adapters, validate scope locally, and return only permitted evidence with source IDs. Stop on cancellation,
+        expired bindings or budget exhaustion. Leave text chat available for models without tool support. The desktop bridge presents
+        activity and collects decisions. Only the app can authorize execution under the
+        <a href="../security/security-model.html#ai-actions">operation safeguards</a>.
       </p>
       <h2>Packaging and storage</h2>
       <p>

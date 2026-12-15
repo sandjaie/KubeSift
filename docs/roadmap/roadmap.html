@@ -92,19 +92,24 @@
               <td>1A–1F</td>
             </tr>
             <tr>
-              <td><a href="#phase-2a">2A · AI foundation</a></td>
-              <td>Controlled provider access and read-only tools</td>
+              <td><a href="#phase-2a">2A · Ask AI</a></td>
+              <td>Provider profiles and conversations</td>
               <td>Phase 1 services and UX</td>
             </tr>
             <tr>
-              <td><a href="#phase-2b">2B · Investigation</a></td>
-              <td>Evidence-backed diagnosis in the right-side panel</td>
-              <td>2A</td>
+              <td><a href="#phase-2a3">2A.3 · Read-only agent</a></td>
+              <td>Model-led investigation with controlled evidence sharing</td>
+              <td>2A.2 and existing readers</td>
             </tr>
             <tr>
-              <td><a href="#phase-2c">2C · Provider breadth</a></td>
-              <td>Verified provider and model compatibility for AI release</td>
-              <td>2A contracts, 2B evaluation</td>
+              <td><a href="#phase-2a4">2A.4 · Approved actions</a></td>
+              <td>Reviewed changes and verification</td>
+              <td>2A.3 and native operations</td>
+            </tr>
+            <tr>
+              <td><a href="#phase-2a5">2A.5 · Release readiness</a></td>
+              <td>Verified provider and package compatibility</td>
+              <td>2A.3 and 2A.4</td>
             </tr>
           </table>
         </div>
@@ -682,10 +687,8 @@
         </p>
       </section>
       <section id="phase-2a">
-        <h2>2A · AI providers, sharing and read-only tools</h2>
-        <p>
-          <strong>Outcome:</strong> securely connect the global AI panel to a configured provider and reusable Kubernetes query services.
-        </p>
+        <h2>2A · Ask AI and model-led operations</h2>
+        <p>Connect the global panel to the selected model, investigate a question and let the engineer approve a proposed fix.</p>
         <ul>
           <li>
             <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">2A.1</a> covers Claude, OpenAI and
@@ -701,98 +704,55 @@
             2A.2-2 · Conversation experience builds on the same service. Verify isolated session threads, search, rename, deletion, expanded
             workspace and restoration. Consolidate Settings → AI and simplify cluster navigation.
           </li>
-          <li>
-            2A.3 · Read-only tools. Verify explicit targets, RBAC denials, bounded local collection and cancellation. Keep collected
-            evidence local. Treat cluster content as untrusted data.
-          </li>
-          <li>
-            2A.4 · Evidence sharing. Require a reviewed sharing policy, field selection, redaction, preview and sent-content inspection
-            before enabling any transfer of collected cluster evidence. Exclude credentials and Secret values.
-          </li>
-          <li>
-            2A.5 · Foundation validation. Exercise routing, tool denial, sharing, cancellation and failure recovery together before 2B.
-          </li>
         </ul>
+        <h3 id="phase-2a3">2A.3 · Read-only agent</h3>
         <p>
-          <strong>Plan decisions:</strong> profile binding, unsupported model/tool behavior, token/data budgets, retention, retry/rate-limit
-          behavior and override changes during an investigation. Never silently fall back to another provider or key.
+          Start with a selected resource or a natural-language question. The model chooses the next read through a small set of
+          <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md">shared tools</a>. Cover built-in, OpenShift and
+          installed APIs through existing readers and discovery. Keep General chat independent of any cluster.
         </p>
         <p>
-          <strong>Exit:</strong> synthetic tests prove correct profile routing, denied tools and protected data handling; cancellation and
-          provider errors preserve workspace state. No AI mutation tools.
+          Include the <a href="../security/security-model.html#ai-investigation">minimum sharing controls</a> before the first real evidence
+          leaves the app. Verify evidence citations, missing data, denied access, partial results, scope changes, cancellation and stale
+          targets. No mutation, container execution or local commands in this increment.
         </p>
         <p>
-          <strong>Artifacts:</strong> approved AI foundation spec/plan, tool/provider contracts and security evaluation report linked to the
-          owning security model.
+          <strong>Exit criterion</strong> — demonstrate a real investigation with a configured OpenAI profile and disposable kind fixtures.
+          Verify isolation across both local clusters, answer quality against known evidence and the exact sanitized content sent. Exercise
+          deterministic failure cases with synthetic transports.
         </p>
-      </section>
-      <section id="phase-2b">
-        <h2>2B · Evidence-backed investigation</h2>
+        <h3 id="phase-2a4">2A.4 · Approval-based actions and sensitive evidence</h3>
         <p>
-          <strong>Outcome:</strong> select a failing Pod, ask for investigation and receive a likely diagnosis grounded in its actual
-          cluster evidence.
-        </p>
-        <ul>
-          <li>
-            Correlate Pod state, events, relevant workload configuration, bounded logs and available metrics; retain evidence identity and
-            collection time.
-          </li>
-          <li>
-            Show observations, hypotheses, unknowns and next checks with citations that open the captured evidence. Preserve the
-            investigation’s target while the user browses elsewhere.
-          </li>
-          <li>
-            Handle missing/forbidden/stale evidence, provider failures and conflicting sources honestly. Historical metrics are conditional
-            on an existing accessible source; Prometheus metrics are not logs.
-          </li>
-          <li>
-            Evaluate representative missing configuration, image pull, crash, resource pressure and scheduling scenarios using synthetic
-            fixtures.
-          </li>
-        </ul>
-        <p>
-          <strong>Plan decisions:</strong> capture freshness, evidence retention, context refresh/review, citation navigation and criteria
-          for useful versus unsupported diagnoses. AI recommendations do not authorize operations.
+          Extend the investigation with proposed fixes, explicit confirmation, execution through existing operations and outcome checks.
+          Review sensitive evidence categories separately before permitting any additional sharing. Follow the
+          <a href="../security/security-model.html#ai-actions">approval rules</a>. Keep credentials and Secret values out of provider
+          requests.
         </p>
         <p>
-          <strong>Exit:</strong> the failing-Pod journey produces traceable evidence and useful uncertainty; fabricated citations and
-          unsupported certainty are caught by evaluation. Missing observability does not block basic status/events/log investigation.
+          <strong>Exit criterion</strong> — verify rejection, invalidated previews, successful execution, failed or uncertain outcomes and
+          post-change checks. Require a fresh decision on a revised proposal. Distinguish supported operations from unavailable ones.
         </p>
-        <p><strong>Artifacts:</strong> investigation spec/plan, small scenario corpus and reviewed diagnosis/evidence report.</p>
-      </section>
-      <section id="phase-2c">
-        <h2>2C · Provider breadth and AI release readiness</h2>
+        <h3 id="phase-2a5">2A.5 · Compatibility and release readiness</h3>
         <p>
-          <strong>Outcome:</strong> users can choose verified providers with their own API keys while retaining the same safeguards and
-          investigation experience.
-        </p>
-        <ul>
-          <li>
-            Qualify Claude, OpenAI, OpenRouter and compatible gateways for evidence-backed investigations beyond basic text chat. Evaluate
-            further APIs against explicit compatibility contracts. A listed model may lack the necessary operations.
-          </li>
-          <li>
-            Validate streaming, tool calls, cancellation, errors, context limits and model capability negotiation per adapter. Make
-            unsupported models understandable.
-          </li>
-          <li>
-            Repeat routing/redaction and diagnosis checks across supported providers; document endpoint, model and key setup. Distinguish
-            API access from subscription or CLI credentials.
-          </li>
-        </ul>
-        <p>
-          <strong>Exit:</strong> tested provider/model support matrix and reviewed AI release evidence; per-cluster overrides remain
-          reliable with no implicit cross-provider fallback.
+          Qualify Claude, OpenAI, OpenRouter and compatible gateways by model and operation. Validate streaming, tool calling, cancellation,
+          limits, errors, routing, redaction and approval handling. Evaluate representative configuration, image pull, crash, resource
+          pressure and scheduling failures. Preserve uncertainty when evidence is missing.
         </p>
         <p>
-          <strong>Artifacts:</strong> adapter specs/plans as needed, provider compatibility report and updated user guide. AI remediation
-          remains a separate future design, not an implicit Phase 2 deliverable.
+          <strong>Exit criterion</strong> — publish a tested capability matrix, evaluation report and setup guide with direct and sandbox
+          results. Separate simulated and live tests and explain text-only models. Never silently substitute a model, key or provider.
+          Release requires separate authorization.
         </p>
       </section>
       <section id="ai-follow-ups">
         <h2>Optional AI follow-ups</h2>
-        <p>Prioritize evidence-backed investigation. These candidates have no assigned release and do not block Phase 2B.</p>
+        <p>These candidates have no assigned release and do not block read-only investigation.</p>
         <ul>
+          <li>
+            Extend reviewed actions to container commands and local CLIs such as kubectl, oc, Helm and cloud tools. Verify exact command
+            approval, target binding and execution constraints separately for direct and sandbox builds. Do not rely on local CLIs for
+            ordinary resource inspection.
+          </li>
           <li>
             If investigations need to survive relaunch, design opt-in encrypted local history after a
             <a href="../security/security-model.html#future-ai-storage">storage and retention review</a>.
@@ -849,9 +809,10 @@
             </tr>
           </table>
         </div>
+        <p>Each Phase 2 increment requires a reviewed specification before implementation.</p>
         <p>
-          Each Phase 2 increment requires a reviewed specification before implementation. Future integrations, Windows/Linux, extensions and
-          AI remediation require explicit scope decisions.
+          <span id="phase-2b">Historical 2B investigation scope now belongs to <a href="#phase-2a3">2A.3</a>.</span>
+          <span id="phase-2c">Historical 2C provider qualification now belongs to <a href="#phase-2a5">2A.5</a>.</span>
         </p>
       </section>
       <footer>

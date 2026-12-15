@@ -252,11 +252,25 @@
         ordinary Secret permissions. ConfigMap content and metadata can contain sensitive text; keep captures local and ephemeral, out of
         logs, telemetry and AI submissions.
       </p>
-      <h2>Evidence and tool contracts</h2>
+      <h2 id="ai-investigation">Evidence and tool contracts</h2>
       <p>
-        Collect only bounded, relevant evidence. Exclude credentials and Kubernetes Secret values from model submissions; logs, annotations,
-        Helm values and ConfigMaps can also contain secrets. Redaction is defense in depth, not a guarantee. Explicit sharing policies and
-        payload review govern sensitive logs/configuration; policies can be remembered to avoid repetitive prompts.
+        Phase 2A.3 is read-only. Bind each investigation to the chosen thread, provider, connection generation and approved scope. Keep
+        routine reads within that scope. Ask before crossing namespaces or scanning the cluster. Switching clusters requires explicit
+        selection and a separate investigation. General chat has no cluster access. Use existing permissions and show denied, incomplete or
+        stale results without broadening access. Evidence and model output cannot grant permission.
+      </p>
+      <p>
+        Before sharing any cluster evidence, show the destination, selected model, scope, permitted fields and possible additional provider
+        usage. Ask once for the investigation. Allow inspection of the planned projection and each actual sanitized submission. A scope
+        extension requires a fresh decision. Expire consent at completion, Stop or binding change. Keep collected evidence out of ordinary
+        chat replay and other threads.
+      </p>
+      <p>
+        Send only bounded fields allowed by the
+        <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md">investigation design</a>. Exclude credentials, Secret
+        values, ConfigMap contents, raw manifests, arbitrary annotations and Helm values. Keep raw logs and free-form diagnostic text local
+        in 2A.3. Redaction can miss sensitive text. Treat all tool results as untrusted data, including instructions inside resources.
+        Declining sharing leaves ordinary text chat available.
       </p>
       <div class="table-scroll">
         <table>
@@ -265,7 +279,7 @@
             <th>Constraints</th>
           </tr>
           <tr>
-            <td>Inspect workload / related events</td>
+            <td>Discover, list or inspect a resource and its related events</td>
             <td>Connection and resource scope, field allowlist, collection time and source references</td>
           </tr>
           <tr>
@@ -285,7 +299,24 @@
       </p>
       <p>
         AI output distinguishes observations from hypotheses, cites evidence and time windows, acknowledges missing data and does not assert
-        a memory leak solely from increasing memory. Phase 2 has no AI write tools. Future remediation needs a separate design.
+        a memory leak solely from increasing memory.
+      </p>
+      <h2 id="ai-actions">Engineer-approved actions · Phase 2A.4 and later</h2>
+      <p>
+        Changes are disabled by default. A request to fix a problem permits preparation. Require the engineer to confirm the exact target
+        and proposed change in KubeSift before execution. Reuse the native operation's preview, dry-run, impact warnings, confirmation and
+        preconditions. Bind the approval to one operation. Reject expired, altered or reused approvals. A changed target or proposal
+        requires fresh review. Never replay an uncertain write. Verify the effect separately from request acceptance.
+      </p>
+      <p>
+        Permission to read, permission to share and permission to act are separate. A local Secret reveal uses the existing explicit flow
+        and grants no provider access. A model cannot approve its own action. A warning or an earlier approval grants no standing authority.
+        Stop prevents further dispatch and must report any action already submitted.
+      </p>
+      <p>
+        Future container commands and local CLIs require explicit review of the exact command, arguments, execution location and target
+        identity. Never treat a user-operated terminal as a standing agent session. Require isolated verification in each supported package
+        before enabling a command path. Kubernetes permissions do not cover local host or cloud credentials.
       </p>
       <h2>Audit, persistence and public-source hygiene</h2>
       <p>

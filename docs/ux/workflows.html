@@ -418,7 +418,7 @@
         or assistant preferences in Settings → AI. Revisit style and model-specific sampling controls only when provider defaults lead to
         demonstrated problems.
       </p>
-      <h3>Later evidence-backed investigations</h3>
+      <h3 id="ai-investigations">Ask AI investigations · Phase 2A.3</h3>
       <p>
         A new investigation inherits available cluster/resource context. On pages without a resource, show the current cluster or an
         explicit no-target state; request a target before cluster tools run. Existing investigations remain bound to their original target
@@ -429,6 +429,22 @@
         Show provider/model, effective override and read-only tool status. Findings cite evidence identifiers with collection timestamps and
         links to inspected status, logs, configuration or metrics. Separate observations, hypotheses, unknowns and next checks; do not
         equate increasing memory or exit code alone with a confirmed cause.
+      </p>
+      <p>
+        Accept a question about the selection or a question with no resource selected. Before sharing evidence, show a single investigation
+        review with destination, permitted fields, usage notice and a choice to investigate or stay in text chat. Keep the fixed cluster and
+        scope visible. Show the current read, a compact activity list and Stop. Ask for the missing target when ambiguous. Explain why wider
+        access is needed before offering to expand scope. Declining leaves the current evidence available. Show partial coverage explicitly.
+      </p>
+      <h3 id="ai-approval">Review a proposed fix · Phase 2A.4</h3>
+      <p>
+        Explain the responsibility at setup and at first use of actions. “AI can make mistakes. Review the target, proposed changes and
+        possible impact before you approve. You are responsible for the operations you authorize.”
+      </p>
+      <p>
+        Show the reason, cluster, namespace, resource, exact diff or action, expected impact and preview result in the existing operation
+        review. Let the engineer confirm or reject it. Preserve stronger confirmations such as typing a resource name. Show submission and
+        observed outcome separately. Keep the investigation usable after a rejection.
       </p>
       <h3>Request inspection from Phase 2A.2 onward</h3>
       <p>

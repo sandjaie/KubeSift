@@ -48,7 +48,7 @@
           Phase 1: full operations client delivered incrementally, with independent cluster tabs and clearly visible cluster/namespace
           identity.
         </li>
-        <li>Phase 2: AI investigation based on actual cluster evidence; AI is a core product capability.</li>
+        <li>Phase 2 covers evidence-backed AI investigation and engineer-approved actions.</li>
         <li>macOS first; Windows/Linux later. OpenShift, EKS and AKS are compatibility targets.</li>
         <li>Reuse local kubeconfigs and existing oc login, AWS CLI SSO and Azure CLI authentication workflows.</li>
         <li>
@@ -64,9 +64,19 @@
       </p>
       <p>
         Redirect unrelated requests such as travel planning, entertainment or general coding projects. Answer only the operational part of a
-        mixed request. Use thread context for follow-ups and ask for clarification when the operational link is unclear. Explain
-        user-reviewed actions without executing them. Distinguish guidance based on app help and user reports from
-        <a href="../roadmap/roadmap.html#phase-2b">later evidence-backed diagnosis</a>.
+        mixed request. Use thread context for follow-ups and ask for clarification when the operational link is unclear. General chat can
+        explain actions without accessing a cluster.
+      </p>
+      <p>
+        In a cluster conversation, start from a selected resource or a natural-language question. The selected model chooses what to
+        inspect, interprets evidence and proposes a fix. Support namespaced and cluster-scoped resources across the
+        <a href="feature-matrix.html#ai-investigation">resource inventory</a>, including installed APIs. Describe gaps in coverage and
+        distinguish evidence from inference. A partial scan cannot establish cluster health.
+      </p>
+      <p>
+        Let the engineer authorize a specific proposed action and inspect the outcome. Apply the
+        <a href="../security/security-model.html#ai-actions">approval rules</a> and
+        <a href="../roadmap/roadmap.html#phase-2a">phased delivery sequence</a>.
       </p>
       <h2>Phase 1 capabilities</h2>
       <div class="table-scroll">
