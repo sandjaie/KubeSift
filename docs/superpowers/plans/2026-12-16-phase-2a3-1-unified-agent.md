@@ -256,7 +256,7 @@ if activeID != "" || pending != nil || finalCharge != retainedBytes { t.Fatal("l
 - [x] Inspect first and subsequent request bodies. Confirm direct answer or clarification uses one submission and zero model reads, same-thread follow-ups retain useful history, fresh reads cite only new snapshots and no tool result reaches another chat. Include forged IDs, an excluded grant, a changed endpoint, safe gateway retry and secret-shaped output across chunk boundaries.
 - [x] Exercise all depths at and beyond the limits with a controlled clock. Stop during stream, reader I/O and approval. Verify no work resumes after deletion, out-of-order events, invalidated connection or quit. Test 64 KiB overflow as results accumulate, missing history and an unsupported tool model with explicit reads-off recovery. Preserve gaps on completed answers. Reserve the “No live evidence used” label for answers without live evidence.
 - [x] Rerun both focused commands and `go test -race ./internal/ai ./internal/investigation ./internal/desktop -count=1` for PASS. Update AI package documentation to point to the [architecture pages](../../architecture/ai/index.html). Commit `test: phase2a3.1-task8 verify unified conversations and isolation`.
-- [ ] Complete the PR 2 integration gate below.
+- [x] Complete the PR 2 integration gate below.
 
 ## Integration gate
 
@@ -274,7 +274,7 @@ Run the following gate on each complete PR candidate. Check each item only after
 - [x] Full automated checks and stable bindings.
 - [x] Direct package acceptance, full journey matrix and sandbox compatibility result or gap.
 - [x] Whole-PR review and targeted follow-ups.
-- [ ] Ready PR, verified squash merge and checkpoint.
+- [x] Ready PR, verified squash merge and checkpoint.
 
 **Files** · Create `docs/superpowers/validation/phase-2a3-1.html` in PR 1 and extend it in PR 2. Update `docs/superpowers/validation/index.html`, `docs/product/feature-matrix.html`, this plan and `.superpowers/sdd/status.md`. Sync verified behavior with `docs/ux/workflows.html`, `docs/ux/mocks/index.html` and the affected architecture pages. No progress log in the roadmap.
 
