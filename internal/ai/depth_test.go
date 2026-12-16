@@ -7,8 +7,10 @@ Important: Keep private data local and use explicit targets.
 package ai
 
 import (
+	"encoding/json"
 	"fmt"
 	"github.com/sandjaie/KubeSift/internal/kube"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -67,7 +69,18 @@ func TestDepthLimits(t *testing.T) {
 				a, s, f, q := agentFixture(t)
 				q.Depth = tc.depth
 				n := 0
-				s.transport = transport(func(*http.Request) (*http.Response, error) {
+				s.transport = transport(func(req *http.Request) (*http.Response, error) {
+					body, _ := io.ReadAll(req.Body)
+					var request struct {
+						System     string
+						ToolChoice *struct{ Type string } `json:"tool_choice"`
+					}
+					if json.Unmarshal(body, &request) != nil || !strings.Contains(request.System, fmt.Sprintf(`"remainingCalls":%d`, tc.calls-n)) {
+						t.Error("missing remaining allowance at step", n)
+					}
+					if (n == tc.calls) != (request.ToolChoice != nil && request.ToolChoice.Type == "none") {
+						t.Error("expected tool use disabled only at the final step", n)
+					}
 					n++
 					if n == tc.calls+1 && !more {
 						return sse(agentText), nil

@@ -92,7 +92,7 @@ func (w *agentWorker) validate() error {
 }
 
 var citation = regexp.MustCompile(`\[(E[0-9]+)\]`)
-var agentLimit = errors.New("Investigation call limit reached. Coverage is incomplete.")
+var agentLimit = errors.New("The requested reads exceed the investigation limit. Narrow the scope or choose a deeper investigation.")
 
 func (w *agentWorker) loop(p prepared) error {
 	b := w.b
@@ -103,9 +103,10 @@ func (w *agentWorker) loop(p prepared) error {
 	seen := map[string]bool{}
 	var steps []agentStep
 	l := depthLimits(w.q.Depth)
+	remaining := l.calls
 	for n := 0; n <= l.calls; n++ {
 		if n > 0 {
-			p, e = agentRequest(b, w.q, steps)
+			p, e = agentRequest(b, w.q, steps, remaining)
 			if e != nil {
 				return e
 			}
@@ -146,21 +147,38 @@ func (w *agentWorker) loop(p prepared) error {
 				}
 			})
 		}
-		if len(seen)+len(reply.Calls) > l.calls {
+		if remaining == 0 {
 			return agentLimit
 		}
 		reads := make([]inv.Read, len(reply.Calls))
 		for i, c := range reply.Calls {
 			if seen[c.ID] {
-				return unsupportedAgent
+				return repeatedCall
 			}
 			seen[c.ID] = true
 			reads[i], e = inv.Parse(c)
 			if e != nil {
-				return unsupportedAgent
+				return invalidCall
 			}
 		}
-		if e = w.update(func(_ *thread, _ *record, v *Turn) { v.Run.RemainingCalls -= len(reads) }); e != nil {
+		if len(reads) > remaining {
+			// Do not run or replay any part of an oversized batch. Use one
+			// remaining submission for a summary only if prior results exist.
+			if len(steps) == 0 {
+				return agentLimit
+			}
+			remaining = 0
+			if e = w.update(func(_ *thread, _ *record, v *Turn) {
+				v.Run.RemainingCalls = 0
+				v.Run.Partial = true
+				v.Run.Activity = append(v.Run.Activity, "Read limit · Skipped batch and requested a summary")
+			}); e != nil {
+				return e
+			}
+			continue
+		}
+		remaining -= len(reads)
+		if e = w.update(func(_ *thread, _ *record, v *Turn) { v.Run.RemainingCalls = remaining }); e != nil {
 			return e
 		}
 		step := agentStep{Reply: agentReply{Calls: reply.Calls}}

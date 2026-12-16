@@ -87,3 +87,41 @@ data: [DONE]
 		}
 	}
 }
+
+func TestAgentCompletionMetadata(t *testing.T) {
+	// Some compatible endpoints include optional metadata even when it is empty.
+	raw := strings.Replace(agentPair, `"choices":`, `"error":null,"choices":`, 1)
+	raw = strings.Replace(raw, `"delta":{`, `"delta":{"annotations":[],"refusal":"",`, 1)
+	got, err := decodeAgent(strings.NewReader(raw), "openai", "")
+	if err != nil || len(got.Calls) != 2 {
+		t.Fatal(err, len(got.Calls))
+	}
+}
+
+func TestAgentProtocolErrors(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{strings.Replace(agentPair, "discover", "untrustedTool", 1), "invalid tool call"},
+		{strings.Replace(agentPair, "first", "second", 1), "reused a tool call ID"},
+		{strings.Replace(agentPair, `"finish_reason":"tool_calls"`, `"finish_reason":"length"`, 1), "stopped early"},
+		{strings.Replace(agentPair, `"delta":{`, `"delta":{"refusal":"private",`, 1), "declined"},
+		{strings.TrimSuffix(agentPair, "data: [DONE]\n\n"), "incomplete"},
+		{strings.Replace(agentPair, `"delta":{`, `"delta":{"untrustedTool":{},`, 1), "format"},
+		{strings.Replace(agentPair, `"delta":{`, `"delta":{"annotations":[{}],`, 1), "format"},
+		{strings.Replace(agentPair, `"choices":`, `"error":{"message":"private"},"choices":`, 1), "format"},
+	} {
+		r, err := decodeAgent(strings.NewReader(tc.raw), "openai", "")
+		if err == nil || !strings.Contains(err.Error(), tc.want) || len(r.Calls) > 0 || r.Text != "" || strings.Contains(err.Error(), "private") || strings.Contains(err.Error(), "untrustedTool") {
+			t.Errorf("want safe %q error with no calls, got %v, %d calls", tc.want, err, len(r.Calls))
+		}
+	}
+}
+
+func TestAgentClaudeStopReason(t *testing.T) {
+	for reason, want := range map[string]error{"max_tokens": cutOff, "refusal": declinedAgent} {
+		raw := strings.Replace(claudeCall, `"stop_reason":"tool_use"`, `"stop_reason":"`+reason+`"`, 1)
+		r, err := decodeAgent(strings.NewReader(raw), "claude", "")
+		if err != want || len(r.Calls) != 0 || r.Text != "" {
+			t.Fatal(reason, err)
+		}
+	}
+}

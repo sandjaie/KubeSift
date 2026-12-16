@@ -9,16 +9,23 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"io"
 	"strings"
 )
+
+var incompleteAgent = errors.New("Investigation response was incomplete. Check the connection or gateway and retry.")
+var declinedAgent = errors.New("The provider declined the investigation. Rephrase the question.")
 
 func (s *Service) agentTurn(ctx context.Context, b binding, p prepared, key string) (out agentReply, err error) {
 	if len(p.body) > maxRequest || safeJSON(p.body, key, true) != nil {
 		return agentReply{}, unsafeText
 	}
 	err = s.streamWith(ctx, b, p, key, func(r io.Reader) error { var e error; out, e = decodeAgent(r, b.endpoint.Provider, key); return e })
+	if err == invalidStream {
+		return agentReply{}, unsupportedAgent
+	}
 	if err != nil {
 		return agentReply{}, err
 	}
@@ -49,11 +56,14 @@ func decodeAgent(r io.Reader, p Provider, key string) (agentReply, error) {
 		}
 		return d.completion(raw)
 	})
+	if e == invalidStream {
+		return agentReply{}, incompleteAgent
+	}
 	if e != nil {
 		return agentReply{}, e
 	}
 	if d.finish == "" || d.block != "" || (d.count == 0) != (d.finish == "stop") || d.count == 0 && strings.TrimSpace(d.text.String()) == "" {
-		return agentReply{}, unsupportedAgent
+		return agentReply{}, incompleteAgent
 	}
 	gate := outputGate{key: key}
 	text, e := gate.push(d.text.String(), true)
@@ -62,8 +72,11 @@ func decodeAgent(r io.Reader, p Provider, key string) (agentReply, error) {
 	}
 	seen := map[string]bool{}
 	for _, c := range d.calls[:d.count] {
-		if _, e := inv.Parse(c); e != nil || seen[c.ID] {
-			return agentReply{}, unsupportedAgent
+		if seen[c.ID] {
+			return agentReply{}, repeatedCall
+		}
+		if _, e := inv.Parse(c); e != nil {
+			return agentReply{}, invalidCall
 		}
 		if checkText(c.ID) != nil || key != "" && strings.Contains(c.ID, key) || safeJSON(c.Arguments, key, false) != nil {
 			return agentReply{}, unsafeText
@@ -102,7 +115,7 @@ func (d *agentDecoder) completion(raw string) error {
 			Delta  map[string]json.RawMessage
 		}
 	}
-	if json.Unmarshal([]byte(raw), &f) != nil || f.Error != nil {
+	if json.Unmarshal([]byte(raw), &f) != nil || f.Error != nil && string(f.Error) != "null" {
 		return unsupportedAgent
 	}
 	if len(f.Choices) == 0 && f.Usage != nil {
@@ -123,6 +136,19 @@ func (d *agentDecoder) completion(raw string) error {
 		case "role":
 			if string(v) != "\"assistant\"" {
 				return unsupportedAgent
+			}
+		case "annotations":
+			var annotations []json.RawMessage
+			if json.Unmarshal(v, &annotations) != nil || len(annotations) != 0 {
+				return unsupportedAgent
+			}
+		case "refusal":
+			var refusal string
+			if json.Unmarshal(v, &refusal) != nil {
+				return unsupportedAgent
+			}
+			if refusal != "" {
+				return declinedAgent
 			}
 		case "content":
 			var t string
@@ -153,7 +179,13 @@ func (d *agentDecoder) completion(raw string) error {
 			return unsupportedAgent
 		}
 	}
-	if c.Finish != "" && c.Finish != "stop" && c.Finish != "tool_calls" {
+	switch c.Finish {
+	case "", "stop", "tool_calls":
+	case "length":
+		return cutOff
+	case "content_filter":
+		return declinedAgent
+	default:
 		return unsupportedAgent
 	}
 	d.finish = c.Finish
@@ -174,7 +206,7 @@ func (d *agentDecoder) claude(raw string) error {
 			Stop       string `json:"stop_reason"`
 		}
 	}
-	if json.Unmarshal([]byte(raw), &f) != nil || f.Error != nil {
+	if json.Unmarshal([]byte(raw), &f) != nil || f.Error != nil && string(f.Error) != "null" {
 		return unsupportedAgent
 	}
 	if f.Type == "ping" {
@@ -197,6 +229,10 @@ func (d *agentDecoder) claude(raw string) error {
 		switch f.Delta.Stop {
 		case "end_turn", "stop_sequence":
 			d.finish = "stop"
+		case "max_tokens":
+			return cutOff
+		case "refusal":
+			return declinedAgent
 		case "tool_use":
 			d.finish = "tool_calls"
 		default:

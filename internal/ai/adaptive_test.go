@@ -76,6 +76,13 @@ func TestOversizedBatch(t *testing.T) {
 	n := 0
 	s.transport = transport(func(req *http.Request) (*http.Response, error) {
 		n++
+		body, _ := io.ReadAll(req.Body)
+		if n == 9 {
+			if !strings.Contains(string(body), `"tool_choice":{"type":"none"}`) || strings.Contains(string(body), `"second"`) || !strings.Contains(string(body), "E1") {
+				t.Error("expected only prior evidence and a final answer without tools")
+			}
+			return sse(agentText), nil
+		}
 		if n < 8 {
 			return sse(strings.Replace(claudeCall, "first", fmt.Sprint(n), 1)), nil
 		}
@@ -86,7 +93,30 @@ func TestOversizedBatch(t *testing.T) {
 	startAgent(t, a, q)
 	a.workers.Wait()
 	v := settled(t, a, q.ThreadID)
-	if n != 8 || f.reads.Load() != 7 || v.Problem != agentLimit.Error() || v.Capabilities.Multiple != "supported" {
+	if n != 9 || f.reads.Load() != 7 || v.Problem != "" || v.Capabilities.Multiple != "supported" || !v.Turns[0].Run.Partial || !strings.Contains(v.Turns[0].Answer, "[E1]") {
 		t.Fatal(v)
+	}
+}
+
+func TestOversizedFirstBatch(t *testing.T) {
+	a, s, f, q := agentFixture(t)
+	start := strings.Index(claudeCall, `data: {"type":"content_block_start"`)
+	end := strings.Index(claudeCall, `data: {"type":"message_delta"`)
+	var raw strings.Builder
+	raw.WriteString(claudeCall[:start])
+	for i := 0; i < 9; i++ {
+		raw.WriteString(strings.NewReplacer(`"index":0`, fmt.Sprintf(`"index":%d`, i), "first", fmt.Sprint(i)).Replace(claudeCall[start:end]))
+	}
+	raw.WriteString(claudeCall[end:])
+	n := 0
+	s.transport = transport(func(*http.Request) (*http.Response, error) {
+		n++
+		return sse(raw.String()), nil
+	})
+	startAgent(t, a, q)
+	a.workers.Wait()
+	v := settled(t, a, q.ThreadID)
+	if n != 1 || f.reads.Load() != 0 || v.Problem != agentLimit.Error() {
+		t.Fatal(n, f.reads.Load(), v.Problem)
 	}
 }

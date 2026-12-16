@@ -172,7 +172,7 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 		if start {
 			q.reviewedAt = t.expires.Add(-5 * time.Minute)
 		}
-		p, e := agentRequest(b, q, nil)
+		p, e := agentRequest(b, q, nil, l.calls)
 		if e != nil {
 			return e
 		}

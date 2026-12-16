@@ -90,7 +90,7 @@ if len(body) > 8<<10 || bytes.Contains(body, []byte(privateMarker)) { t.Fatal("u
 
 **Files** · Create `internal/ai/{agent_wire.go,agent_stream.go,agent_wire_test.go,agent_stream_test.go}`. Modify `internal/ai/{chat_transport.go,chat_stream.go}` only to share transport and framing helpers. Retain ordinary text decoder tests.
 
-**Interfaces** · Import `internal/investigation` as `inv`. Define `agentReply{Text string, Calls []inv.Call}`, `agentStep{Reply agentReply, Results []inv.Result}`, `agentRequest(b binding, q Investigation, steps []agentStep) (prepared, error)` and `(*Service).agentTurn(ctx context.Context, b binding, p prepared, key string) (agentReply, error)`. Define `Investigation{ThreadID, Model, Question string, Depth Depth, Context ContextHints, Scope inv.Scope, ConfirmedEndpoint *Endpoint}`. Use complete validated turns before dispatching any call.
+**Interfaces** · Import `internal/investigation` as `inv`. Define `agentReply{Text string, Calls []inv.Call}`, `agentStep{Reply agentReply, Results []inv.Result}`, `agentRequest(b binding, q Investigation, steps []agentStep, remaining int) (prepared, error)` and `(*Service).agentTurn(ctx context.Context, b binding, p prepared, key string) (agentReply, error)`. Define `Investigation{ThreadID, Model, Question string, Depth Depth, Context ContextHints, Scope inv.Scope, ConfirmedEndpoint *Endpoint}`. Use complete validated turns before dispatching any call.
 
 - [x] Write `TestAgentWire` and `TestAgentStream` with synthetic OpenAI, OpenRouter and Claude event streams, including a prefixed gateway. Split JSON, UTF-8 and call IDs across frames. Exercise interleaved calls, missing terminators, only text, bad types, injected prose, unknown tools, duplicate IDs, limits, credential sentinels and unsupported models.
 
@@ -137,6 +137,8 @@ if bytes.Contains(ordinary.body, []byte(evidenceMarker)) { t.Fatal("chat replay"
 - [x] Add `Investigation bool` and `Run *RunView` to `Turn` using named constructors. Deep-copy nested views on publication. Exclude all investigation turns from ordinary `buildRequest` replay and reject their IDs in `prepare` retry. Reinvestigation starts with fresh review and evidence. Allow only issued references in the current run to act as citations. Mark unsupported or missing citations as unverified. Never represent a provider assertion as a completed operation.
 - [x] With deterministic turns vary the evidence for the same rollout question and verify different follow-up reads. Test a denied Node read, missing historical metrics, unavailable Route backends and an unverified scrape. Assert citation and gap handling. Keep the sequence in test fixtures only.
 - [x] Run `go test -race ./internal/ai ./internal/investigation` for PASS. Commit **feat: phase2a3-task5 orchestrate scoped read-only investigations**.
+
+- [x] Send the remaining read allowance, reject oversized batches intact and request a summary of prior evidence within the selected limits. Distinguish invalid calls and interrupted replies from explicit feature rejection. Test all depths and provider formats with controlled responses.
 
 ### Task 6 · Bind desktop requests to live connections
 
