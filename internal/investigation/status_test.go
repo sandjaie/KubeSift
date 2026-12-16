@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/sandjaie/KubeSift/internal/kube"
+	networking "k8s.io/api/networking/v1"
 	"net/http"
 	"strings"
 	"testing"
@@ -20,7 +21,7 @@ func TestStatusEvidence(t *testing.T) {
 	for _, tc := range []struct{ kind, version, plural, body, want string }{
 		{"ServiceMonitor", "monitoring.coreos.com/v1", "servicemonitors", `"spec":{"endpoints":[{"path":"private"}]}`, "scrape status unverified"},
 		{"Ingress", "networking.k8s.io/v1", "ingresses", `"spec":{}`, "unavailable backend"},
-		{"Pod", "v1", "pods", `"spec":{"containers":[{"name":"private","resources":{"requests":{"cpu":"100m"},"limits":{"memory":"64Mi"}}}]},"status":{"startTime":"2026-01-01T01:00:00Z","containerStatuses":[{"name":"private","restartCount":4,"state":{"running":{"startedAt":"2026-01-02T01:00:00Z"}}}]}`, "100m 64Mi 2026-01-01 2026-01-02 \"restarts\":4"},
+		{"Pod", "v1", "pods", `"spec":{"containers":[{"name":"sidecar"},{"name":"private","resources":{"requests":{"cpu":"100m"},"limits":{"memory":"64Mi"}}}]},"status":{"startTime":"2026-01-01T01:00:00Z","containerStatuses":[{"name":"private","restartCount":4,"state":{"running":{"startedAt":"2026-01-02T01:00:00Z"}}}]}`, "100m 64Mi 2026-01-01 2026-01-02 \"restarts\":4"},
 		{"Deployment", "apps/v1", "deployments", `"spec":{"replicas":3},"status":{"updatedReplicas":2,"conditions":[{"type":"Progressing","status":"True","lastUpdateTime":"2026-01-02T01:00:00Z","message":"private"}]}`, "2026-01-02 \"updated\":2"},
 		{"HorizontalPodAutoscaler", "autoscaling/v2", "horizontalpodautoscalers", `"spec":{"maxReplicas":8,"metrics":[{"type":"Resource","resource":{"name":"cpu","target":{"type":"Utilization","averageUtilization":60}}}]},"status":{"currentMetrics":[{"type":"Resource","resource":{"name":"cpu","current":{"averageUtilization":88}}}]}`, "cpu 60 88"},
 		{"Ingress", "networking.k8s.io/v1", "ingresses", `"spec":{"rules":[{"host":"private","http":{"paths":[{"path":"/private","backend":{"service":{"name":"api","port":{"number":8080}}}}]}}]}`, "api 8080 relatedKind"},
@@ -62,6 +63,18 @@ func TestStatusEvidence(t *testing.T) {
 			s := readFixture(t, b, a, Read{Action: "inspect", Ref: "selected", Section: "overview"})
 			if tc.kind == "Pod" {
 				pinned := NewRunUntil(a.Scope, time.Now().Add(time.Minute), "private")
+				snapshot := readFixture(t, b, pinned, Read{Action: "inspect", Ref: "selected", Section: "overview"})
+				matched, others := 0, 0
+				for _, row := range snapshot.Result.Items {
+					if row["container"] == "selected-container" && row["limit.memory"] == "64Mi" && row["restarts"] != nil {
+						matched++
+					} else if row["container"] != nil {
+						others++
+					}
+				}
+				if matched != 1 || others != 1 {
+					t.Fatal("lost selected container", snapshot.Result)
+				}
 				h := readFixture(t, b, pinned, Read{Action: "metrics", Ref: "selected-container", Preset: "1h"})
 				if !h.Result.Partial || h.Result.Gap == "" {
 					t.Fatal("missing history", h)
@@ -83,5 +96,26 @@ func TestUnavailableRouteBackend(t *testing.T) {
 	s := Snapshot{}
 	if err := a.projectWorkflow(&s, kube.WorkflowItem{Resource: p, Fields: "{}"}, "routes"); err != nil || s.Result.Gap != "unavailable backend" {
 		t.Fatal(err, s.Result)
+	}
+}
+
+func TestReviewedHistoryTime(t *testing.T) {
+	a := NewRun(Scope{Connection: conn, Namespace: "shop"})
+	then := time.Date(2026, 12, 15, 10, 0, 17, 0, time.UTC)
+	a.HistoryWindow, a.HistoryEnd = "1h", then
+	later := then.Add(7 * time.Minute)
+	if !a.historyTime("1h", later).Equal(then) || !a.historyTime("6h", later).Equal(later) {
+		t.Fatal("history moved or wrong preset")
+	}
+}
+func TestUnapprovedBackendPorts(t *testing.T) {
+	for _, port := range []networking.ServiceBackendPort{{Number: 8080}, {Name: "private"}} {
+		a := NewRun(Scope{Connection: conn, Namespace: "shop"})
+		var s Snapshot
+		a.backend(&s, kube.ResourceRef{Connection: conn, Namespace: "other"}, networking.IngressBackend{Service: &networking.IngressServiceBackend{Name: "private", Port: port}})
+		i := s.Result.Items[0]
+		if len(i) != 2 || i["relatedKind"] != "Service" || i["ref"] == nil {
+			t.Error("unexpected backend detail", i)
+		}
 	}
 }

@@ -94,17 +94,28 @@ func (s *Service) historyIdentity(ctx context.Context, r HistoryRequest) (time.T
 	return m.CreationTimestamp.Time, nil
 }
 func (s *Service) ReadHistoricalMetrics(ctx context.Context, r HistoryRequest) (HistoricalMetrics, error) {
-	return s.readHistoricalMetrics(ctx, r, time.Now().UTC())
+	return s.ReadHistoricalMetricsAt(ctx, r, time.Now().UTC())
 }
 
-func (s *Service) readHistoricalMetrics(ctx context.Context, r HistoryRequest, now time.Time) (HistoricalMetrics, error) {
+// HistoryWindow aligns both previews and queries to the same fixed sampling grid.
+func HistoryWindow(preset string, anchor time.Time) (start, end time.Time, step int64) {
+	grid := map[string][2]int64{"1h": {3600, 30}, "6h": {21600, 120}, "24h": {86400, 300}}[preset]
+	if grid[1] == 0 {
+		return
+	}
+	end = time.Unix(anchor.Unix()/grid[1]*grid[1], 0).UTC()
+	return end.Add(-time.Duration(grid[0]) * time.Second), end, grid[1]
+}
+
+// ReadHistoricalMetricsAt accepts a native time anchor, never a model-supplied timestamp.
+func (s *Service) ReadHistoricalMetricsAt(ctx context.Context, r HistoryRequest, now time.Time) (HistoricalMetrics, error) {
 	var empty HistoricalMetrics
 	t := r.Resource
 	if validResource(t) != nil || t.APIVersion != "v1" || (t.Kind != "Node" && t.Kind != "Pod") || (t.Kind == "Node" && (t.Namespace != "" || r.Container != "")) || (t.Kind == "Pod" && (r.Container == "" || t.Namespace == "")) {
 		return empty, model.Fail("invalid", "Select an explicit Pod container or Node.")
 	}
-	preset, ok := map[string][2]int64{"1h": {3600, 30}, "6h": {21600, 120}, "24h": {86400, 300}}[r.Preset]
-	if !ok {
+	start, until, step := HistoryWindow(r.Preset, now)
+	if step == 0 {
 		return empty, model.Fail("invalid", "Unknown history range.")
 	}
 	s.mu.Lock()
@@ -126,8 +137,7 @@ func (s *Service) readHistoricalMetrics(ctx context.Context, r HistoryRequest, n
 	defer cancel()
 	stop := context.AfterFunc(h.ctx, cancel)
 	defer stop()
-	step := preset[1]
-	end := now.Unix() / step * step
+	end := until.Unix()
 	created, err := s.historyIdentity(ctx, r)
 	if err != nil {
 		return empty, err
@@ -137,7 +147,7 @@ func (s *Service) readHistoricalMetrics(ctx context.Context, r HistoryRequest, n
 	if grid.Before(earliest) {
 		grid = grid.Add(time.Duration(step) * time.Second)
 	}
-	out := HistoricalMetrics{Resource: t, Container: r.Container, SourceID: r.SourceID, Start: end - preset[0], EffectiveStart: max(end-preset[0], grid.Unix()), End: end, Step: step, CPUWindow: 300, CPU: HistoryMetric{State: "missing"}, Memory: HistoryMetric{State: "missing"}}
+	out := HistoricalMetrics{Resource: t, Container: r.Container, SourceID: r.SourceID, Start: start.Unix(), EffectiveStart: max(start.Unix(), grid.Unix()), End: end, Step: step, CPUWindow: 300, CPU: HistoryMetric{State: "missing"}, Memory: HistoryMetric{State: "missing"}}
 	labels := map[string]string{"node": t.Name, "id": "/"}
 	if t.Kind == "Pod" {
 		labels = map[string]string{"namespace": t.Namespace, "pod": t.Name, "container": r.Container}

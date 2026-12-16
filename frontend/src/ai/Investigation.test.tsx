@@ -387,3 +387,15 @@ test("budget stops stay visible in the turn", async () => {
   expect(host.textContent).toMatch(/0 reads left.*1 request left/);
   expect(host.textContent).toContain("Call limit reached");
 });
+test("successful new text submission clears expensive depth", async () => {
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
+  await choose("Investigation depth", "deep");
+  await click("Text only");
+  expect(chat.depth).toBe("quick");
+});
+test("streaming rejection takes precedence over unsupported tools", async () => {
+  api.ViewChat.mockResolvedValue({ ...view, version: 2, capabilities: { tools: "unsupported", streaming: "unsupported" } });
+  await act(async () => chat.open());
+  expect(host.textContent).toContain("does not support streaming");
+  expect(host.textContent).not.toContain("Use Text only or");
+});

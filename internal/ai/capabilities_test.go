@@ -66,6 +66,7 @@ func TestRejectedStreaming(t *testing.T) {
 	s.transport = transport(func(*http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: 422, Body: io.NopCloser(strings.NewReader(`{"error":{"code":"unsupported_parameter","param":"stream"}}`))}, nil
 	})
+	a.caps.observe(a.threads[q.ThreadID].bound, q.Model, 0, noTools)
 	text := Submission{ThreadID: q.ThreadID, Question: "hello", Model: q.Model}
 	submit(t, a, text)
 	v := settled(t, a, q.ThreadID)

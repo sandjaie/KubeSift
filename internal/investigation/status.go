@@ -39,9 +39,10 @@ func (a *Run) backend(s *Snapshot, p kube.ResourceRef, b networking.IngressBacke
 	}
 	ref := kube.ResourceRef{Connection: p.Connection, Kind: "Service", APIVersion: "v1", Namespace: p.Namespace, Name: b.Service.Name}
 	i := item{"relatedKind": "Service", "ref": a.resource(ref, "services")}
-	if a.Scope.covers(ref) {
-		i["name"] = ref.Name
+	if !a.Scope.covers(ref) {
+		return s.add(i)
 	}
+	i["name"] = ref.Name
 	port := b.Service.Port
 	if port.Name != "" {
 		i.port(intstr.FromString(port.Name))

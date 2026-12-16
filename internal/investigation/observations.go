@@ -35,6 +35,12 @@ func (b *Reader) helm(r Read, s *Snapshot) {
 	}
 	s.Result.Gap = "Open Helm to capture status for this release name."
 }
+func (a *Run) historyTime(preset string, now time.Time) time.Time {
+	if preset == a.HistoryWindow && !a.HistoryEnd.IsZero() {
+		return a.HistoryEnd
+	}
+	return now
+}
 func (b *Reader) observe(ctx context.Context, a *Run, r Read, s *Snapshot) error {
 	p := r.Target
 	if p.APIVersion != "v1" || p.Kind != "Pod" && p.Kind != "Node" {
@@ -94,7 +100,7 @@ func (b *Reader) observe(ctx context.Context, a *Run, r Read, s *Snapshot) error
 		return nil
 	}
 
-	h, e := b.k.ReadHistoricalMetrics(ctx, kube.HistoryRequest{SourceID: src.Revision, Resource: p, Container: r.containerName, Preset: r.Preset})
+	h, e := b.k.ReadHistoricalMetricsAt(ctx, kube.HistoryRequest{SourceID: src.Revision, Resource: p, Container: r.containerName, Preset: r.Preset}, a.historyTime(r.Preset, time.Now().UTC()))
 	if e != nil {
 		return e
 	}

@@ -203,8 +203,12 @@ func (b *Reader) inspect(ctx context.Context, a *Run, r Read, s *Snapshot) error
 		if !nameOK(v.Name) {
 			continue
 		}
-		key := model.ID()
-		a.containers[key] = container{p, v.Name}
+		c := container{p, v.Name}
+		key := "selected-container"
+		if a.containers[key] != c {
+			key = model.ID()
+			a.containers[key] = c
+		}
 		j := item{"container": key}
 		j.resources("request.", v.Resources.Requests)
 		j.resources("limit.", v.Resources.Limits)

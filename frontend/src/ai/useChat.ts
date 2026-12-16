@@ -124,10 +124,10 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   const depth = current?.depth ?? "quick";
   const caps = current?.model === current?.view.model ? current?.view.capabilities : undefined;
   const unavailable =
-    caps?.tools === "unsupported"
-      ? "This model does not support tools. Use Text only or change models."
-      : caps?.streaming === "unsupported"
-        ? "This model does not support streaming. Choose another model."
+    caps?.streaming === "unsupported"
+      ? "This model does not support streaming. Choose another model."
+      : caps?.tools === "unsupported"
+        ? "This model does not support tools. Use Text only or change models."
         : "";
   const canSetWindow = selection?.apiVersion === "v1" && (selection.kind === "Pod" || selection.kind === "Node");
   const includeHints = !current?.omitHints;
@@ -574,7 +574,10 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       q.previewID = p.reviewID;
       const result = await api.SendChat(q);
       if (!s.sessions.has(id)) return;
-      if (!retry) t.submitted = { id: result.activeRequestID, draft: q.question };
+      if (!retry) {
+        t.depth = "quick";
+        t.submitted = { id: result.activeRequestID, draft: q.question };
+      }
       t.payload = undefined;
       t.reviewed = undefined;
       merge(t, result.version < t.view.version ? t.view : result);

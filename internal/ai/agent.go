@@ -162,11 +162,11 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 			return capacity
 		}
 		caps := a.caps.lookup(b, q.Model)
-		if caps.Tools == "unsupported" {
-			return noTools
-		}
 		if caps.Streaming == "unsupported" {
 			return noStream
+		}
+		if caps.Tools == "unsupported" {
+			return noTools
 		}
 		q.reviewedAt = time.Now().UTC().Truncate(time.Second)
 		if start {
@@ -212,6 +212,7 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 		a.workers.Add(1)
 		w := agentWorker{a: a, ctx: ctx, q: q, b: b, id: t.ActiveRequestID, run: inv.NewRunUntil(q.Scope, deadline, q.Hints.Container)}
 		w.run.HistoryRevision = history
+		w.run.HistoryWindow, w.run.HistoryEnd = q.Hints.Window, q.reviewedAt
 		go w.execute(p)
 		return nil
 	})

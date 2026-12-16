@@ -8,6 +8,7 @@ package ai
 
 import (
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
+	"github.com/sandjaie/KubeSift/internal/kube"
 	"regexp"
 	"slices"
 	"time"
@@ -68,12 +69,12 @@ func (q Investigation) describe(scope wire) error {
 		scope["container"] = "selected-container"
 	}
 	if h.Window != "" {
-		d := map[string]time.Duration{"1h": time.Hour, "6h": 6 * time.Hour, "24h": 24 * time.Hour}[h.Window]
-		if d == 0 || q.reviewedAt.IsZero() || p == nil || p.APIVersion != "v1" || (p.Kind != "Pod" && p.Kind != "Node") {
+		start, end, step := kube.HistoryWindow(h.Window, q.reviewedAt)
+		if step == 0 || q.reviewedAt.IsZero() || p == nil || p.APIVersion != "v1" || (p.Kind != "Pod" && p.Kind != "Node") {
 			return inv.ErrInvalid
 		}
-		scope["windowStart"] = q.reviewedAt.Add(-d)
-		scope["windowEnd"] = q.reviewedAt
+		scope["windowStart"] = start
+		scope["windowEnd"] = end
 	}
 	return nil
 }

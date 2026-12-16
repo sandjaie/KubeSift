@@ -63,6 +63,8 @@ type container struct {
 }
 type Run struct {
 	HistoryRevision string
+	HistoryWindow   string
+	HistoryEnd      time.Time
 	Scope           Scope
 	expires         time.Time
 	objects         map[string]object
