@@ -264,8 +264,8 @@ Run the following gate on each complete PR candidate. Check each item only after
 
 ### PR 1 · Contracts
 
-- [ ] Full automated checks and stable bindings.
-- [ ] Direct package smoke, controlled journeys and sandbox compatibility result or gap.
+- [x] Full automated checks and stable bindings.
+- [x] Direct package smoke, controlled journeys and sandbox compatibility result or gap.
 - [ ] Whole-PR review and targeted follow-ups.
 - [ ] Ready PR, verified squash merge and checkpoint.
 

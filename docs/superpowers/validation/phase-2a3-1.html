@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sift in Ask AI · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a
+      ><a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>Index</h2>
+      <a href="../../index.html">Planning index</a>
+      <h2>Product</h2>
+      <a href="../../product/requirements.html">Requirements</a><a href="../../product/feature-matrix.html">Capabilities</a>
+      <h2>Architecture</h2>
+      <a href="../../architecture/overview.html">Overview</a><a href="../../architecture/decisions.html">Decisions</a>
+      <h2>Safeguards</h2>
+      <a href="../../security/security-model.html">Security and AI</a>
+      <h2>Delivery</h2>
+      <a href="../../roadmap/roadmap.html">Roadmap</a><a href="../../ux/workflows.html">UX workflows</a
+      ><a href="../../ux/mocks/index.html">Mockups</a>
+      <h2>Engineering</h2>
+      <a href="../../engineering/engineering.html">Playbook</a><a href="../../engineering/local-development.html">Local development</a
+      ><a href="../../engineering/toolchain.html">Toolchain</a
+      ><a href="../../engineering/kubernetes-development.html">Kubernetes references</a>
+      <h2>Superpowers</h2>
+      <a href="../index.html">Overview</a><a href="../specs/index.html">Specs</a><a href="../plans/README.html">Plans</a
+      ><a href="index.html" aria-current="page">Validation</a><a href="../evidence/index.html">Evidence</a>
+    </aside>
+    <header>
+      <a href="index.html">KubeSift / Validation</a>
+      <h1>Phase 2A.3.1 · Sift in Ask AI</h1>
+      <p>16 December 2026 · Local macOS acceptance</p>
+    </header>
+    <main id="content">
+      <p>
+        Follow the <a href="../plans/2026-12-16-phase-2a3-1-unified-agent.md">implementation plan</a>,
+        <a href="../specs/2026-12-16-phase-2a3-1-unified-agent-design.md">approved design</a> and
+        <a href="../../architecture/ai/index.html">architecture</a>. The
+        <a href="phase-2a3.html#investigation-budget">earlier acceptance gaps</a> remain open. These checks use synthetic inference. No
+        personal provider, company gateway, corporate cluster or live OpenAI test is part of this report.
+      </p>
+      <h2 id="contracts">2A.3.1-1 · Provider and tool contracts</h2>
+      <p>
+        On develop base 6f1c04d, 673b09c moved closed schemas beside native parsing. At 19090f4 controlled Claude Messages and
+        OpenAI-compatible streams covered Claude with both authentication methods, OpenAI, OpenRouter, gateway URLs, byte-split calls,
+        usage, correlation, refusal, incomplete replies and secret-shaped text. At 6471286 the registry admitted a complete batch before
+        dispatch. Tests used native and simulated sources and checked duplicate IDs, unknown calls, cancellation, forged identifiers,
+        invalid result fields and unavailable sources. The simulated source supports a narrow status subset. No MCP transport is present.
+      </p>
+      <p>
+        At 6471286 (0.5.0.194), both generations of the Wails bindings left the tree unchanged. The production build, repository checks
+        including 235 frontend tests, and race tests for AI, investigation, desktop, kube, helmreader, explorer and sources passed. Tests
+        with the macappstore tag passed for AI, investigation and desktop. Wails packaged the direct application and strict local signature
+        verification passed. The Go notices came from a local toolchain mirror with its license files. The linker and large bundle warnings
+        remain.
+      </p>
+      <p>
+        In the isolated direct package, General returned a text answer. A second chat opened empty. The cluster sidebar and expanded view
+        retained the old controls. Live and text gateway confirmations were separate. The fixture answered a concept without a read.
+        Declining a Node list produced a gap. Stop offered Retry. Text only sent no tools.
+      </p>
+      <p>
+        Independent kubectl reads and real app reads agreed. On kind-dev-local-a, shop/web-frontend had two of two replicas ready and
+        kubesift-explorer/missing-image reported ImagePullBackOff. On kind-dev-local-b, unselected discovery and list showed
+        billing/invoice-api at two of two. All three Sent views opened. The local HTTPS responder checked full requests for private markers
+        and recorded no prior turns on B.
+      </p>
+      <p>
+        The first aitest launch attempted synthetic profile setup on each failed open under an isolated home. macOS reported a missing
+        Keychain. No references or pending entries remained. The repeat test used a process-local fixture vault to avoid further system
+        dialogs. It verified chat behavior only. Native credential storage and sandbox interaction remain unverified. The sandbox copy built
+        and passed signature checks. The responder stopped, temporary certificates and copies were removed, and the isolated settings held
+        no fixture key.
+      </p>
+    </main>
+  </body>
+</html>
