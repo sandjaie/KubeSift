@@ -83,6 +83,9 @@ func (s *Service) streamWith(parent context.Context, b binding, p prepared, key 
 	case 401, 403:
 		return errors.New("Access denied. Review the profile key and model permissions.")
 	case 400, 404, 405, 422:
+		if rejected := rejectedFeature(res.Body); rejected != nil {
+			return rejected
+		}
 		return errors.New("Unsupported model or streaming endpoint. Check the model ID and gateway protocol.")
 	case 429:
 		return errors.New("Rate limited. Wait before retrying.")

@@ -5,7 +5,7 @@ Responsibilities: Support model choice, payload review, cancellation and deliber
 Important: Keep credentials and conversation content out of diagnostics.
 */
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { general, targetName, type ChatController } from "./useChat";
+import { depths, general, targetName, type ChatController } from "./useChat";
 import type { AIController } from "./useAISettings";
 import { ChatMessage } from "./ChatMessage";
 import { AIModelPicker } from "../settings/AIModelPicker";
@@ -71,8 +71,9 @@ export function InvestigationPanel({
       ) === i,
   );
   const scope = chat.scope;
-  const canInvestigate = v?.route.status === "configured" && !!scope && (!!scope.namespace || !!scope.selection || scope.clusterWide);
-  const ready = !disabled && !!t?.draft.trim() && !!t.model && !t.waiting && !chat.review;
+  const canInvestigate =
+    !chat.unavailable && v?.route.status === "configured" && !!scope && (!!scope.namespace || !!scope.selection || scope.clusterWide);
+  const ready = chat.caps?.streaming !== "unsupported" && !disabled && !!t?.draft.trim() && !!t.model && !t.waiting && !chat.review;
   const pending = chat.sessions.filter((s) => s.view.activeRequestID).length;
   return (
     <aside className="ai-panel chat-panel" tabIndex={-1} aria-label="Ask AI">
@@ -182,9 +183,50 @@ export function InvestigationPanel({
                   {!v.target.general && (
                     <>
                       <small>
-                        Read-only investigations can share names and status with this provider and make up to 9 billable requests. Log text
-                        stays local.
+                        Tools {chat.caps?.tools ?? "unknown"} · Streaming {chat.caps?.streaming ?? "unknown"}
                       </small>
+                      <label>
+                        Investigation depth
+                        <select aria-label="Investigation depth" value={chat.depth} onChange={(e) => chat.setDepth(e.target.value)}>
+                          {Object.entries(depths).map(([id, label]) => (
+                            <option key={id} value={id}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <small>
+                        These are maximums for one question. Deeper runs may cost more. Names and status may be shared. Log text stays
+                        local.
+                      </small>
+                      {(scope?.selection || scope?.projectUID) && (
+                        <div>
+                          <label className="ai-line">
+                            <input type="checkbox" checked={chat.includeHints} onChange={chat.toggleHints} />
+                            Include context hints
+                          </label>
+                          {chat.includeHints && (
+                            <small>
+                              {[chat.context.platform, chat.context.view, chat.context.container && "Selected container"]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </small>
+                          )}
+                          {chat.includeHints && chat.canSetWindow && (
+                            <label>
+                              Time window
+                              <select aria-label="Time window" value={chat.context.window} onChange={(e) => chat.setWindow(e.target.value)}>
+                                <option value="">No time hint</option>
+                                {["1h", "6h", "24h"].map((v) => (
+                                  <option key={v} value={v}>
+                                    Last {v}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+                        </div>
+                      )}
                       <button
                         type="button"
                         className="chat-link"
@@ -271,6 +313,10 @@ export function InvestigationPanel({
               )}
               <div className="chat-compose">
                 {active && last?.run && last.requestID === v?.activeRequestID && <small>Investigating · {last.run.scopeLabel}</small>}
+                {!active && (scope || chat.caps?.streaming === "unsupported") && chat.unavailable && (
+                  <small role="alert">{chat.unavailable}</small>
+                )}
+                {!active && scope && chat.depth !== "quick" && <small>{depths[chat.depth]}</small>}
                 {!active && scope && (
                   <div className="ai-line agent-scope">
                     <small>

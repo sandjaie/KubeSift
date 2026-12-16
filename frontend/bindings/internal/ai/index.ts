@@ -9,10 +9,12 @@ Important: Wails generates this glue; change Go contracts and regenerate rather 
 
 export type {
   Auth,
+  Capabilities,
   Catalog,
   Change,
   ChatTarget,
   ChatView,
+  ContextHints,
   DiscoveryRequest,
   Draft,
   Endpoint,

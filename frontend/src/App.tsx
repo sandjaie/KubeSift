@@ -245,15 +245,32 @@ export default function App() {
           clusterWide: false,
         }
       : undefined;
+  const [logHint, setLogHint] = useState<{ resource: ResourceRef; name: string }>();
+  const [historyHint, setHistoryHint] = useState<import("./metrics/HistoricalUsage").HistoryHint>();
+  const inputHint = workloads.activeSection === "Logs" ? logHint : workloads.activeSection === "Overview" ? historyHint : undefined;
+  const matchedHint =
+    dedicated &&
+    inputHint &&
+    visible &&
+    visible.kind === inputHint.resource.kind &&
+    visible.apiVersion === inputHint.resource.apiVersion &&
+    visible.uid === inputHint.resource.uid &&
+    visible.name === inputHint.resource.name &&
+    visible.namespace === inputHint.resource.namespace &&
+    sameConnection(visible.connection, inputHint.resource.connection)
+      ? inputHint
+      : undefined;
   const chat = useChat(
     aiSettings,
     chatTarget,
     {
       target: chatTarget,
-      screen: showHints ? workloads.activeSection : "",
+      screen: dedicated ? workloads.activeSection : "",
       kind: showHints ? workloads.kind : "",
     },
     investigationScope,
+    matchedHint?.name,
+    matchedHint && matchedHint === historyHint ? historyHint.window : "",
   );
   const clusterScoped = showingProjects || (!workflow && !showingHelm && workloads.clusterScoped);
   function leaveHelm(tab: string) {
@@ -811,6 +828,7 @@ export default function App() {
                 </p>
               )}
               <Workspace
+                onHistory={setHistoryHint}
                 onVisibleResource={onVisibleResource}
                 key={state.active}
                 tab={active}
@@ -968,6 +986,7 @@ export default function App() {
                 logs={
                   workloads.selection?.resource.kind === "Pod" && workloads.activeSection === "Logs" ? (
                     <PodLogs
+                      onContainer={setLogHint}
                       key={JSON.stringify(workloads.selection.resource)}
                       resource={workloads.selection.resource}
                       tab={state.active!}

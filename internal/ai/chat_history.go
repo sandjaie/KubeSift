@@ -64,8 +64,8 @@ func (a *Chats) open(target ChatTarget, create bool) (view ChatView, err error) 
 			return capacity
 		}
 		a.next++
-		view = ChatView{ThreadID: model.ID(), GroupID: group, Version: 1, Target: target, Route: b.route, Model: b.route.Model, Turns: []Turn{}, Status: "ready"}
-		a.threads[view.ThreadID] = &thread{ChatView: view, number: a.next, title: fmt.Sprintf("Chat %d", a.next), bound: b, sent: map[string]Payload{}, charge: reservation}
+		view = ChatView{Capabilities: a.caps.lookup(b, b.route.Model), ThreadID: model.ID(), GroupID: group, Version: 1, Target: target, Route: b.route, Model: b.route.Model, Turns: []Turn{}, Status: "ready"}
+		a.threads[view.ThreadID] = &thread{caps: a.caps, ChatView: view, number: a.next, title: fmt.Sprintf("Chat %d", a.next), bound: b, sent: map[string]Payload{}, charge: reservation}
 		a.used += reservation
 		return nil
 	})

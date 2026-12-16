@@ -77,11 +77,17 @@ type Run struct {
 var ErrDeclined = errors.New("Read declined.")
 
 func NewRun(s Scope) *Run {
-	run := &Run{pages: map[string]continuation{}, Scope: s, expires: time.Now().Add(2 * time.Minute), objects: map[string]object{}, resources: map[string]kube.APIResourceDescriptor{}, containers: map[string]container{}, denied: map[string]bool{}}
+	return NewRunUntil(s, time.Now().Add(2*time.Minute), "")
+}
+func NewRunUntil(s Scope, deadline time.Time, selectedContainer string) *Run {
+	run := &Run{pages: map[string]continuation{}, Scope: s, expires: deadline, objects: map[string]object{}, resources: map[string]kube.APIResourceDescriptor{}, containers: map[string]container{}, denied: map[string]bool{}}
 	if s.Selection != nil {
 		p := *s.Selection
 		run.Scope.Selection = &p
 		run.objects["selected"] = object{p, s.SelectionPlural}
+		if selectedContainer != "" && p.Kind == "Pod" && p.APIVersion == "v1" {
+			run.containers["selected-container"] = container{p, selectedContainer}
+		}
 	}
 	return run
 }
@@ -110,7 +116,7 @@ func (r Read) label() string {
 }
 func (a *Run) Check(r Read) (Decision, error) {
 	var d Decision
-	if a.Scope.Validate() != nil || time.Now().After(a.expires) || a.pending != nil {
+	if a.Scope.Validate() != nil || !time.Now().Before(a.expires) || a.pending != nil {
 		return d, ErrInvalid
 	}
 	switch r.Action {
@@ -183,7 +189,7 @@ func (a *Run) Check(r Read) (Decision, error) {
 }
 func (a *Run) Decide(id string, allow bool) (Read, error) {
 	d := a.pending
-	if d == nil || d.ID != id || time.Now().After(a.expires) {
+	if d == nil || d.ID != id || !time.Now().Before(a.expires) {
 		return Read{}, ErrInvalid
 	}
 	a.pending = nil

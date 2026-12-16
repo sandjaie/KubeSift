@@ -29,7 +29,7 @@ func workflowSummary(v kube.WorkflowItem) (item, []kube.WorkflowLink, error) {
 			conditions = append(conditions, router.Conditions...)
 		}
 		for _, backend := range append([]kube.RouteBackend{route.Spec.To}, route.Spec.AlternateBackends...) {
-			if backend.Kind == "" || backend.Kind == "Service" {
+			if (backend.Kind == "" || backend.Kind == "Service") && nameOK(backend.Name) {
 				links = append(links, kube.WorkflowLink{Kind: "Service", Namespace: v.Resource.Namespace, Name: backend.Name})
 			}
 		}

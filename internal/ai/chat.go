@@ -31,17 +31,18 @@ type Submission struct {
 	ConfirmedEndpoint *Endpoint `json:"confirmedEndpoint"`
 }
 type ChatView struct {
-	GroupID         string     `json:"groupID"`
-	ThreadID        string     `json:"threadID"`
-	Version         uint64     `json:"version"`
-	Target          ChatTarget `json:"target"`
-	Route           Resolution `json:"route"`
-	Model           string     `json:"model"`
-	Turns           []Turn     `json:"turns"`
-	ActiveRequestID string     `json:"activeRequestID"`
-	Omitted         int        `json:"omitted"`
-	Status          string     `json:"status"`
-	Problem         string     `json:"problem"`
+	Capabilities    Capabilities `json:"capabilities"`
+	GroupID         string       `json:"groupID"`
+	ThreadID        string       `json:"threadID"`
+	Version         uint64       `json:"version"`
+	Target          ChatTarget   `json:"target"`
+	Route           Resolution   `json:"route"`
+	Model           string       `json:"model"`
+	Turns           []Turn       `json:"turns"`
+	ActiveRequestID string       `json:"activeRequestID"`
+	Omitted         int          `json:"omitted"`
+	Status          string       `json:"status"`
+	Problem         string       `json:"problem"`
 }
 type Payload struct {
 	ReviewID    string `json:"reviewID"`
@@ -51,6 +52,7 @@ type Payload struct {
 	Destination string `json:"destination"`
 }
 type thread struct {
+	caps     capabilityCache
 	records  map[string]*record
 	decision chan bool
 	number   uint64
@@ -65,6 +67,7 @@ type thread struct {
 	charge, reserved int
 }
 type Chats struct {
+	caps    capabilityCache
 	access  AgentAccess
 	next    uint64
 	s       *Service
@@ -83,10 +86,11 @@ var capacity = errors.New("Chat capacity reached. Delete a chat from history to 
 var reviewAgain = errors.New("Request changed. Review the payload again.")
 
 func NewChats(s *Service, guard IdentityGuard, notify func(ChatEvent)) *Chats {
-	return &Chats{s: s, guard: guard, notify: notify, threads: map[string]*thread{}}
+	return &Chats{caps: capabilityCache{}, s: s, guard: guard, notify: notify, threads: map[string]*thread{}}
 }
 func (t *thread) view() ChatView {
 	v := t.ChatView
+	v.Capabilities = t.caps.lookup(t.bound, t.Model)
 	v.Turns = slices.Clone(v.Turns)
 	for i := range v.Turns {
 		v.Turns[i].Run = v.Turns[i].Run.copy()
@@ -160,6 +164,9 @@ func (a *Chats) prepare(q Submission, send bool) (payload Payload, v ChatView, e
 		}
 		if checkText(q.Model) != nil {
 			return unsafeText
+		}
+		if a.caps.lookup(b, q.Model).Streaming == "unsupported" {
+			return noStream
 		}
 		p, e := buildRequest(b, q.Model, q.Question, t.Turns, q.Hints)
 		if e != nil {

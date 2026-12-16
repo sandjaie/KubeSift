@@ -27,7 +27,7 @@ func (s *Service) agentTurn(ctx context.Context, b binding, p prepared, key stri
 
 type agentDecoder struct {
 	text    strings.Builder
-	calls   [8]inv.Call
+	calls   [60]inv.Call
 	count   int
 	finish  string
 	started bool

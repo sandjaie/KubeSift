@@ -13,10 +13,13 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestStatusEvidence(t *testing.T) {
 	for _, tc := range []struct{ kind, version, plural, body, want string }{
+		{"ServiceMonitor", "monitoring.coreos.com/v1", "servicemonitors", `"spec":{"endpoints":[{"path":"private"}]}`, "scrape status unverified"},
+		{"Ingress", "networking.k8s.io/v1", "ingresses", `"spec":{}`, "unavailable backend"},
 		{"Pod", "v1", "pods", `"spec":{"containers":[{"name":"private","resources":{"requests":{"cpu":"100m"},"limits":{"memory":"64Mi"}}}]},"status":{"startTime":"2026-01-01T01:00:00Z","containerStatuses":[{"name":"private","restartCount":4,"state":{"running":{"startedAt":"2026-01-02T01:00:00Z"}}}]}`, "100m 64Mi 2026-01-01 2026-01-02 \"restarts\":4"},
 		{"Deployment", "apps/v1", "deployments", `"spec":{"replicas":3},"status":{"updatedReplicas":2,"conditions":[{"type":"Progressing","status":"True","lastUpdateTime":"2026-01-02T01:00:00Z","message":"private"}]}`, "2026-01-02 \"updated\":2"},
 		{"HorizontalPodAutoscaler", "autoscaling/v2", "horizontalpodautoscalers", `"spec":{"maxReplicas":8,"metrics":[{"type":"Resource","resource":{"name":"cpu","target":{"type":"Utilization","averageUtilization":60}}}]},"status":{"currentMetrics":[{"type":"Resource","resource":{"name":"cpu","current":{"averageUtilization":88}}}]}`, "cpu 60 88"},
@@ -57,6 +60,13 @@ func TestStatusEvidence(t *testing.T) {
 				t.Fatal(e)
 			}
 			s := readFixture(t, b, a, Read{Action: "inspect", Ref: "selected", Section: "overview"})
+			if tc.kind == "Pod" {
+				pinned := NewRunUntil(a.Scope, time.Now().Add(time.Minute), "private")
+				h := readFixture(t, b, pinned, Read{Action: "metrics", Ref: "selected-container", Preset: "1h"})
+				if !h.Result.Partial || h.Result.Gap == "" {
+					t.Fatal("missing history", h)
+				}
+			}
 			data, _ := Project(s)
 			for _, v := range strings.Fields(tc.want) {
 				if !strings.Contains(string(data), v) {
@@ -64,5 +74,14 @@ func TestStatusEvidence(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestUnavailableRouteBackend(t *testing.T) {
+	a := NewRun(Scope{Connection: conn, Namespace: "shop"})
+	p := kube.ResourceRef{Connection: conn, APIVersion: "route.openshift.io/v1", Kind: "Route", Namespace: "shop", Name: "web", UID: "one"}
+	s := Snapshot{}
+	if err := a.projectWorkflow(&s, kube.WorkflowItem{Resource: p, Fields: "{}"}, "routes"); err != nil || s.Result.Gap != "unavailable backend" {
+		t.Fatal(err, s.Result)
 	}
 }

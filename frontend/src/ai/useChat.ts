@@ -31,7 +31,15 @@ function matches(a: ChatTarget, b: ChatTarget) {
   return a.general === b.general && a.cluster.context === b.cluster.context && a.cluster.sourceID === b.cluster.sourceID;
 }
 type PreparedInvestigation = { request: Investigation; review: Review; key: string; gateway: string };
+export const depths = {
+  quick: "Quick · 8 reads · 9 billable requests · 2 min",
+  standard: "Standard · 25 reads · 26 billable requests · 5 min",
+  deep: "Deep · 60 reads · 61 billable requests · 10 min",
+};
 type Session = {
+  depth?: keyof typeof depths;
+  omitHints?: boolean;
+  range?: { key: string; value: string };
   view: ChatView;
   agent?: PreparedInvestigation;
   confirmedGateway?: string;
@@ -55,13 +63,13 @@ type Session = {
 };
 function problem(e: unknown) {
   const s = e instanceof Error ? e.message : typeof e === "string" ? e : "";
-  return /^(Investigation |Invalid investigation|Target changed|Chat |AI is |Set up |Request changed|Shorten |Possible sensitive|Enter a |Confirm this |Invalid provider|Wait for |Settings or sources|No sent |AI configuration)/.test(
+  return /^(This model rejected |Investigation |Invalid investigation|Target changed|Chat |AI is |Set up |Request changed|Shorten |Possible sensitive|Enter a |Confirm this |Invalid provider|Wait for |Settings or sources|No sent |AI configuration)/.test(
     s,
   )
     ? s
     : "Chat unavailable. Review AI Providers and try again.";
 }
-export function useChat(settings: AIController, target: ChatTarget, hints: Hints, scope?: Scope) {
+export function useChat(settings: AIController, target: ChatTarget, hints: Hints, scope?: Scope, container = "", historyRange = "") {
   const [, draw] = useReducer((x) => x + 1, 0);
   const state = useRef({
     sessions: new Map<string, Session>(),
@@ -113,7 +121,37 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
         clusterWide: wide,
       }
     : undefined;
-  const key = JSON.stringify([sourceKey, effective, current?.draft, current?.view.version, settings.view?.revision]);
+  const depth = current?.depth ?? "quick";
+  const caps = current?.model === current?.view.model ? current?.view.capabilities : undefined;
+  const unavailable =
+    caps?.tools === "unsupported"
+      ? "This model does not support tools. Use Text only or change models."
+      : caps?.streaming === "unsupported"
+        ? "This model does not support streaming. Choose another model."
+        : "";
+  const canSetWindow = selection?.apiVersion === "v1" && (selection.kind === "Pod" || selection.kind === "Node");
+  const includeHints = !current?.omitHints;
+  const hintView =
+    selection &&
+    matches(hints.target, target) &&
+    hints.target.cluster.snapshotID === target.cluster.snapshotID &&
+    ["Overview", "Logs", "Events", "YAML", "Workspace"].includes(hints.screen)
+      ? hints.screen
+      : "";
+  const context = {
+    view: includeHints ? hintView : "",
+    platform: includeHints && effective?.projectUID ? "OpenShift" : "",
+    container: includeHints && (hintView === "Logs" || hintView === "Overview") && selection?.kind === "Pod" ? container : "",
+    window:
+      includeHints && canSetWindow
+        ? current?.range?.key === sourceKey
+          ? current.range.value
+          : hintView === "Overview"
+            ? historyRange
+            : ""
+        : "",
+  };
+  const key = JSON.stringify([sourceKey, effective, depth, context, current?.draft, current?.view.version, settings.view?.revision]);
   const latest = useRef(key);
   latest.current = key;
   const review = current?.agent?.key === key ? current.agent : undefined;
@@ -125,6 +163,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     if (
       !t ||
       !effective ||
+      unavailable ||
       t.view.route.status !== "configured" ||
       t.busy ||
       t.agent ||
@@ -138,6 +177,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       threadID: t.view.threadID,
       model: t.model,
       scope: effective,
+      depth,
+      hints: context,
       question: retry?.question ?? t.draft,
       confirmedEndpoint: null,
     };
@@ -188,6 +229,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     const v = await api.StartInvestigation({ ...request, confirmedEndpoint: gateway ? r.endpoint : null }, r.id);
     if (s.sessions.get(request.threadID) !== t) return;
     t.confirmedGateway = gateway;
+    t.depth = "quick";
     t.submitted = { id: v.activeRequestID, draft: request.question };
     merge(t, v.version < t.view.version ? t.view : v);
     await refresh(request.threadID);
@@ -576,6 +618,17 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     startInvestigation,
     decideRead,
     scope: effective,
+    depth,
+    context,
+    includeHints,
+    canSetWindow,
+    caps,
+    unavailable,
+    setDepth: (value: string) => {
+      if (["quick", "standard", "deep"].includes(value)) edit({ depth: value as keyof typeof depths });
+    },
+    toggleHints: () => edit({ omitHints: includeHints, range: undefined }),
+    setWindow: (value: string) => edit({ range: { key: sourceKey, value } }),
     toggleWide: () => edit({ wide: wide ? undefined : sourceKey }),
     toggleSelection: () => edit({ removed: selection ? sourceKey : undefined, wide: undefined }),
     hasSelection: !!available?.selection,

@@ -333,3 +333,57 @@ test("retry investigates the failed question and preserves an unrelated draft", 
   expect(host.querySelector("dialog")).toBeNull();
   expect(chat.current?.draft).toBe("why?");
 });
+const choose = async (label: string, value: string) =>
+  act(async () => {
+    const el = host.querySelector<HTMLSelectElement>('[aria-label="' + label + '"]')!;
+    el.value = value;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+test("depth and optional context are reviewed once and changing either invalidates preview", async () => {
+  await preview();
+  expect(chat.review?.request).toMatchObject({ depth: "quick", hints: { view: "Overview" } });
+  expect(host.textContent).toContain("Tools unknown");
+  await choose("Investigation depth", "deep");
+  expect(chat.review).toBeUndefined();
+  expect(host.textContent).toContain("61 billable requests");
+  await choose("Time window", "6h");
+  await click("Preview investigation");
+  expect(chat.review?.request).toMatchObject({ depth: "deep", hints: { window: "6h" } });
+  await click("Remove selection");
+  expect(chat.review).toBeUndefined();
+  await enter();
+  expect(api.StartInvestigation).toHaveBeenCalledWith(
+    expect.objectContaining({ depth: "deep", hints: { view: "", platform: "", container: "", window: "" } }),
+    "review",
+  );
+});
+test("tools rejected keeps Text only available and never switches models", async () => {
+  api.ViewChat.mockResolvedValue({ ...view, version: 2, capabilities: { tools: "unsupported", streaming: "supported" } });
+  await act(async () => chat.open());
+  await enter();
+  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+  expect(host.textContent).toContain("does not support tools");
+  await click("Text only");
+  expect(api.SendChat).toHaveBeenCalledWith(expect.objectContaining({ model: "m" }));
+});
+test("budget stops stay visible in the turn", async () => {
+  const result = {
+    ...view,
+    version: 2,
+    turns: [
+      {
+        requestID: "r",
+        question: "why",
+        answer: "",
+        status: "failed",
+        investigation: true,
+        run: { depth: "standard", remainingCalls: 0, remainingSubmissions: 1, partial: true, steps: 25, stopReason: "Call limit reached" },
+      },
+    ],
+  };
+  api.StartInvestigation.mockResolvedValue(result);
+  api.ViewChat.mockResolvedValue(result);
+  await enter();
+  expect(host.textContent).toMatch(/0 reads left.*1 request left/);
+  expect(host.textContent).toContain("Call limit reached");
+});

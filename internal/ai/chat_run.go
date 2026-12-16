@@ -24,10 +24,21 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 	r := t.records[id]
 	if _, sent := t.sent[id]; sent || r != nil {
 		turn := &t.Turns[len(t.Turns)-1]
+		if !cancelled && r == nil {
+			a.caps.observe(t.bound, turn.Model, 0, err)
+		}
 		unused = maxReply - len(turn.Answer)
 		if r != nil {
 			t.decision = nil
 			turn.Run.Pending = nil
+			switch {
+			case err != nil:
+				turn.Run.StopReason = err.Error()
+			case cancelled:
+				turn.Run.StopReason = "Stopped"
+			default:
+				turn.Run.StopReason = "Completed"
+			}
 			turn.Run.Partial = turn.Run.Partial || err != nil || cancelled
 			unused = t.reserved - r.bytes - len(turn.Answer)
 		}

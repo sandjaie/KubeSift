@@ -6,7 +6,7 @@ Important: Keep private data local and use explicit targets.
 */
 import { useState } from "react";
 import { Modal } from "../ui/ReviewDialog";
-import { targetName, type ChatController } from "./useChat";
+import { depths, targetName, type ChatController } from "./useChat";
 export function InvestigationReview({ chat, profileName }: { chat: ChatController; profileName?: string }) {
   const [confirmed, set] = useState(false);
   if (!chat.review || !chat.current) return null;
@@ -32,7 +32,18 @@ export function InvestigationReview({ chat, profileName }: { chat: ChatControlle
         {r.payload.destination}
       </p>
       <p>{r.sharing}</p>
-      <p>Up to 8 reads and 9 billable requests in 2 minutes. Each page holds up to 50 entries. Each result is limited to 8 KiB.</p>
+      <p>
+        Tools {r.capabilities?.tools ?? "unknown"} · Streaming {r.capabilities?.streaming ?? "unknown"} · Text{" "}
+        {r.capabilities?.text ?? "unknown"} · Multiple calls {r.capabilities?.multiple ?? "unknown"} · Structured output{" "}
+        {r.capabilities?.structured ?? "unknown"}
+      </p>
+      <p>
+        Context hints ·{" "}
+        {[q.hints.platform, q.hints.view, q.hints.container && "Selected container", q.hints.window && "Last " + q.hints.window]
+          .filter(Boolean)
+          .join(" · ") || "None"}
+      </p>
+      <p>{depths[chat.depth]} maximum. Each page holds up to 50 entries. Each result is limited to 8 KiB.</p>
       <details>
         <summary>First request</summary>
         <pre>{r.payload.body}</pre>

@@ -14,11 +14,13 @@ export function PodLogs({
   tab,
   label,
   controller,
+  onContainer,
 }: {
   resource: ResourceRef;
   tab: string;
   label: string;
   controller: LogSessionsController;
+  onContainer?: (hint?: { resource: ResourceRef; name: string }) => void;
 }) {
   const [containers, setContainers] = useState<{ name: string; group: string; state: string }[]>([]),
     [container, setContainer] = useState("");
@@ -43,6 +45,11 @@ export function PodLogs({
       resource.name,
     ],
   );
+  useEffect(() => {
+    if (!container || !onContainer) return;
+    onContainer({ resource: target, name: container });
+    return () => onContainer();
+  }, [target, container, onContainer]);
   useEffect(() => {
     let active = true;
     const request = readRequest((id) => workloadAPI.ReadResource(id, { resource }));

@@ -14,8 +14,10 @@ export function RunActivity({ turn, chat }: { turn: Turn; chat: ChatController }
     <div className="run-activity">
       <strong>{r.scopeLabel}</strong>
       <small role="status">
-        Read-only · {r.activity?.length ?? 0}/8 reads · {r.steps}/9 requests{r.partial ? " · Partial coverage" : ""}
+        Read-only · {r.depth} · {r.remainingCalls} {r.remainingCalls === 1 ? "read" : "reads"} left · {r.remainingSubmissions}{" "}
+        {r.remainingSubmissions === 1 ? "request" : "requests"} left{r.partial ? " · Partial coverage" : ""}
       </small>
+      {r.stopReason ? <small>{r.stopReason}</small> : r.deadline && <small>Deadline {new Date(r.deadline).toLocaleTimeString()}</small>}
       {r.activity?.map((a, i) => (
         <small key={i}>{a}</small>
       ))}

@@ -1,0 +1,81 @@
+/*
+Purpose: Check session capability evidence.
+Used by: Investigation regression tests.
+Responsibilities: Exercise explicit rejections, manual models, serial calls and route isolation.
+Important: Keep private data local and use explicit targets.
+*/
+package ai
+
+import (
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+func TestModelCapabilities(t *testing.T) {
+	a, s, _, q := agentFixture(t)
+	s.transport = transport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 400, Body: io.NopCloser(strings.NewReader(`{"error":{"code":"unsupported_parameter","param":"tools","message":"private"}}`))}, nil
+	})
+	x, e := a.ReviewInvestigation(q)
+	if e != nil || x.Capabilities.Tools != "unknown" {
+		t.Fatal(e, x.Capabilities)
+	}
+	startAgent(t, a, q)
+	v := settled(t, a, q.ThreadID)
+	if v.Capabilities.Tools != "unsupported" || v.Capabilities.Text != "unknown" || strings.Contains(v.Problem, "private") {
+		t.Fatal(v)
+	}
+	if _, e = a.ReviewInvestigation(q); e != noTools {
+		t.Fatal(e)
+	}
+	if _, e = a.Preview(Submission{ThreadID: q.ThreadID, Question: "hello", Model: q.Model}); e != nil {
+		t.Fatal(e)
+	}
+	b := a.threads[q.ThreadID].bound
+	b.endpoint.BaseURL = "https://other.example.org"
+	if a.caps.lookup(b, q.Model).Tools != "unknown" {
+		t.Fatal("gateway leak")
+	}
+	q.Model = "manual"
+	x, e = a.ReviewInvestigation(q)
+	if e != nil || x.Capabilities.Tools != "unknown" {
+		t.Fatal(e)
+	}
+	n := 0
+	s.transport = transport(func(*http.Request) (*http.Response, error) {
+		n++
+		if n == 1 {
+			return sse(claudeCall), nil
+		}
+		return sse(agentText), nil
+	})
+	startAgent(t, a, q)
+	c := settled(t, a, q.ThreadID).Capabilities
+	if c.Tools != "supported" || c.Text != "supported" || c.Streaming != "supported" || c.Multiple != "unknown" || c.Structured != "unknown" {
+		t.Fatal(c)
+	}
+	if _, e = a.ReviewInvestigation(q); e != nil {
+		t.Fatal(e)
+	}
+}
+
+func TestRejectedStreaming(t *testing.T) {
+	a, s, _, q := agentFixture(t)
+	s.transport = transport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 422, Body: io.NopCloser(strings.NewReader(`{"error":{"code":"unsupported_parameter","param":"stream"}}`))}, nil
+	})
+	text := Submission{ThreadID: q.ThreadID, Question: "hello", Model: q.Model}
+	submit(t, a, text)
+	v := settled(t, a, q.ThreadID)
+	if v.Capabilities.Streaming != "unsupported" {
+		t.Fatal(v)
+	}
+	if _, e := a.Preview(text); e != noStream {
+		t.Fatal(e)
+	}
+	if _, e := a.ReviewInvestigation(q); e != noStream {
+		t.Fatal(e)
+	}
+}

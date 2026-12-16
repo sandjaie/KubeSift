@@ -33,6 +33,7 @@ import { EventInventory } from "../cluster/EventInventory";
 import { APIResourceBrowser } from "../discovery/APIResourceBrowser";
 export function Workspace({
   onVisibleResource,
+  onHistory,
   tab,
   controller: c,
   navigationWidth,
@@ -60,6 +61,7 @@ export function Workspace({
   onHelm,
   onResourceDestination,
 }: {
+  onHistory?: (hint?: import("../metrics/HistoricalUsage").HistoryHint) => void;
   onVisibleResource?: (ref?: import("../../bindings/internal/kube/models").ResourceRef, plural?: string) => void;
   tab: ConnectionTab;
   controller: WorkloadController;
@@ -322,6 +324,7 @@ export function Workspace({
             <section className="detail-pane">
               {c.selection ? (
                 <ResourceDetail
+                  onHistory={onHistory}
                   usage={metrics.byIdentity[metricsIdentity(c.selection.resource)]}
                   controller={c}
                   context={tab.entry.context}

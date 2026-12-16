@@ -67,10 +67,12 @@ func (w *agentWorker) update(fn func(*thread, *record, *Turn)) error {
 		}
 		r := t.records[w.id]
 		if r == nil {
+			l := depthLimits(w.q.Depth)
+			deadline, _ := w.ctx.Deadline()
 			r = &record{evidence: map[string]EvidenceView{}, bytes: len(w.q.Question) + len(w.q.Model) + 16384}
 			t.records[w.id] = r
 			t.Model = w.q.Model
-			t.Turns = append(t.Turns, Turn{RequestID: w.id, Investigation: true, Question: w.q.Question, Model: w.q.Model, Status: "streaming", Run: &RunView{ScopeLabel: scopeLabel(w.q.Scope), Activity: []string{}, EvidenceIDs: []string{}}})
+			t.Turns = append(t.Turns, Turn{RequestID: w.id, Investigation: true, Question: w.q.Question, Model: w.q.Model, Status: "streaming", Run: &RunView{Depth: l.depth, RemainingCalls: l.calls, RemainingSubmissions: l.calls + 1, Deadline: deadline.UTC().Format(time.RFC3339), ScopeLabel: scopeLabel(w.q.Scope), Activity: []string{}, EvidenceIDs: []string{}}})
 		}
 		fn(t, r, &t.Turns[len(t.Turns)-1])
 		ev = t.event(w.id)
@@ -90,7 +92,7 @@ func (w *agentWorker) validate() error {
 }
 
 var citation = regexp.MustCompile(`\[(E[0-9]+)\]`)
-var agentLimit = errors.New("Investigation limit reached. Coverage is incomplete.")
+var agentLimit = errors.New("Investigation call limit reached. Coverage is incomplete.")
 
 func (w *agentWorker) loop(p prepared) error {
 	b := w.b
@@ -100,7 +102,8 @@ func (w *agentWorker) loop(p prepared) error {
 	}
 	seen := map[string]bool{}
 	var steps []agentStep
-	for n := 0; n < 9; n++ {
+	l := depthLimits(w.q.Depth)
+	for n := 0; n <= l.calls; n++ {
 		if n > 0 {
 			p, e = agentRequest(b, w.q, steps)
 			if e != nil {
@@ -117,10 +120,14 @@ func (w *agentWorker) loop(p prepared) error {
 			r.steps = append(r.steps, Payload{Body: string(p.body), Destination: p.url, Model: w.q.Model})
 			r.bytes += len(p.body) + len(p.url) + len(w.q.Model) + 128
 			v.Run.Steps = len(r.steps)
+			v.Run.RemainingSubmissions--
 		}); e != nil {
 			return e
 		}
 		reply, e := w.a.s.agentTurn(w.ctx, b, p, key)
+		if err := w.update(func(_ *thread, _ *record, _ *Turn) { w.a.caps.observe(b, w.q.Model, len(reply.Calls), e) }); err != nil {
+			return err
+		}
 		if e != nil {
 			return e
 		}
@@ -139,7 +146,7 @@ func (w *agentWorker) loop(p prepared) error {
 				}
 			})
 		}
-		if len(seen)+len(reply.Calls) > 8 {
+		if len(seen)+len(reply.Calls) > l.calls {
 			return agentLimit
 		}
 		reads := make([]inv.Read, len(reply.Calls))
@@ -152,6 +159,9 @@ func (w *agentWorker) loop(p prepared) error {
 			if e != nil {
 				return unsupportedAgent
 			}
+		}
+		if e = w.update(func(_ *thread, _ *record, v *Turn) { v.Run.RemainingCalls -= len(reads) }); e != nil {
+			return e
 		}
 		step := agentStep{Reply: agentReply{Calls: reply.Calls}}
 		for _, read := range reads {

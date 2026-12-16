@@ -13,6 +13,14 @@ import * as investigation$0 from "../investigation/models.js";
 
 export type Auth = string;
 
+export interface Capabilities {
+  text: string;
+  streaming: string;
+  tools: string;
+  multiple: string;
+  structured: string;
+}
+
 export interface Catalog {
   models: Model[] | null;
   truncated: boolean;
@@ -35,6 +43,7 @@ export interface ChatTarget {
 }
 
 export interface ChatView {
+  capabilities: Capabilities;
   groupID: string;
   threadID: string;
   version: number;
@@ -46,6 +55,13 @@ export interface ChatView {
   omitted: number;
   status: string;
   problem: string;
+}
+
+export interface ContextHints {
+  view: string;
+  platform: string;
+  container: string;
+  window: string;
 }
 
 export interface DiscoveryRequest {
@@ -86,6 +102,8 @@ export interface Hints {
 }
 
 export interface Investigation {
+  depth: string;
+  hints: ContextHints;
   threadID: string;
   model: string;
   question: string;
@@ -128,6 +146,7 @@ export interface Resolution {
 }
 
 export interface Review {
+  capabilities: Capabilities;
   id: string;
   payload: Payload;
   scope: investigation$0.Scope;
@@ -136,6 +155,11 @@ export interface Review {
 }
 
 export interface RunView {
+  depth: string;
+  remainingCalls: number;
+  remainingSubmissions: number;
+  deadline: string;
+  stopReason: string;
   scopeLabel: string;
   activity: string[] | null;
   pending: investigation$0.Decision | null;

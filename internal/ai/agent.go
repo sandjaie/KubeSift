@@ -27,20 +27,26 @@ type AgentAccess interface {
 func (a *Chats) SetAgentAccess(access AgentAccess) { a.access = access }
 
 type Review struct {
-	ID       string    `json:"id"`
-	Payload  Payload   `json:"payload"`
-	Scope    inv.Scope `json:"scope"`
-	Endpoint Endpoint  `json:"endpoint"`
-	Sharing  string    `json:"sharing"`
+	Capabilities Capabilities `json:"capabilities"`
+	ID           string       `json:"id"`
+	Payload      Payload      `json:"payload"`
+	Scope        inv.Scope    `json:"scope"`
+	Endpoint     Endpoint     `json:"endpoint"`
+	Sharing      string       `json:"sharing"`
 }
 type RunView struct {
-	ScopeLabel  string        `json:"scopeLabel"`
-	Activity    []string      `json:"activity"`
-	Pending     *inv.Decision `json:"pending"`
-	EvidenceIDs []string      `json:"evidenceIDs"`
-	Steps       int           `json:"steps"`
-	Partial     bool          `json:"partial"`
-	Unverified  bool          `json:"unverified"`
+	Depth                string        `json:"depth"`
+	RemainingCalls       int           `json:"remainingCalls"`
+	RemainingSubmissions int           `json:"remainingSubmissions"`
+	Deadline             string        `json:"deadline"`
+	StopReason           string        `json:"stopReason"`
+	ScopeLabel           string        `json:"scopeLabel"`
+	Activity             []string      `json:"activity"`
+	Pending              *inv.Decision `json:"pending"`
+	EvidenceIDs          []string      `json:"evidenceIDs"`
+	Steps                int           `json:"steps"`
+	Partial              bool          `json:"partial"`
+	Unverified           bool          `json:"unverified"`
 }
 
 func (r *RunView) copy() *RunView {
@@ -111,7 +117,7 @@ func (a *Chats) DecideRead(id, req, decision string, allow bool) error {
 	return nil
 }
 
-// Reserve the worst-case transcript, eight native inventory pages and local snapshots up front.
+// Reserve the Quick transcript, inventory pages and local snapshots up front.
 const agentBudget = 3 << 20
 
 func (a *Chats) ReviewInvestigation(q Investigation) (Review, error) {
@@ -123,7 +129,8 @@ func (a *Chats) StartInvestigation(q Investigation, id string) (ChatView, error)
 	return v, e
 }
 func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Review, v ChatView, err error) {
-	if a.access == nil || q.Scope.Validate() != nil {
+	l := depthLimits(q.Depth)
+	if l.calls == 0 || a.access == nil || q.Scope.Validate() != nil {
 		return review, v, inv.ErrInvalid
 	}
 	if p := q.Scope.Selection; p != nil {
@@ -151,14 +158,25 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 		if e != nil {
 			return e
 		}
-		if len(t.Turns) >= 256 || a.used+agentBudget > sessionLimit {
+		if len(t.Turns) >= 256 || a.used+l.reserve > sessionLimit {
 			return capacity
+		}
+		caps := a.caps.lookup(b, q.Model)
+		if caps.Tools == "unsupported" {
+			return noTools
+		}
+		if caps.Streaming == "unsupported" {
+			return noStream
+		}
+		q.reviewedAt = time.Now().UTC().Truncate(time.Second)
+		if start {
+			q.reviewedAt = t.expires.Add(-5 * time.Minute)
 		}
 		p, e := agentRequest(b, q, nil)
 		if e != nil {
 			return e
 		}
-		data, e := json.Marshal([]any{q.ThreadID, t.Version, b.target(), b.route, b.endpoint, q.Scope, history, p.body})
+		data, e := json.Marshal([]any{q.ThreadID, t.Version, b.target(), b.route, b.endpoint, q.Scope, q.Depth, q.Hints, history, p.body})
 		if e != nil {
 			return reviewAgain
 		}
@@ -166,8 +184,8 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 		if !start {
 			t.digest = digest
 			t.review = model.ID()
-			t.expires = time.Now().Add(5 * time.Minute)
-			review = Review{ID: t.review, Payload: Payload{t.review, string(p.body), 0, q.Model, p.url}, Scope: q.Scope, Endpoint: b.endpoint, Sharing: "Names and namespaces can identify infrastructure. Discovery, identity, creation times, status codes, conditions, counts, relationships, event codes, captured Helm status, log availability and metrics may be sent. Log text stays local."}
+			t.expires = q.reviewedAt.Add(5 * time.Minute)
+			review = Review{Capabilities: caps, ID: t.review, Payload: Payload{t.review, string(p.body), 0, q.Model, p.url}, Scope: q.Scope, Endpoint: b.endpoint, Sharing: "Names and namespaces can identify infrastructure. Discovery, identity, creation and start times, CPU and memory limits, ports, autoscaling targets, endpoint readiness, status codes, conditions, counts, relationships, event codes, captured Helm status, log availability and metrics may be sent. Log text stays local."}
 			return nil
 		}
 		if id == "" || id != t.review || t.digest != digest || time.Now().After(t.expires) {
@@ -183,15 +201,16 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 		t.Problem = ""
 		t.Omitted = 0
 		t.ActiveRequestID = model.ID()
-		t.reserved = agentBudget
-		t.charge += agentBudget
-		a.used += agentBudget
-		ctx, cancel := context.WithTimeout(life, 2*time.Minute)
+		t.reserved = l.reserve
+		t.charge += l.reserve
+		a.used += l.reserve
+		ctx, cancel := context.WithTimeout(life, l.duration)
+		deadline, _ := ctx.Deadline()
 		t.cancel = cancel
 		t.event(t.ActiveRequestID)
 		v = t.view()
 		a.workers.Add(1)
-		w := agentWorker{a: a, ctx: ctx, q: q, b: b, id: t.ActiveRequestID, run: inv.NewRun(q.Scope)}
+		w := agentWorker{a: a, ctx: ctx, q: q, b: b, id: t.ActiveRequestID, run: inv.NewRunUntil(q.Scope, deadline, q.Hints.Container)}
 		w.run.HistoryRevision = history
 		go w.execute(p)
 		return nil
