@@ -147,7 +147,9 @@ test("model settings are collapsed and preserve the draft without starting disco
 test("a rejected model edit stays visible in settings and cannot preview the previous model", async () => {
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
   const model = host.querySelector<HTMLInputElement>('dialog [aria-label="Model"]')!;
-  const preview = Array.from(host.querySelectorAll("dialog button")).find((b) => b.textContent === "Preview investigation")!;
+  const preview = Array.from(host.querySelectorAll<HTMLButtonElement>("dialog button")).find(
+    (b) => b.textContent === "Preview investigation",
+  )!;
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(model, "x".repeat(513));
     model.dispatchEvent(new Event("input", { bubbles: true }));
