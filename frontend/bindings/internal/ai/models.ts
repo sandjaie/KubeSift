@@ -10,6 +10,9 @@ Important: Wails generates this glue; change Go contracts and regenerate rather 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as investigation$0 from "../investigation/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as model$0 from "../model/models.js";
 
 export type Auth = string;
 
@@ -43,6 +46,7 @@ export interface ChatTarget {
 }
 
 export interface ChatView {
+  failure?: TurnState | null;
   capabilities: Capabilities;
   groupID: string;
   threadID: string;
@@ -101,16 +105,6 @@ export interface Hints {
   kind: string;
 }
 
-export interface Investigation {
-  depth: string;
-  hints: ContextHints;
-  threadID: string;
-  model: string;
-  question: string;
-  scope: investigation$0.Scope;
-  confirmedEndpoint: Endpoint | null;
-}
-
 export interface Model {
   id: string;
   name: string;
@@ -145,16 +139,8 @@ export interface Resolution {
   revision: string;
 }
 
-export interface Review {
-  capabilities: Capabilities;
-  id: string;
-  payload: Payload;
-  scope: investigation$0.Scope;
-  endpoint: Endpoint;
-  sharing: string;
-}
-
 export interface RunView {
+  readStarted?: boolean;
   depth: string;
   remainingCalls: number;
   remainingSubmissions: number;
@@ -167,16 +153,6 @@ export interface RunView {
   steps: number;
   partial: boolean;
   unverified: boolean;
-}
-
-export interface Submission {
-  threadID: string;
-  model: string;
-  question: string;
-  retryID: string;
-  previewID: string;
-  hints: Hints;
-  confirmedEndpoint: Endpoint | null;
 }
 
 export interface Target {
@@ -194,6 +170,7 @@ export interface ThreadSummary {
 }
 
 export interface Turn {
+  retryable: boolean;
   investigation: boolean;
   run: RunView | null;
   requestID: string;
@@ -201,4 +178,45 @@ export interface Turn {
   answer: string;
   model: string;
   status: string;
+}
+
+export interface TurnInput {
+  threadID: string;
+  model: string;
+  question: string;
+  retryID: string;
+  depth: string;
+  version: number;
+  workspace: ChatTarget;
+  pinnedConnection: model$0.ConnectionRef | null;
+  allowReads: boolean;
+  excludeEarlier: boolean;
+  scope: investigation$0.Scope | null;
+  draftScope: investigation$0.Scope | null;
+  hints: Hints;
+  context: ContextHints;
+}
+
+export interface TurnReview {
+  state: TurnState;
+  id: string;
+  payload: Payload;
+  endpoint: Endpoint;
+  sharing: string;
+  needsGateway: boolean;
+}
+
+export interface TurnStart {
+  state: TurnState;
+  view: ChatView;
+}
+
+export interface TurnState {
+  code: string;
+  message: string;
+  actions: string[] | null;
+  capabilities: Capabilities;
+  included: number;
+  omitted: number;
+  omissionReason: string;
 }

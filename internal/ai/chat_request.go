@@ -9,7 +9,6 @@ package ai
 import (
 	_ "embed"
 
-	"errors"
 	"slices"
 	"strings"
 )
@@ -20,6 +19,7 @@ type Hints struct {
 	Kind   string     `json:"kind"`
 }
 type Turn struct {
+	Retryable     bool     `json:"retryable"`
 	Investigation bool     `json:"investigation"`
 	Run           *RunView `json:"run"`
 	RequestID     string   `json:"requestID"`
@@ -43,7 +43,7 @@ var helpText string
 func guidance(b binding, q string, h Hints) string {
 	text := instruction
 	if b.identity.Fingerprint != "" {
-		text += " This is text-only chat. Screen and Kind are navigation hints, not evidence or limits on what can be investigated. For live status, suggest using Investigate on the connected cluster and reviewing the scope and destination. Do not ask the user to paste kubectl output."
+		text += " This is text-only chat. Screen and Kind are navigation hints, not evidence or limits on what can be investigated. For live status, suggest enabling Allow cluster reads on a connected cluster and reviewing the scope and destination. Do not ask the user to paste kubectl output."
 	}
 	if b.identity.Fingerprint == "" || b.target() != h.Target {
 		h = Hints{}
@@ -54,10 +54,14 @@ func guidance(b binding, q string, h Hints) string {
 	if slices.Contains([]string{"Pod", "Service", "Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob", "ReplicaSet", "ConfigMap", "Namespace"}, h.Kind) {
 		text += "\nKind: " + h.Kind
 	}
+	return text + bundledHelp(q, h.Screen)
+}
+func bundledHelp(q, screen string) string {
+	text := ""
 	sections := strings.Split(helpText, "\n## ")
 	topics := [][]string{{"ai setup", "setup ai", "set up ai", "api key", "provider", "configure ai"}, {"choose cluster", "switch cluster", "cluster tab"}, {"event", "warning"}, {"previous", "logs", "restart"}}
 	used := map[int]bool{}
-	for _, input := range []string{strings.ToLower(q), strings.ToLower(h.Screen)} {
+	for _, input := range []string{strings.ToLower(q), strings.ToLower(screen)} {
 		for i, keys := range topics {
 			for _, k := range keys {
 				if !used[i] && len(used) < 2 && strings.Contains(input, k) {
@@ -73,57 +77,4 @@ func guidance(b binding, q string, h Hints) string {
 type message struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
-}
-
-func buildRequest(b binding, model, question string, history []Turn, h Hints) (prepared, error) {
-	var p prepared
-	a, err := adapterFor(b.endpoint.Provider)
-	if err != nil {
-		return p, err
-	}
-	if !modelOK(model) || strings.TrimSpace(question) == "" {
-		return p, errors.New("Enter a model ID and a question.")
-	}
-	if e := checkText(question); e != nil {
-		return p, e
-	}
-	system := guidance(b, question, h)
-	messages := []message{{"user", question}}
-	encode := func() (prepared, error) {
-		return a.encode(b.endpoint, modelRound{Model: model, System: system, Messages: messages, Mode: roundText})
-	}
-	p, err = encode()
-	if err != nil {
-		return prepared{}, err
-	}
-	if len(p.body) > maxRequest {
-		return prepared{}, errors.New("Shorten the question to fit the 64 KiB request limit.")
-	}
-	full := false
-	for i := len(history) - 1; i >= 0; i-- {
-		t := history[i]
-		if t.Investigation || t.Status != "complete" {
-			continue
-		}
-		if full || len(messages) >= 13 || len(t.Answer)+len(t.Question) > maxRequest {
-			p.omitted++
-			full = true
-			continue
-		}
-		messages = append([]message{{"user", t.Question}, {"assistant", t.Answer}}, messages...)
-		next, e := encode()
-		if e != nil {
-			return prepared{}, e
-		}
-		if len(next.body) > maxRequest {
-			p.omitted++
-			full = true
-			continue
-		}
-		if checkText(t.Answer) != nil || checkText(t.Question) != nil {
-			return prepared{}, unsafeText
-		}
-		p.body = next.body
-	}
-	return p, nil
 }

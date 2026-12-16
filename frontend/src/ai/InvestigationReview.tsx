@@ -11,13 +11,14 @@ export function InvestigationReview({ chat, profileName }: { chat: ChatControlle
   const [confirmed, set] = useState(false);
   if (!chat.review || !chat.current) return null;
   const { review: r, request: q } = chat.review;
-  const gateway = !!chat.review.gateway && chat.review.gateway !== chat.current.confirmedGateway;
-  const p = q.scope.selection;
+  const gateway = r.needsGateway;
+  const p = q.scope?.selection;
   return (
-    <Modal title="Review investigation" onCancel={chat.dismiss}>
+    <Modal title="Review message" onCancel={chat.dismiss}>
       <p>{q.question}</p>
       <div className="frozen-target">
-        {targetName(chat.current.view.target)} · {q.scope.clusterWide ? "Entire cluster" : q.scope.namespace || "Selected object only"}
+        {targetName(chat.current.view.target)} ·{" "}
+        {!q.scope ? "No cluster reads" : q.scope.clusterWide ? "Entire cluster" : q.scope.namespace || "Selected object only"}
         {p && (
           <div>
             {p.apiVersion} · {p.kind} · {p.namespace ? p.namespace + "/" : ""}
@@ -33,35 +34,44 @@ export function InvestigationReview({ chat, profileName }: { chat: ChatControlle
       </p>
       <p>{r.sharing}</p>
       <p>
-        Tools {r.capabilities?.tools ?? "unknown"} · Streaming {r.capabilities?.streaming ?? "unknown"} · Text{" "}
-        {r.capabilities?.text ?? "unknown"} · Multiple calls {r.capabilities?.multiple ?? "unknown"} · Structured output{" "}
-        {r.capabilities?.structured ?? "unknown"}
+        Tools {r.state.capabilities?.tools ?? "unknown"} · Streaming {r.state.capabilities?.streaming ?? "unknown"} · Text{" "}
+        {r.state.capabilities?.text ?? "unknown"} · Multiple calls {r.state.capabilities?.multiple ?? "unknown"} · Structured output{" "}
+        {r.state.capabilities?.structured ?? "unknown"}
       </p>
+      {q.allowReads && (
+        <>
+          <p>
+            Context hints ·{" "}
+            {[
+              q.context.platform,
+              q.context.view,
+              q.context.container && "Selected container",
+              q.context.window && "Last " + q.context.window,
+            ]
+              .filter(Boolean)
+              .join(" · ") || "None"}
+          </p>
+          <p>{depths[chat.depth]} maximum. Each page holds up to 50 entries. Each result is limited to 8 KiB.</p>
+        </>
+      )}
       <p>
-        Context hints ·{" "}
-        {[q.hints.platform, q.hints.view, q.hints.container && "Selected container", q.hints.window && "Last " + q.hints.window]
-          .filter(Boolean)
-          .join(" · ") || "None"}
+        {r.state.included} earlier exchanges included · {r.state.omitted} omitted {r.state.omissionReason}
       </p>
-      <p>{depths[chat.depth]} maximum. Each page holds up to 50 entries. Each result is limited to 8 KiB.</p>
       <details>
         <summary>First request</summary>
         <pre>{r.payload.body}</pre>
       </details>
-      <p>Later requests depend on the model’s reads. Inspect each sent request in the conversation.</p>
+      {q.allowReads && <p>Later requests depend on the model’s reads. Inspect each sent request in the conversation.</p>}
       {gateway && (
         <label>
-          <input type="checkbox" checked={confirmed} onChange={(e) => set(e.target.checked)} /> Confirm this gateway for investigations in
-          this chat using {r.endpoint.auth === "bearer" ? "Bearer" : "x-api-key"} authentication
+          <input type="checkbox" checked={confirmed} onChange={(e) => set(e.target.checked)} /> Confirm this gateway for{" "}
+          {q.allowReads ? "cluster reads" : "messages without reads"} in this chat using{" "}
+          {r.endpoint.auth === "bearer" ? "Bearer" : "x-api-key"} authentication
         </label>
       )}
       <div className="ai-line">
-        <button
-          className="primary"
-          disabled={chat.current.busy || (gateway && !confirmed)}
-          onClick={() => void chat.startInvestigation(confirmed)}
-        >
-          Investigate once
+        <button className="primary" disabled={chat.current.busy || (gateway && !confirmed)} onClick={() => void chat.confirm(confirmed)}>
+          Confirm and send
         </button>
       </div>
     </Modal>

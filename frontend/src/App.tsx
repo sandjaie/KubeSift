@@ -271,6 +271,7 @@ export default function App() {
     investigationScope,
     matchedHint?.name,
     matchedHint && matchedHint === historyHint ? historyHint.window : "",
+    !!helmConnection && !!active?.projectUnavailable,
   );
   const clusterScoped = showingProjects || (!workflow && !showingHelm && workloads.clusterScoped);
   function leaveHelm(tab: string) {
@@ -1037,6 +1038,26 @@ export default function App() {
             expanded={expanded}
             onExpand={(on) => setChatMode(on ? "expanded" : "sidebar")}
             chat={chat}
+            onRecover={(action) => {
+              const pinned = chat.current?.view.target ?? chat.wanted;
+              const found = Object.entries(state.tabs).find(
+                ([, tab]) => tab.entry.sourceId === pinned.cluster.sourceID && tab.entry.context === pinned.cluster.context,
+              );
+              if (!found) {
+                setPage("clusters");
+                setChatMode("sidebar");
+                return;
+              }
+              const [id, tab] = found;
+              if (action === "manage") {
+                setManageTarget(tab.entry);
+                return;
+              }
+              controller.commit({ type: "focus", key: id });
+              setPage("workspace");
+              setChatMode("sidebar");
+              if (action === "reconnect") closeTab(id, true);
+            }}
             settings={aiSettings}
             onSettings={() => {
               setChatMode("hidden");

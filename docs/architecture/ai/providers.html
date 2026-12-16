@@ -69,7 +69,9 @@
         </li>
         <li>
           Use the selected model ID, discovered or typed. Pin the profile revision, provider, authentication method and exact destination.
-          Keep the key in the existing <a href="../../security/security-model.html#ai-provider-routing">Keychain binding</a>.
+          Keep the key in the existing <a href="../../security/security-model.html#ai-provider-routing">Keychain binding</a>. Before adding
+          a password, check that the default keychain is available, writable and unlocked. A failed check or cancelled save keeps the
+          existing profile and never triggers an automatic replacement or a reset.
         </li>
         <li>
           Prepare a checked request. A custom gateway needs confirmation for this chat, binding and access mode. After the checks pass, the

@@ -387,7 +387,8 @@
         <strong>Add API Key</strong> opens one dialog with provider, masked key and searchable model selection. Users can enter a model ID
         directly. Match the height, padding and type of the Provider and Authentication selectors to the text fields. Advanced settings
         holds the profile name, HTTPS base URL and authentication choice. Show the destination before contacting a custom gateway. Saving a
-        profile is local.
+        profile is local. If macOS cannot save a key, keep the dialog open and the previous profile unchanged. Explain how to check or
+        unlock the default keychain in Keychain Access. Retry only when the user chooses Save.
       </p>
       <p>
         Each cluster can inherit the application default, use a specific profile or disable AI. Show the effective profile and model or the
@@ -502,10 +503,10 @@
         <a href="../architecture/ai/index.html#roles">role map</a>.
       </p>
       <p>
-        Replace the two send actions above with <strong>Send</strong> in the same composer. Enter does the same thing. Keep Shift+Enter for
-        a line break. Preserve the sidebar, expanded view, History, target, model and Stop. In General, show “No live cluster access”. On an
-        enabled cluster, show scope, optional selection and destination. Explain that Send may share identifying context even if the model
-        answers without a tool.
+        Use <strong>Send</strong> in the composer for every question. Enter does the same thing. Keep Shift+Enter for a line break. Preserve
+        the sidebar, expanded view, History, target, model and Stop. In General, show “No live cluster access”. On an enabled cluster, show
+        scope, optional selection and destination. Explain that Send may share identifying context even if the model answers without a tool.
+        A completed reply without a read shows “No live evidence used”.
       </p>
       <p>
         Put <strong>Allow cluster reads</strong> in Chat settings. Show when it is off. This affects only that chat. Never switch it off
@@ -521,7 +522,9 @@
       <p>
         A blocked Send keeps the draft and explains what will restore access. If a live chat belongs to another open workspace, offer to
         return there or start a separate chat here. Distinguish a disconnected cluster, stale selection, missing model, invalid assignment
-        and rejected tool support. Keep activity and decisions with the original chat. See the
+        and rejected tool support. A lost project on a healthy connection offers project selection or turning reads off. Keep activity and
+        decisions with the original chat. Show omitted exchanges on the sent step where they were omitted. Offer Retry after Stop or a
+        retryable failure. See the
         <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">recovery cases</a> and
         <a href="mocks/index.html#ai-unified">composer examples</a>.
       </p>

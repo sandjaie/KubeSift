@@ -35,7 +35,7 @@ func (m capabilityCache) lookup(b binding, model string) Capabilities {
 	return Capabilities{"unknown", "unknown", "unknown", "unknown", "unknown"}
 }
 
-var noTools = errors.New("This model rejected tool calls. Use Text only or choose a tool-capable model.")
+var noTools = errors.New("This model rejected tool calls. Turn off cluster reads or choose a tool-capable model.")
 var noStream = errors.New("This model rejected streaming. Choose a streaming model.")
 
 func rejectedFeature(body io.Reader) error {
@@ -48,7 +48,7 @@ func rejectedFeature(body io.Reader) error {
 		case "stream":
 			return noStream
 		case "tool_choice", "parallel_tool_calls":
-			return errors.New("The endpoint rejected the " + res.Error.Param + " setting. Check the gateway or provider configuration.")
+			return unsupportedOption(res.Error.Param)
 		}
 	}
 	return nil

@@ -126,6 +126,9 @@ func TestAgentDecisionLifetime(t *testing.T) {
 	if a.DecideRead(q.ThreadID, "request", "modified", true) == nil || a.DecideRead(q.ThreadID, "request", "pending", false) != nil || <-ch || a.DecideRead(q.ThreadID, "request", "pending", true) == nil {
 		t.Fatal("decision replay")
 	}
+	if current, _ := a.View(q.ThreadID); current.Turns[0].Run.ReadStarted {
+		t.Fatal("decline counted as dispatch")
+	}
 	if e := w.update(func(t *thread, _ *record, v *Turn) { t.decision = ch; v.Run.Pending = &inv.Decision{ID: "second"} }); e != nil {
 		t.Fatal(e)
 	}

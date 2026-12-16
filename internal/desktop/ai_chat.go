@@ -52,20 +52,6 @@ func (s *AIService) ViewChat(id string) (ai.ChatView, error) {
 	}
 	return a.View(id)
 }
-func (s *AIService) PreviewChat(q ai.Submission) (ai.Payload, error) {
-	a, e := s.chatStore()
-	if e != nil {
-		return ai.Payload{}, e
-	}
-	return a.Preview(q)
-}
-func (s *AIService) SendChat(q ai.Submission) (ai.ChatView, error) {
-	a, e := s.chatStore()
-	if e != nil {
-		return ai.ChatView{}, e
-	}
-	return a.Send(q)
-}
 func (s *AIService) SentChat(id, req string) (ai.Payload, error) {
 	a, e := s.chatStore()
 	if e != nil {

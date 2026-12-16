@@ -133,3 +133,7 @@ func (r *toolRegistry) execute(ctx context.Context, run *inv.Run, read inv.Read)
 	s.Result.Source = read.Action
 	return s, nil
 }
+
+func (r *toolRegistry) fresh() *toolRegistry {
+	return &toolRegistry{entries: r.entries, seen: map[string]bool{}}
+}

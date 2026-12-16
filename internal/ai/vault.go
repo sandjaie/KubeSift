@@ -22,7 +22,10 @@ type Vault interface {
 }
 
 var missing = errors.New("Key missing. Replace it in Settings.")
-var vaultError = errors.New("Keychain unavailable. Unlock and retry or replace the key.")
+var vaultError = errors.New("Keychain unavailable. Check access in Keychain Access and retry.")
+var noDefaultKeychain = errors.New("Keychain unavailable. The key was not saved. Check the default keychain in Keychain Access, then try Save again.")
+var lockedKeychain = errors.New("Keychain unavailable. The key was not saved. Unlock your login keychain in Keychain Access, then try Save again.")
+var cancelledSave = errors.New("Keychain unavailable. Save cancelled. Your previous settings are unchanged.")
 
 func (s *Service) saved(ctx context.Context, revision, id string, ep Endpoint) (string, error) {
 	return s.savedCredential(ctx, revision, "", id, ep)

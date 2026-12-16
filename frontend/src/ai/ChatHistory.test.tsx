@@ -18,7 +18,9 @@ const api = vi.hoisted(() => ({
   ListChats: vi.fn(),
   RenameChat: vi.fn(),
   DeleteChat: vi.fn(),
-  SendChat: vi.fn(),
+  CheckChatTarget: vi.fn(async () => ({ code: "ready" })),
+  CheckTurn: vi.fn(async () => ({ code: "ready" })),
+  StartTurn: vi.fn(),
   on: vi.fn(),
   discover: vi.fn(),
   cancel: vi.fn(),
@@ -89,7 +91,7 @@ test("restores draft and model by thread", async () => {
   await act(async () => chat.select("b"));
   expect(host.querySelector("textarea")!.value).toBe("B draft");
   expect(chat.current?.model).toBe("second");
-  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
 });
 test("deletes during streaming", async () => {
   api.ViewChat.mockResolvedValue({ ...a, activeRequestID: "stream", version: 2 });
@@ -104,7 +106,7 @@ test("deletes during streaming", async () => {
   expect(chat.current).toBeUndefined();
   expect(chat.threads).toHaveLength(0);
   expect(host.textContent).toContain("New chat");
-  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
 });
 test("ignores late search and picker results", async () => {
   let catalog!: (v: unknown) => void, list!: (v: unknown) => void, view!: (v: unknown) => void;

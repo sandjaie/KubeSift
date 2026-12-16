@@ -28,20 +28,6 @@ func (a agentAccess) Lifetime(t ai.ChatTarget, s inv.Scope) (context.Context, er
 	}
 	return a.explorer.core.connections.Lifetime(s.Connection)
 }
-func (s *AIService) ReviewInvestigation(q ai.Investigation) (ai.Review, error) {
-	a, e := s.chatStore()
-	if e != nil {
-		return ai.Review{}, e
-	}
-	return a.ReviewInvestigation(q)
-}
-func (s *AIService) StartInvestigation(q ai.Investigation, id string) (ai.ChatView, error) {
-	a, e := s.chatStore()
-	if e != nil {
-		return ai.ChatView{}, e
-	}
-	return a.StartInvestigation(q, id)
-}
 func (s *AIService) Evidence(id, req, eid string) (ai.EvidenceView, error) {
 	a, e := s.chatStore()
 	if e != nil {

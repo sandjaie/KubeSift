@@ -10,8 +10,9 @@ import { api } from "./api";
 import type { AIController } from "./useAISettings";
 import type { Scope } from "../../bindings/internal/investigation/models";
 import type {
-  Investigation,
-  Review,
+  TurnInput,
+  TurnState,
+  TurnReview,
   EvidenceView,
   Turn,
   ChatTarget,
@@ -19,18 +20,13 @@ import type {
   ThreadSummary,
   Hints,
   Payload,
-  Submission,
-  Endpoint,
 } from "../../bindings/internal/ai/models";
-import { providers } from "../settings/AIProfileDialog";
+import { sameTarget as matches, sameScope, turnInput } from "./turn";
 export const general: ChatTarget = { general: true, cluster: { sourceID: "", context: "", snapshotID: "" } };
 export function targetName(t: ChatTarget) {
   return t.general ? "General" : t.cluster.context + " · " + t.cluster.sourceID;
 }
-function matches(a: ChatTarget, b: ChatTarget) {
-  return a.general === b.general && a.cluster.context === b.cluster.context && a.cluster.sourceID === b.cluster.sourceID;
-}
-type PreparedInvestigation = { request: Investigation; review: Review; key: string; gateway: string };
+type PreparedTurn = { request: TurnInput; review: TurnReview; key: string };
 const modelLengthError = "Enter a shorter model ID. The previous model is unchanged.";
 export const depths = {
   quick: "Quick · 8 reads · 9 billable requests · 2 min",
@@ -42,8 +38,14 @@ type Session = {
   omitHints?: boolean;
   range?: { key: string; value: string };
   view: ChatView;
-  agent?: PreparedInvestigation;
-  confirmedGateway?: string;
+  agent?: PreparedTurn;
+  revision?: number;
+  allowReads?: boolean;
+  exclude?: boolean;
+  origin?: Scope | null;
+  originalAt?: string;
+  readiness?: { key: string; state: TurnState };
+  failure?: TurnState;
   evidence?: EvidenceView;
   removed?: string;
   wide?: string;
@@ -56,23 +58,25 @@ type Session = {
   busy: boolean;
   error: string;
   payload?: Payload;
-  reviewed?: Payload;
+
   sent?: boolean;
-  confirmation?: Endpoint;
-  waiting?: "send" | "retry";
+
   submitted?: { id: string; draft: string };
 };
-function problem(e: unknown) {
-  const s = e instanceof Error ? e.message : typeof e === "string" ? e : "";
-  return /^(This model rejected |Investigation |Invalid investigation|Target changed|Chat |AI is |Set up |Request changed|Shorten |Possible sensitive|Enter a |Confirm this |Invalid provider|Wait for |Settings or sources|No sent |AI configuration)/.test(
-    s,
-  )
-    ? s
-    : "Chat unavailable. Review AI Providers and try again.";
+function problem() {
+  return "Chat interrupted. Try again.";
 }
-export function useChat(settings: AIController, target: ChatTarget, hints: Hints, scope?: Scope, container = "", historyRange = "") {
+export function useChat(
+  settings: AIController,
+  target: ChatTarget,
+  hints: Hints,
+  scope?: Scope,
+  container = "",
+  historyRange = "",
+  projectUnavailable = false,
+) {
   const [, draw] = useReducer((x) => x + 1, 0);
-  const state = useRef({
+  const store = useRef({
     sessions: new Map<string, Session>(),
     selected: "",
     selecting: "",
@@ -87,11 +91,13 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     listAgain: false,
     empty: false,
     creating: false,
+    retryCreate: false,
     error: "",
     reads: new Map<string, boolean>(),
     wanted: target,
+    setup: undefined as TurnState | undefined,
   });
-  const s = state.current;
+  const s = store.current;
   const live = useRef({ target, hints, settings });
   live.current = { target, hints, settings };
   const current = s.sessions.get(s.selected);
@@ -111,27 +117,60 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   const sourceKey = JSON.stringify([available, target, current?.model, current?.view.threadID]);
   const wide = current?.wide === sourceKey;
   const selection = current?.removed === sourceKey ? null : (available?.selection ?? null);
-  const namespace = wide || (selection && !selection.namespace) ? "" : (available?.namespace ?? "");
-  const effective = available
-    ? {
-        ...available,
-        namespace,
-        projectUID: namespace ? available.projectUID : "",
-        selection,
-        selectionPlural: selection ? available.selectionPlural : "",
-        clusterWide: wide,
-      }
-    : undefined;
+  function scopeFor(clusterWide: boolean, selected: Scope["selection"]) {
+    if (!available) return undefined;
+    const namespace = clusterWide || (selected && !selected.namespace) ? "" : available.namespace;
+    return {
+      ...available,
+      namespace,
+      projectUID: namespace ? available.projectUID : "",
+      selection: selected,
+      selectionPlural: selected ? available.selectionPlural : "",
+      clusterWide,
+    };
+  }
+  const visibleScope = scopeFor(wide, selection);
+  function explicitScope(clusterWide: boolean, remove: boolean) {
+    const next = scopeFor(clusterWide, remove ? null : (available?.selection ?? null));
+    edit({
+      originalAt: undefined,
+      wide: clusterWide ? sourceKey : undefined,
+      removed: remove ? sourceKey : undefined,
+      origin: current?.draft ? (next ?? null) : undefined,
+    });
+  }
   const depth = current?.depth ?? "quick";
   const caps = current?.model === current?.view.model ? current?.view.capabilities : undefined;
-  const unavailable =
-    caps?.streaming === "unsupported"
-      ? "This model does not support streaming. Choose another model."
-      : caps?.tools === "unsupported"
-        ? "This model does not support tools. Use Text only or change models."
-        : "";
+  const reads = !!bound && !bound.general && (current?.allowReads ?? true);
+  const pinned = !!current?.origin && current.originalAt === sourceKey;
+  const effective = reads ? (pinned ? (current.origin ?? undefined) : visibleScope) : undefined;
+  const elsewhere = reads && bound && !bound.general && !matches(bound, target);
+  const changed = reads && current?.draft && current.origin !== undefined && !sameScope(current.origin, effective);
+  const canReturn = !!(
+    current?.origin &&
+    !current.origin.clusterWide &&
+    available &&
+    current.origin.connection.id === available.connection.id &&
+    current.origin.connection.generation === available.connection.generation
+  );
+  function localBlock(): [string, string[]?] {
+    if (elsewhere)
+      return [
+        "Return to " + bound.cluster.context + " or start a new chat here.",
+        ["returnToChat", ...(!target.general ? ["newHere"] : [])],
+      ];
+    if (reads && projectUnavailable)
+      return ["This project is unavailable. Select another project or turn off cluster reads.", ["project", "readsOff"]];
+    if (reads && !available) return ["Reconnect and select a scope to allow cluster reads.", ["reconnect", "readsOff"]];
+    if (changed) return ["The scope changed. Choose where to send this draft.", [...(canReturn ? ["originalScope"] : []), "useScope"]];
+    if (caps?.streaming === "unsupported") return ["This model does not support streaming. Choose another model.", ["model"]];
+    if (reads && caps?.tools === "unsupported")
+      return ["This model does not support tools. Turn off cluster reads or change models.", ["model", "readsOff"]];
+    return [""];
+  }
+  const [unavailable, actions] = localBlock();
   const canSetWindow = selection?.apiVersion === "v1" && (selection.kind === "Pod" || selection.kind === "Node");
-  const includeHints = !current?.omitHints;
+  const includeHints = !current?.omitHints && !pinned;
   const hintView =
     selection &&
     matches(hints.target, target) &&
@@ -152,50 +191,117 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
             : ""
         : "",
   };
-  const key = JSON.stringify([sourceKey, effective, depth, context, current?.draft, current?.view.version, settings.view?.revision]);
+  // A local edit counter invalidates in-flight work without putting draft text in a key.
+  const key = JSON.stringify([
+    sourceKey,
+    projectUnavailable,
+    effective,
+    depth,
+    context,
+    reads,
+    current?.revision,
+    current?.view.version,
+    settings.view?.revision,
+    hints,
+    s.opening,
+  ]);
   const latest = useRef(key);
   latest.current = key;
   const review = current?.agent?.key === key ? current.agent : undefined;
+  const state = current?.readiness?.key === key ? current.readiness.state : undefined;
+  const input = (t: Session, retry?: Turn) => turnInput(t, target, reads, effective, hints, context, depth, retry);
   useEffect(() => {
-    if (current?.agent && current.agent.key !== key) current.agent = undefined;
-  }, [key, current]);
-  async function investigate(retry?: Turn, preview = false) {
     const t = current;
-    if (
-      !t ||
-      !effective ||
-      unavailable ||
-      t.view.route.status !== "configured" ||
-      t.busy ||
-      t.agent ||
-      t.view.status === "blocked" ||
-      t.view.activeRequestID ||
-      (!effective.namespace && !effective.selection && !wide)
-    )
-      return;
-    const epoch = s.opening;
-    const request: Investigation = {
-      threadID: t.view.threadID,
-      model: t.model,
-      scope: effective,
-      depth,
-      hints: context,
-      question: retry?.question ?? t.draft,
-      confirmedEndpoint: null,
+    if (!t) return;
+    if (t.agent && t.agent.key !== key) t.agent = undefined;
+    if (t.originalAt !== sourceKey) t.originalAt = undefined;
+    if (t.wide !== sourceKey) t.wide = undefined;
+    if (t.removed !== sourceKey) t.removed = undefined;
+    if (t.view.activeRequestID || t.view.status === "blocked" || unavailable) return;
+    const q = input(t);
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void api
+        .CheckTurn(q)
+        .then((result) => {
+          if (!cancelled && latest.current === key && s.sessions.get(q.threadID) === t) {
+            t.readiness = { key, state: result };
+            draw();
+          }
+        })
+        .catch(() => {
+          if (!cancelled && latest.current === key) {
+            t.error = "Could not check this chat. Try again.";
+            draw();
+          }
+        });
+    }, 100);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
+  }, [key, current, unavailable]);
+  function valid(t: Session, p: PreparedTurn) {
+    const id = p.request.threadID;
+    return s.selected === id && s.sessions.get(id) === t && latest.current === p.key && p.request.version === t.view.version;
+  }
+  async function dispatch(t: Session, p: PreparedTurn, confirmed: boolean) {
+    if (!valid(t, p) || (p.review.needsGateway && !confirmed)) return;
+    const { request: q, review: r } = p;
+    const x = await api.StartTurn(q, r.id, confirmed);
+    if (s.sessions.get(q.threadID) !== t) return;
+    if (x.state.code !== "ready") {
+      if (valid(t, p)) t.failure = x.state;
+      return;
+    }
+    const v = x.view;
+    if (v.threadID !== q.threadID) return;
+    if (v.activeRequestID && !q.retryID) t.submitted = { id: v.activeRequestID, draft: q.question };
+    t.depth = "quick";
+    t.exclude = false;
+    t.failure = undefined;
+    merge(t, v.version < t.view.version ? t.view : v);
+    await refresh(q.threadID);
+  }
+  async function confirm(confirmed: boolean) {
+    const t = current;
+    if (!t || t.busy || !review || t.agent !== review || !valid(t, review) || (review.review.needsGateway && !confirmed)) return;
+    t.busy = true;
+    draw();
+    try {
+      await dispatch(t, review, confirmed);
+    } catch {
+      t.error = problem();
+    } finally {
+      t.agent = undefined;
+      t.busy = false;
+      draw();
+    }
+  }
+  async function submit(mode: "preview" | "send" | "retry") {
+    const t = current;
+    if (!t || t.busy || t.agent || t.view.activeRequestID || t.view.status === "blocked" || unavailable || t.error === modelLengthError)
+      return;
+    const retry = mode === "retry" ? t.view.turns?.[t.view.turns.length - 1] : undefined;
+    if (!retry && !t.draft.trim()) return;
+    const request = input(t, retry);
     t.busy = true;
     t.error = "";
-    t.waiting = undefined;
+    t.failure = undefined;
     t.payload = undefined;
     t.evidence = undefined;
     draw();
     try {
-      const result = await api.ReviewInvestigation(request);
-      if (epoch !== s.opening || latest.current !== key || s.selected !== request.threadID || s.sessions.get(request.threadID) !== t)
+      const result = await api.PrepareTurn(request);
+      const p = { request, review: result, key };
+      if (!valid(t, p)) return;
+      if (result.state.code !== "ready") {
+        t.failure = result.state;
         return;
-      const { route } = t.view;
-      const ep = result.endpoint;
-      const profile = live.current.settings.view?.profiles?.find((p) => p.id === route.profileID && p.revision === route.profileRevision);
+      }
+      const route = t.view.route,
+        ep = result.endpoint;
+      const profile = live.current.settings.view?.profiles?.find((v) => v.id === route.profileID && v.revision === route.profileRevision);
       if (
         !profile ||
         route.status !== "configured" ||
@@ -204,50 +310,21 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
         profile.endpoint.auth !== ep.auth ||
         profile.endpoint.baseURL !== ep.baseURL ||
         profile.endpoint.provider !== ep.provider ||
-        result.payload.model !== request.model
+        result.payload.model !== request.model ||
+        !result.id
       ) {
-        throw new Error("Chat route changed. Check AI Providers and try again.");
-      }
-      const gateway =
-        ep.baseURL === providers[ep.provider].baseURL
-          ? ""
-          : JSON.stringify([route.profileID, route.profileRevision, ep.provider, ep.baseURL, ep.auth]);
-      const prepared = { request, review: result, key, gateway };
-      if (preview || (gateway && gateway !== t.confirmedGateway)) {
-        t.agent = prepared;
+        t.error = "Chat route changed. Check AI Providers and try again.";
         return;
       }
-      await dispatchInvestigation(t, prepared);
-    } catch (e) {
-      t.error = problem(e);
+      if (mode === "preview" || result.needsGateway || t.reviewInvalidated) {
+        t.agent = p;
+        t.reviewInvalidated = false;
+        return;
+      }
+      await dispatch(t, p, false);
+    } catch {
+      if (latest.current === key) t.error = problem();
     } finally {
-      t.busy = false;
-      draw();
-    }
-  }
-  async function dispatchInvestigation(t: Session, prepared: PreparedInvestigation) {
-    const { request, review: r, gateway } = prepared;
-    const v = await api.StartInvestigation({ ...request, confirmedEndpoint: gateway ? r.endpoint : null }, r.id);
-    if (s.sessions.get(request.threadID) !== t) return;
-    t.confirmedGateway = gateway;
-    t.depth = "quick";
-    t.submitted = { id: v.activeRequestID, draft: request.question };
-    merge(t, v.version < t.view.version ? t.view : v);
-    await refresh(request.threadID);
-  }
-  async function startInvestigation(confirmed = false) {
-    const t = current;
-    if (!t || !review || t.agent !== review || t.busy || latest.current !== review.key || s.selected !== t.view.threadID) return;
-    if (review.gateway && review.gateway !== t.confirmedGateway && !confirmed) return;
-    t.busy = true;
-    t.error = "";
-    draw();
-    try {
-      await dispatchInvestigation(t, review);
-    } catch (e) {
-      t.error = problem(e);
-    } finally {
-      t.agent = undefined;
       t.busy = false;
       draw();
     }
@@ -261,8 +338,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     try {
       await api.DecideRead(v.threadID, v.activeRequestID, id, allow);
       await refresh(v.threadID);
-    } catch (e) {
-      t.error = problem(e);
+    } catch {
+      t.error = problem();
     } finally {
       t.decision = undefined;
       draw();
@@ -285,8 +362,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
         t.sent = true;
         t.evidence = undefined;
       }
-    } catch (e) {
-      if (n === t.inspecting) t.error = problem(e);
+    } catch {
+      if (n === t.inspecting) t.error = problem();
     } finally {
       draw();
     }
@@ -296,7 +373,12 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     t.view = s.selected === v.threadID ? v : { ...v, turns: [] };
     if (s.selected === v.threadID) s.wanted = v.target;
     if (t.submitted && v.turns?.some((turn) => turn.requestID === t.submitted?.id)) {
-      if (t.draft === t.submitted.draft) t.draft = "";
+      if (t.draft === t.submitted.draft) {
+        t.draft = "";
+        t.origin = undefined;
+        t.originalAt = undefined;
+        t.revision = (t.revision ?? 0) + 1;
+      }
       t.submitted = undefined;
     }
     draw();
@@ -316,8 +398,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
         if (epoch === s.opening || s.selected !== id) merge(t, view);
         if (s.group === t.view.groupID && s.sessions.has(id)) void search(s.query);
       } while (s.reads.get(id) && s.sessions.has(id));
-    } catch (e) {
-      t.error = problem(e);
+    } catch {
+      t.error = problem();
       draw();
     } finally {
       s.reads.delete(id);
@@ -356,8 +438,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     try {
       const rows = await api.ListChats(id, query);
       if (epoch === s.searchEpoch) s.results = rows ?? [];
-    } catch (e) {
-      if (epoch === s.searchEpoch) s.error = problem(e);
+    } catch {
+      if (epoch === s.searchEpoch) s.error = problem();
     } finally {
       s.listing = false;
       draw();
@@ -374,12 +456,13 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       old.evidence = undefined;
       old.inspecting = (old.inspecting ?? 0) + 1;
       old.view = { ...old.view, turns: [] };
-      old.reviewInvalidated ||= !!old.reviewed;
-      old.payload = old.reviewed = old.waiting = undefined;
+
+      old.payload = undefined;
     }
     s.selected = "";
     s.selecting = "";
     s.error = "";
+    s.setup = undefined;
     ++s.searchEpoch;
     return ++s.opening;
   }
@@ -413,8 +496,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
         return;
       }
       await activate(view);
-    } catch (e) {
-      if (epoch === s.opening) s.error = problem(e);
+    } catch {
+      if (epoch === s.opening) s.error = problem();
       draw();
     }
   }
@@ -430,6 +513,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     );
     const epoch = leave();
     s.wanted = desired;
+    s.retryCreate = create;
     s.query = "";
     s.results = [];
     s.empty = false;
@@ -438,6 +522,16 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     const key = JSON.stringify([desired.general, desired.cluster]);
     s.pending.set(key, epoch);
     try {
+      if (create || !old) {
+        const setup = await api.CheckChatTarget(desired);
+        if (epoch !== s.opening) return;
+        if (setup.code !== "ready") {
+          s.setup = setup;
+          s.error = setup.message;
+          draw();
+          return;
+        }
+      }
       const v = create ? await api.NewChat(desired) : (old?.view ?? (await api.OpenChat(desired)));
       if (s.pending.get(key) !== epoch) return;
       if (!s.sessions.has(v.threadID)) remember({ ...v, turns: [] });
@@ -454,9 +548,9 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
         return;
       }
       await activate(v);
-    } catch (e) {
+    } catch {
       if (epoch === s.opening) {
-        s.error = problem(e);
+        s.error = problem();
         await search("");
       }
     } finally {
@@ -480,10 +574,11 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       await api.RenameChat(id, title);
       if (group === s.group) {
         s.error = "";
-        await search(s.query);
+        if (s.selected === id) await refresh(id);
+        else await search(s.query);
       }
-    } catch (e) {
-      if (group === s.group) s.error = problem(e);
+    } catch {
+      if (group === s.group) s.error = problem();
       draw();
     }
   }
@@ -507,86 +602,17 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       s.results = s.results.filter((t) => t.threadID !== id);
       draw();
       await search(s.query);
-    } catch (e) {
-      if (group === s.group) s.error = problem(e);
+    } catch {
+      if (group === s.group) s.error = problem();
       draw();
     }
   }
   function edit(fields: Partial<Session>) {
     if (current) {
       current.inspecting = (current.inspecting ?? 0) + 1;
-      Object.assign(current, { agent: undefined, evidence: undefined, error: "", payload: undefined, waiting: undefined, ...fields });
-      draw();
-    }
-  }
-  async function submit(mode: "preview" | "send" | "retry", confirm = false) {
-    const t = current;
-    if (!t || t.busy || t.view.activeRequestID || t.view.status === "blocked") return;
-    const epoch = s.opening;
-    const id = t.view.threadID;
-    const turns = t.view.turns ?? [],
-      retry = mode === "retry" ? turns[turns.length - 1] : undefined;
-    const bound = t.view.target;
-    const validHints = () =>
-      !bound.general && matches(bound, live.current.target) && bound.cluster.snapshotID === live.current.target.cluster.snapshotID
-        ? live.current.hints
-        : { target: bound, screen: "", kind: "" };
-    const q: Submission = {
-      threadID: id,
-      question: retry ? "" : t.draft,
-      model: retry?.model ?? t.model,
-      retryID: retry?.requestID ?? "",
-      previewID: "",
-      confirmedEndpoint: null,
-      hints: validHints(),
-    };
-    t.busy = true;
-    t.error = "";
-    t.waiting = undefined;
-    draw();
-    try {
-      const p = await api.PreviewChat(q);
-      if (epoch !== s.opening || s.selected !== id || !s.sessions.has(id) || (t.view.status as string) === "blocked") return;
-      const changed =
-        t.reviewed && (p.body !== t.reviewed.body || p.destination !== t.reviewed.destination || p.model !== t.reviewed.model);
-      const needsNotice = p.omitted > 0 && t.reviewed?.omitted !== p.omitted;
-      if (mode === "preview" || t.reviewInvalidated || changed || needsNotice || JSON.stringify(validHints()) !== JSON.stringify(q.hints)) {
-        t.reviewInvalidated = false;
-        t.reviewed = p;
-        t.payload = p;
-        t.sent = false;
-        if (mode !== "preview") t.error = "Review this updated request, then submit again.";
-        return;
-      }
-      const profile = live.current.settings.view?.profiles?.find(
-        (v) => v.id === t.view.route.profileID && v.revision === t.view.route.profileRevision,
-      );
-      if (profile && profile.endpoint.baseURL !== providers[profile.endpoint.provider].baseURL) {
-        if (confirm) t.confirmation = profile.endpoint;
-        if (!t.confirmation) {
-          t.waiting = mode;
-          t.payload = p;
-          t.reviewed = p;
-          t.sent = false;
-          return;
-        }
-        q.confirmedEndpoint = t.confirmation;
-      }
-      q.previewID = p.reviewID;
-      const result = await api.SendChat(q);
-      if (!s.sessions.has(id)) return;
-      if (!retry) {
-        t.depth = "quick";
-        t.submitted = { id: result.activeRequestID, draft: q.question };
-      }
-      t.payload = undefined;
-      t.reviewed = undefined;
-      merge(t, result.version < t.view.version ? t.view : result);
-      await refresh(id);
-    } catch (e) {
-      t.error = problem(e);
-    } finally {
-      t.busy = false;
+      current.revision = (current.revision ?? 0) + 1;
+      if (current.agent && ("draft" in fields || "model" in fields)) current.reviewInvalidated = true;
+      Object.assign(current, { agent: undefined, evidence: undefined, error: "", payload: undefined, failure: undefined, ...fields });
       draw();
     }
   }
@@ -599,8 +625,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       current.payload = p;
       current.sent = true;
       draw();
-    } catch (e) {
-      current.error = problem(e);
+    } catch {
+      current.error = problem();
       draw();
     }
   }
@@ -610,16 +636,30 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     try {
       await api.StopChat(v.threadID, v.activeRequestID);
       await refresh(v.threadID);
-    } catch (e) {
-      current.error = problem(e);
+    } catch {
+      current.error = problem();
       draw();
     }
   }
   return {
     current,
     review,
-    investigate,
-    startInvestigation,
+    confirm,
+    reads,
+    state,
+    setup: s.setup,
+    actions,
+    toggleReads: () =>
+      edit({
+        allowReads: !reads,
+        wide: undefined,
+        originalAt: undefined,
+        origin: !reads && current?.draft ? (scopeFor(false, selection) ?? null) : undefined,
+      }),
+    toggleExclude: () => edit({ exclude: !current?.exclude }),
+    useScope: () => edit({ origin: visibleScope, originalAt: undefined }),
+    originalScope: () => edit({ originalAt: sourceKey }),
+    newHere: () => open(target, true),
     decideRead,
     scope: effective,
     depth,
@@ -633,8 +673,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     },
     toggleHints: () => edit({ omitHints: includeHints, range: undefined }),
     setWindow: (value: string) => edit({ range: { key: sourceKey, value } }),
-    toggleWide: () => edit({ wide: wide ? undefined : sourceKey }),
-    toggleSelection: () => edit({ removed: selection ? sourceKey : undefined, wide: undefined }),
+    toggleWide: () => explicitScope(!wide, current?.removed === sourceKey),
+    toggleSelection: () => explicitScope(false, !!selection),
     hasSelection: !!available?.selection,
     showEvidence: (req: string, id: string) => inspect(req, id),
     showStep: (req: string, i: number) => inspect(req, i),
@@ -660,12 +700,16 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       edit(
         new TextEncoder().encode(draft).length > 65536
           ? { error: "Shorten the question to 64 KiB. Your previous draft is unchanged." }
-          : { draft },
+          : {
+              draft,
+              origin: draft && reads ? (current?.origin === undefined ? (effective ?? null) : current.origin) : undefined,
+              originalAt: draft ? current?.originalAt : undefined,
+            },
       ),
     modelError: current?.error === modelLengthError ? modelLengthError : "",
     model: (model: string) => edit(model.length > 512 ? { error: modelLengthError } : { model }),
     dismiss: () => edit({}),
-    retryOpen: () => open(s.wanted),
+    retryOpen: () => (s.retryCreate ? newChat() : open(s.wanted)),
   };
 }
 export type ChatController = ReturnType<typeof useChat>;

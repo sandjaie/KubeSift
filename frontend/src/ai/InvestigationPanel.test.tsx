@@ -13,7 +13,9 @@ import { useChat, general } from "./useChat";
 import type { AIController } from "./useAISettings";
 const api = vi.hoisted(() => ({
   OpenChat: vi.fn().mockRejectedValue(new Error("Set up a default AI profile in Settings.")),
-  SendChat: vi.fn(),
+  CheckChatTarget: vi.fn(),
+  CheckTurn: vi.fn(async () => ({ code: "ready" })),
+  StartTurn: vi.fn(),
   DiscoverAIModels: vi.fn(),
 }));
 vi.mock("./api", () => ({ api }));
@@ -22,6 +24,7 @@ test("opens without provider traffic", async () => {
   const host = document.createElement("div"),
     root = createRoot(host),
     onSettings = vi.fn();
+  api.CheckChatTarget.mockResolvedValue({ code: "missingProfile", message: "Set up a default AI profile in Settings." });
   const settings = {} as AIController;
   function Harness() {
     const chat = useChat(settings, general, { target: general, screen: "", kind: "" });
@@ -39,14 +42,16 @@ test("opens without provider traffic", async () => {
     .find((b) => b.textContent === "AI Providers")!
     .click();
   expect(onSettings).toHaveBeenCalledOnce();
-  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
   expect(api.DiscoverAIModels).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });
 
-test("keeps an unavailable target selected after its tab closes", async () => {
+test.each(["disabled", "assignmentReview"])("keeps the blocked target selected for %s and offers Manage cluster", async (code) => {
+  const onRecover = vi.fn();
   const host = document.createElement("div"),
     root = createRoot(host);
+  api.CheckChatTarget.mockResolvedValue({ code: "missingProfile", message: "Set up a default AI profile in Settings." });
   const settings = {} as AIController;
   function Harness() {
     const chat = useChat(settings, general, { target: general, screen: "", kind: "" });
@@ -55,14 +60,19 @@ test("keeps an unavailable target selected after its tab closes", async () => {
         <button onClick={() => void chat.open({ general: false, cluster: { sourceID: "source", context: "test-a", snapshotID: "old" } })}>
           Ask
         </button>
-        <InvestigationPanel chat={chat} settings={settings} onClose={vi.fn()} onSettings={vi.fn()} />
+        <InvestigationPanel chat={chat} settings={settings} onClose={vi.fn()} onSettings={vi.fn()} onRecover={onRecover} />
       </>
     );
   }
-  api.OpenChat.mockRejectedValueOnce(new Error("AI is disabled for this context in Settings."));
+  api.CheckChatTarget.mockResolvedValueOnce({ code, message: "Review the assignment", actions: ["manage"] });
   await act(async () => root.render(<Harness />));
   await act(async () => host.querySelector("button")!.click());
-  expect(host.textContent).toContain("AI is disabled");
+  expect(host.textContent).toContain("Review the assignment");
+  const manage = Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Manage cluster");
+  expect(manage).toBeDefined();
+  await act(async () => manage!.click());
+  expect(onRecover).toHaveBeenCalledWith("manage");
+  expect(host.querySelector("textarea")).toBeNull();
   const select = host.querySelector("select")!;
   expect(select.options[select.selectedIndex]?.textContent).toBe("test-a · source");
   await act(async () => root.unmount());

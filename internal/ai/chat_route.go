@@ -18,6 +18,7 @@ type binding struct {
 	route    Resolution
 }
 
+var assignmentReview = errors.New("The cluster identity or assignment changed. Review the AI assignment in Manage cluster.")
 var routeChanged = errors.New("Chat route unavailable or changed. Review Settings and start a new chat.")
 
 func bindChat(c Config, ids []Identity, t ChatTarget) (binding, error) {
@@ -29,7 +30,7 @@ func bindChat(c Config, ids []Identity, t ChatTarget) (binding, error) {
 		}
 		i := c.index(c.DefaultID)
 		if i < 0 || c.DefaultID == "" {
-			return binding{}, errors.New("Set up a default AI profile in Settings.")
+			return binding{}, missingProfile
 		}
 		p := c.Profiles[i]
 		r = Resolution{"configured", "general", p.ID, p.Revision, p.Endpoint.Provider, p.Model, p.Endpoint.BaseURL, c.Revision}
@@ -42,7 +43,13 @@ func bindChat(c Config, ids []Identity, t ChatTarget) (binding, error) {
 		}
 		r = Resolve(c, id)
 		if r.Status == "disabled" {
-			return binding{}, errors.New("AI is disabled for this context in Settings.")
+			return binding{}, disabled
+		}
+		if r.Status == "review" || r.Status == "invalidPin" {
+			return binding{}, assignmentReview
+		}
+		if r.Status == "noDefault" {
+			return binding{}, missingProfile
 		}
 		if r.Status != "configured" {
 			return binding{}, routeChanged

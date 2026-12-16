@@ -54,3 +54,16 @@ func TestAgentLastRead(t *testing.T) {
 		}
 	}
 }
+
+func agentRequest(b binding, q Investigation, reg *toolRegistry, steps []modelStep, remaining int) (prepared, error) {
+	a, e := adapterFor(b.endpoint.Provider)
+	if e != nil {
+		return prepared{}, e
+	}
+	r, e := liveRound(q, reg, steps, remaining)
+	if e != nil {
+		return prepared{}, e
+	}
+	p, _, e := fitRound(a, b.endpoint, r, replayWindow{})
+	return p, e
+}

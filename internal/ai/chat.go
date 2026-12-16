@@ -8,9 +8,7 @@ package ai
 
 import (
 	"context"
-	"crypto/sha256"
 	"errors"
-	"github.com/sandjaie/KubeSift/internal/model"
 	"slices"
 	"sync"
 	"time"
@@ -21,16 +19,8 @@ type ChatEvent struct {
 	RequestID string `json:"requestID"`
 	Version   uint64 `json:"version"`
 }
-type Submission struct {
-	ThreadID          string    `json:"threadID"`
-	Model             string    `json:"model"`
-	Question          string    `json:"question"`
-	RetryID           string    `json:"retryID"`
-	PreviewID         string    `json:"previewID"`
-	Hints             Hints     `json:"hints"`
-	ConfirmedEndpoint *Endpoint `json:"confirmedEndpoint"`
-}
 type ChatView struct {
+	Failure         *TurnState   `json:"failure,omitempty"`
 	Capabilities    Capabilities `json:"capabilities"`
 	GroupID         string       `json:"groupID"`
 	ThreadID        string       `json:"threadID"`
@@ -52,11 +42,13 @@ type Payload struct {
 	Destination string `json:"destination"`
 }
 type thread struct {
-	caps     capabilityCache
-	records  map[string]*record
-	decision chan bool
-	number   uint64
-	title    string
+	confirmed map[bool]bool
+	memory    memorySegment
+	caps      capabilityCache
+	records   map[string]*record
+	decision  chan bool
+	number    uint64
+	title     string
 	ChatView
 	bound            binding
 	sent             map[string]Payload
@@ -67,17 +59,18 @@ type thread struct {
 	charge, reserved int
 }
 type Chats struct {
-	caps    capabilityCache
-	access  AgentAccess
-	next    uint64
-	s       *Service
-	guard   IdentityGuard
-	notify  func(ChatEvent)
-	mu      sync.Mutex
-	workers sync.WaitGroup
-	threads map[string]*thread
-	used    int
-	closed  bool
+	registry *toolRegistry
+	caps     capabilityCache
+	access   AgentAccess
+	next     uint64
+	s        *Service
+	guard    IdentityGuard
+	notify   func(ChatEvent)
+	mu       sync.Mutex
+	workers  sync.WaitGroup
+	threads  map[string]*thread
+	used     int
+	closed   bool
 }
 
 const sessionLimit = 16 << 20
@@ -90,6 +83,11 @@ func NewChats(s *Service, guard IdentityGuard, notify func(ChatEvent)) *Chats {
 }
 func (t *thread) view() ChatView {
 	v := t.ChatView
+	if v.Failure != nil {
+		f := *v.Failure
+		f.Actions = slices.Clone(f.Actions)
+		v.Failure = &f
+	}
 	v.Capabilities = t.caps.lookup(t.bound, t.Model)
 	v.Turns = slices.Clone(v.Turns)
 	for i := range v.Turns {
@@ -134,86 +132,6 @@ func (a *Chats) Sent(id, req string) (Payload, error) {
 		}
 	}
 	return Payload{}, errors.New("No sent payload for this request.")
-}
-func (a *Chats) Preview(q Submission) (Payload, error) { p, _, e := a.prepare(q, false); return p, e }
-func (a *Chats) Send(q Submission) (ChatView, error)   { _, v, e := a.prepare(q, true); return v, e }
-func (a *Chats) prepare(q Submission, send bool) (payload Payload, v ChatView, err error) {
-	err = a.withRoutes(context.Background(), func(c Config, ids []Identity) error {
-		t := a.threads[q.ThreadID]
-		if t == nil || t.Status == "blocked" {
-			return routeChanged
-		}
-		if t.ActiveRequestID != "" {
-			return errors.New("Wait for the current reply or stop it.")
-		}
-		b, e := t.bound.recheck(c, ids)
-		if e != nil {
-			return e
-		}
-		if q.RetryID != "" {
-			n := len(t.Turns)
-			if n == 0 {
-				return reviewAgain
-			}
-			last := t.Turns[n-1]
-			if last.Investigation || last.RequestID != q.RetryID || last.Status == "complete" {
-				return reviewAgain
-			}
-			q.Model = last.Model
-			q.Question = last.Question
-		}
-		if checkText(q.Model) != nil {
-			return unsafeText
-		}
-		if a.caps.lookup(b, q.Model).Streaming == "unsupported" {
-			return noStream
-		}
-		p, e := buildRequest(b, q.Model, q.Question, t.Turns, q.Hints)
-		if e != nil {
-			return e
-		}
-		cost := len(q.Question) + len(q.Model) + len(p.body) + len(p.url) + maxReply + 128
-		if len(t.Turns) >= 256 || a.used+cost > sessionLimit {
-			return capacity
-		}
-		digest := sha256.Sum256(p.body)
-		if !send {
-			t.digest = digest
-			t.review = model.ID()
-			t.expires = time.Now().Add(5 * time.Minute)
-		}
-		if t.review == "" || send && (q.PreviewID != t.review || digest != t.digest || time.Now().After(t.expires)) {
-			return reviewAgain
-		}
-		payload = Payload{t.review, string(p.body), p.omitted, q.Model, p.url}
-		if !send {
-			return nil
-		}
-		if b.endpoint.BaseURL != providers[b.endpoint.Provider].base && (q.ConfirmedEndpoint == nil || *q.ConfirmedEndpoint != b.endpoint) {
-			return errors.New("Confirm this gateway and authentication method.")
-		}
-		t.bound = b
-		t.Route = b.route
-		t.Target = b.target()
-		t.review = ""
-		t.ActiveRequestID = model.ID()
-		t.Problem = ""
-		t.Omitted = p.omitted
-		t.reserved = cost
-		t.charge += cost
-		a.used += cost
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		t.cancel = cancel
-		t.event(t.ActiveRequestID)
-		v = t.view()
-		a.workers.Add(1)
-		go a.run(ctx, t.ThreadID, t.ActiveRequestID, b, p, payload, q.Question)
-		return nil
-	})
-	if err != nil {
-		return Payload{}, ChatView{}, err
-	}
-	return
 }
 func (a *Chats) Delete(id string) error {
 	a.mu.Lock()

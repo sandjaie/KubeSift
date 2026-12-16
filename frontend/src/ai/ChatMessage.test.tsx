@@ -18,6 +18,7 @@ test("renders inert YAML", async () => {
     root.render(
       <ChatMessage
         turn={{
+          retryable: false,
           requestID: "r",
           investigation: false,
           run: null,
@@ -33,5 +34,38 @@ test("renders inert YAML", async () => {
   expect(host.querySelector("li")).toBeTruthy();
   await act(async () => host.querySelector("button")!.click());
   expect(copy).toHaveBeenCalledWith("replicas: 2");
+  await act(async () => root.unmount());
+});
+
+test("Sift labels reflect actual reads", async () => {
+  const el = document.createElement("div"),
+    root = createRoot(el);
+  for (const [status, readStarted] of [
+    ["complete", false],
+    ["pending", false],
+    ["declined", false],
+    ["streaming", true],
+    ["failed", true],
+    ["complete", false],
+  ] as const) {
+    await act(async () =>
+      root.render(
+        <ChatMessage
+          turn={{
+            retryable: false,
+            requestID: "one",
+            status,
+            model: "original",
+            answer: "Sift Operator",
+            question: "why",
+            investigation: true,
+            run: { readStarted } as never,
+          }}
+        />,
+      ),
+    );
+    expect(el.querySelector(".chat-author")?.textContent).toBe(readStarted ? "Sift Investigator" : "Sift");
+    expect(el.querySelector(".chat-model")?.textContent).toBe("original");
+  }
   await act(async () => root.unmount());
 });

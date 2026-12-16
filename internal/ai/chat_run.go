@@ -8,6 +8,7 @@ package ai
 
 import (
 	"context"
+	"slices"
 	"time"
 )
 
@@ -18,10 +19,16 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 	t.cancel()
 	t.cancel = nil
 	t.ActiveRequestID = ""
+	if err != nil {
+		state := turnFailure(err, t.caps.lookup(t.bound, t.Model))
+		t.Failure = &state
+		t.Problem = state.Message
+	}
 	unused := t.reserved
 	r := t.records[id]
 	if _, sent := t.sent[id]; sent || r != nil {
 		turn := &t.Turns[len(t.Turns)-1]
+		turn.Retryable = (cancelled && err == nil) || (err != nil && slices.Contains(t.Failure.Actions, "retry"))
 		if !cancelled && r == nil {
 			a.caps.observe(t.bound, turn.Model, 0, err)
 		}
@@ -31,7 +38,7 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 			turn.Run.Pending = nil
 			switch {
 			case err != nil:
-				turn.Run.StopReason = err.Error()
+				turn.Run.StopReason = t.Problem
 			case cancelled:
 				turn.Run.StopReason = "Stopped"
 			default:
@@ -50,9 +57,8 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 		default:
 			turn.Status = "failed"
 		}
-	}
-	if err != nil {
-		t.Problem = err.Error()
+	} else {
+		delete(t.memory.ids, id)
 	}
 	a.used -= unused
 	t.charge -= unused
@@ -77,7 +83,9 @@ func (a *Chats) Revalidate() {
 			if e != nil {
 				a.finishLocked(t, t.ActiveRequestID, routeChanged, true)
 				t.Status = "blocked"
-				t.Problem = routeChanged.Error()
+				state := turnFailure(routeChanged, t.caps.lookup(t.bound, t.Model))
+				t.Failure = &state
+				t.Problem = state.Message
 				t.review = ""
 			} else if b == t.bound {
 				continue
@@ -99,26 +107,12 @@ func (a *Chats) Revalidate() {
 		a.emit(ev)
 	}
 }
-func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, payload Payload, question string) {
-	defer a.workers.Done()
-	var err error
-	defer func() {
-		a.mu.Lock()
-		ev := a.finishLocked(a.threads[id], req, err, false)
-		a.mu.Unlock()
-		a.emit(ev)
-	}()
-	key, e := a.s.savedCredential(ctx, b.route.Revision, b.route.ProfileRevision, b.route.ProfileID, b.endpoint)
-	if e != nil {
-		err = e
-		return
-	}
-	if !safeRequest(p, key) {
-		err = unsafeText
-		return
-	}
+func (w *agentWorker) text(p prepared, key string) error {
+	a, id, req, ctx, b := w.a, w.q.ThreadID, w.id, w.ctx, w.b
+	payload := Payload{w.reviewID, string(p.body), p.omitted, w.q.Model, p.url}
+	question := w.q.Question
 	var started ChatEvent
-	err = a.withRoutes(ctx, func(c Config, ids []Identity) error {
+	err := a.withRoutes(ctx, func(c Config, ids []Identity) error {
 		t := a.threads[id]
 		if t == nil || t.ActiveRequestID != req || ctx.Err() != nil {
 			return routeChanged
@@ -137,7 +131,7 @@ func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, 
 		return nil
 	})
 	if err != nil {
-		return
+		return err
 	}
 	a.emit(started)
 	var last time.Time
@@ -162,5 +156,5 @@ func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, 
 		a.emit(ev)
 		return nil
 	}
-	err = a.s.stream(ctx, b, p, key, publish)
+	return a.s.stream(ctx, b, p, key, publish)
 }

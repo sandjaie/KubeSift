@@ -27,6 +27,14 @@ export function CancelAIDiscovery(id: string): $CancellablePromise<void> {
   return $Call.ByID(3886094097, id);
 }
 
+export function CheckChatTarget(target: ai$0.ChatTarget): $CancellablePromise<ai$0.TurnState> {
+  return $Call.ByID(2627460832, target);
+}
+
+export function CheckTurn(q: ai$0.TurnInput): $CancellablePromise<ai$0.TurnState> {
+  return $Call.ByID(1584437672, q);
+}
+
 export function DecideRead(id: string, req: string, decision: string, allow: boolean): $CancellablePromise<void> {
   return $Call.ByID(1051853869, id, req, decision, allow);
 }
@@ -59,20 +67,12 @@ export function OpenChat(target: ai$0.ChatTarget): $CancellablePromise<ai$0.Chat
   return $Call.ByID(1649904291, target);
 }
 
-export function PreviewChat(q: ai$0.Submission): $CancellablePromise<ai$0.Payload> {
-  return $Call.ByID(565989509, q);
+export function PrepareTurn(q: ai$0.TurnInput): $CancellablePromise<ai$0.TurnReview> {
+  return $Call.ByID(994260479, q);
 }
 
 export function RenameChat(id: string, title: string): $CancellablePromise<ai$0.ThreadSummary> {
   return $Call.ByID(664417793, id, title);
-}
-
-export function ReviewInvestigation(q: ai$0.Investigation): $CancellablePromise<ai$0.Review> {
-  return $Call.ByID(3660077313, q);
-}
-
-export function SendChat(q: ai$0.Submission): $CancellablePromise<ai$0.ChatView> {
-  return $Call.ByID(3925200461, q);
 }
 
 export function SentChat(id: string, req: string): $CancellablePromise<ai$0.Payload> {
@@ -83,8 +83,8 @@ export function SentStep(id: string, req: string, index: number): $CancellablePr
   return $Call.ByID(2904292289, id, req, index);
 }
 
-export function StartInvestigation(q: ai$0.Investigation, id: string): $CancellablePromise<ai$0.ChatView> {
-  return $Call.ByID(4109468147, q, id);
+export function StartTurn(q: ai$0.TurnInput, id: string, confirm: boolean): $CancellablePromise<ai$0.TurnStart> {
+  return $Call.ByID(791755608, q, id, confirm);
 }
 
 export function StopChat(id: string, req: string): $CancellablePromise<void> {

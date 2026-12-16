@@ -60,6 +60,11 @@ func TestChatReview(t *testing.T) {
 	q.RetryID = ""
 	q.Question = "follow-up"
 	p, _ = a.Preview(q)
+	if strings.Contains(p.Body, "question\"") {
+		t.Fatal("model change replayed another context")
+	}
+	q.Model = "first"
+	p, _ = a.Preview(q)
 	if strings.Count(p.Body, "question\"") != 1 {
 		t.Fatal("replay")
 	}

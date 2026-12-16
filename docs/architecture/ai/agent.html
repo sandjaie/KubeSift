@@ -64,9 +64,11 @@
       </p>
       <h2 id="scope">What Send captures</h2>
       <p>
-        Each chat belongs to General or one cluster identity. A live turn freezes its provider, model, connection generation, scope,
-        optional resource, tool routes and depth. The controller rechecks the selected object and project identities after confirmation and
-        before sharing them. A replacement Pod with the same name cannot inherit the old Pod’s context.
+        Each chat belongs to General or one cluster identity. <code>CheckTurn</code> reports readiness without starting a request.
+        <code>PrepareTurn</code> binds the preview to that thread and version. <code>StartTurn</code> checks the binding again and consumes
+        the review once. A live turn freezes its provider, model, connection generation, scope, optional resource, tool routes and depth.
+        The controller rechecks the selected object and project identities after confirmation and before sharing them. A replacement Pod
+        with the same name cannot inherit the old Pod’s context.
       </p>
       <p>
         With reads enabled, the first request may contain the visible namespace and resource name even if the model answers immediately.
@@ -94,8 +96,9 @@
       </figure>
       <p>
         The transcript lives in session memory. The provider receives up to six recent eligible exchanges, in order. The controller makes
-        space for current tool results by omitting the oldest whole pairs. The user can preview the first request or exclude earlier
-        messages. Deleting a chat clears that chat locally. Quitting clears the session.
+        space for current tool results by omitting the oldest whole pairs. A live exchange containing an opaque read reference stays local.
+        The user can preview the first request or exclude earlier messages. Deleting a chat clears that chat locally. Quitting clears the
+        session.
       </p>
       <details open>
         <summary>What if metrics were denied?</summary>

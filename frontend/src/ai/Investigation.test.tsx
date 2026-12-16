@@ -16,12 +16,16 @@ const api = vi.hoisted(() => ({
   OpenChat: vi.fn(),
   ViewChat: vi.fn(),
   ListChats: vi.fn(),
-  PreviewChat: vi.fn(),
-  SendChat: vi.fn(),
-  ReviewInvestigation: vi.fn(),
-  StartInvestigation: vi.fn(),
+  RenameChat: vi.fn(),
+  NewChat: vi.fn(),
+  CheckChatTarget: vi.fn(async () => ({ code: "ready" })),
+  CheckTurn: vi.fn(async () => ({ code: "ready" })),
+  StartTurn: vi.fn(),
+  PrepareTurn: vi.fn(),
+
   DecideRead: vi.fn(),
   Evidence: vi.fn(),
+  SentStep: vi.fn(),
 }));
 vi.mock("./api", () => ({ api }));
 vi.mock("@wailsio/runtime", () => ({ Events: { On: vi.fn() } }));
@@ -59,8 +63,18 @@ const view = {
   turns: [],
 };
 let root: ReturnType<typeof createRoot>, chat: ChatController, host: HTMLDivElement;
-function Harness({ generation = 1 }) {
-  chat = useChat(settings, target, { target, kind: "Pod", screen: "Overview" }, { ...scope, connection: { id: "one", generation } });
+function Harness({ generation = 1, workspace = target, namespace = "shop", projectUnavailable = false }) {
+  chat = useChat(
+    settings,
+    workspace,
+    { target: workspace, kind: "Pod", screen: "Overview" },
+    projectUnavailable
+      ? undefined
+      : { ...scope, namespace, selection: namespace === "shop" ? scope.selection : null, connection: { id: "one", generation } },
+    "",
+    "",
+    projectUnavailable,
+  );
   return <InvestigationPanel chat={chat} settings={settings} onClose={vi.fn()} onSettings={vi.fn()} />;
 }
 const click = async (label: string) =>
@@ -78,16 +92,16 @@ beforeEach(async () => {
   api.OpenChat.mockResolvedValue(view);
   api.ViewChat.mockResolvedValue(view);
   api.ListChats.mockResolvedValue([]);
-  api.ReviewInvestigation.mockImplementation(async (q) => ({
+  api.PrepareTurn.mockImplementation(async (q) => ({
     id: "review",
+    state: { code: "ready" },
+    needsGateway: endpoint.baseURL.includes("gateway") && !api.StartTurn.mock.calls.length,
     scope: q.scope,
     endpoint,
     sharing: "Fields",
     payload: { body: "first", destination: "https://api.openai.com", model: "m" },
   }));
-  api.PreviewChat.mockResolvedValue({ reviewID: "ordinary" });
-  api.SendChat.mockResolvedValue(view);
-  api.StartInvestigation.mockResolvedValue(view);
+  api.StartTurn.mockResolvedValue({ state: { code: "ready" }, view: view });
   await act(async () => root.render(<Harness />));
   await act(async () => chat.open());
   await act(async () => chat.draft("why?"));
@@ -142,14 +156,12 @@ test("model settings are collapsed and preserve the draft without starting disco
   expect(host.textContent).not.toContain("Refresh");
   expect(chat.current?.draft).toBe("why?");
   expect(settings.discover).not.toHaveBeenCalled();
-  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
 });
 test("a rejected model edit stays visible in settings and cannot preview the previous model", async () => {
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
   const model = host.querySelector<HTMLInputElement>('dialog [aria-label="Model"]')!;
-  const preview = Array.from(host.querySelectorAll<HTMLButtonElement>("dialog button")).find(
-    (b) => b.textContent === "Preview investigation",
-  )!;
+  const preview = Array.from(host.querySelectorAll<HTMLButtonElement>("dialog button")).find((b) => b.textContent === "Preview message")!;
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(model, "x".repeat(513));
     model.dispatchEvent(new Event("input", { bubbles: true }));
@@ -160,33 +172,33 @@ test("a rejected model edit stays visible in settings and cannot preview the pre
   act(() => chat.model("short"));
   expect(host.querySelector('dialog [role="alert"]')).toBeNull();
   expect(preview.disabled).toBe(false);
-  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+  expect(api.PrepareTurn).not.toHaveBeenCalled();
 });
-test("Enter on a Pod screen starts the deployment question in scope without a dialog", async () => {
+test("Enter and Send share one start", async () => {
   await click("Remove selection");
   await act(async () => chat.draft("What deployments are failing?"));
   await enter();
-  expect(api.ReviewInvestigation).toHaveBeenCalledWith(
+  expect(api.PrepareTurn).toHaveBeenCalledWith(
     expect.objectContaining({
       question: "What deployments are failing?",
       scope: expect.objectContaining({ namespace: "shop", clusterWide: false, selection: null }),
     }),
   );
   expect(host.querySelector("dialog")).toBeNull();
-  expect(api.SendChat).not.toHaveBeenCalled();
   expect(host.querySelector(".chat-compose")?.textContent).toContain("Shares evidence with Team");
-  expect(api.StartInvestigation).toHaveBeenCalledExactlyOnceWith(api.ReviewInvestigation.mock.calls[0][0], "review");
+  expect(api.StartTurn).toHaveBeenCalledExactlyOnceWith(api.PrepareTurn.mock.calls[0][0], "review", false);
 });
 test("Enter never falls back to sending text on a stale cluster", async () => {
   await act(async () => root.render(<Harness generation={3} />));
   await enter();
-  expect(api.SendChat).not.toHaveBeenCalled();
-  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
+  expect(api.PrepareTurn).not.toHaveBeenCalled();
 });
-test("Text only sends ordinary chat", async () => {
-  await click("Text only");
-  expect(api.SendChat).toHaveBeenCalledOnce();
-  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+test("Reads off sends ordinary chat", async () => {
+  await act(async () => chat.toggleReads());
+  await click("Send");
+  expect(api.StartTurn).toHaveBeenCalledOnce();
+  expect(api.PrepareTurn.mock.calls[0][0]).toMatchObject({ allowReads: false, scope: null });
 });
 test("Enter keeps General text chat", async () => {
   api.OpenChat.mockResolvedValue({ ...view, threadID: "general", groupID: "gg", target: general });
@@ -195,31 +207,31 @@ test("Enter keeps General text chat", async () => {
   await act(async () => {
     host.querySelector("textarea")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   });
-  expect(api.SendChat).toHaveBeenCalledOnce();
-  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+  expect(api.StartTurn).toHaveBeenCalledOnce();
+  expect(api.PrepareTurn.mock.calls[0][0]).toMatchObject({ allowReads: false, scope: null });
 });
 const preview = async () => {
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
-  await click("Preview investigation");
+  await click("Preview message");
 };
 test("optional preview makes no request and dismiss keeps draft", async () => {
   await preview();
-  expect(api.StartInvestigation).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
   expect(host.querySelectorAll("dialog")).toHaveLength(1);
   expect(host.querySelector('[aria-label="Model"]')).toBeNull();
-  expect(host.textContent).toContain("Investigate once");
+  expect(host.textContent).toContain("Confirm and send");
   await click("Cancel");
   expect(chat.current?.draft).toBe("why?");
 });
 test("selection removal keeps namespace", async () => {
   await click("Remove selection");
-  await click("Investigate");
-  expect(api.ReviewInvestigation.mock.calls[0][0].scope).toMatchObject({ selection: null, namespace: "shop", clusterWide: false });
+  await click("Send");
+  expect(api.PrepareTurn.mock.calls[0][0].scope).toMatchObject({ selection: null, namespace: "shop", clusterWide: false });
 });
 test("changed connection closes a stale review", async () => {
   await preview();
   await act(async () => root.render(<Harness generation={2} />));
-  expect(host.textContent).not.toContain("Investigate once");
+  expect(host.textContent).not.toContain("Confirm and send");
 });
 test("one decision per call and late citation stays with its turn", async () => {
   const v = {
@@ -244,11 +256,12 @@ test("one decision per call and late citation stays with its turn", async () => 
     ],
   };
   api.ViewChat.mockResolvedValue(v);
-  api.StartInvestigation.mockResolvedValue(v);
-  await click("Investigate");
+  api.StartTurn.mockResolvedValue({ state: { code: "ready" }, view: v });
+  await click("Send");
   expect(host.querySelector("dialog")).toBeNull();
   await act(async () => root.render(<Harness generation={3} />));
   expect(host.textContent).toContain("Namespace shop · Pod web");
+  expect(host.querySelector(".chat-notice")?.textContent).toContain("Shares evidence with Team");
   expect(host.querySelector(".run-activity details")?.textContent).not.toContain("Allow once");
   expect(host.querySelector(".run-activity .ai-confirm")?.textContent).toContain("Allow once");
   await click("Decline");
@@ -262,17 +275,17 @@ test("multiline stays local and an explicit cluster scope is honored", async () 
   await act(async () => {
     host.querySelector("textarea")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }));
   });
-  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
   await act(async () => chat.toggleWide());
   const scopeRow = host.querySelector(".chat-input .agent-scope");
   expect(scopeRow?.textContent?.match(/Entire cluster/g)).toHaveLength(1);
   expect(scopeRow?.textContent).toContain("Pod web");
-  await click("Investigate");
-  expect(api.ReviewInvestigation.mock.calls[0][0].scope).toMatchObject({ clusterWide: true, namespace: "" });
+  await click("Send");
+  expect(api.PrepareTurn.mock.calls[0][0].scope).toMatchObject({ clusterWide: true, namespace: "" });
 });
 test("stale selection disables investigation", async () => {
   await act(async () => root.render(<Harness generation={3} />));
-  expect(Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Investigate")?.disabled).toBe(true);
+  expect(Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Send")?.disabled).toBe(true);
 });
 test("a pending request never inherits the prior turn's scope label", async () => {
   const pending = {
@@ -291,8 +304,8 @@ test("a pending request never inherits the prior turn's scope label", async () =
     ],
   };
   api.ViewChat.mockResolvedValue(pending);
-  api.StartInvestigation.mockResolvedValue(pending);
-  await click("Investigate");
+  api.StartTurn.mockResolvedValue({ state: { code: "ready" }, view: pending });
+  await click("Send");
   expect(host.querySelector("dialog")).toBeNull();
   expect(host.querySelector(".run-activity")?.textContent).toContain("Namespace previous");
   expect(host.querySelector(".chat-compose")?.textContent).not.toContain("Namespace previous");
@@ -301,16 +314,16 @@ test("a pending request never inherits the prior turn's scope label", async () =
 test("repeated questions on a pinned profile start once each without prompting", async () => {
   api.ViewChat.mockResolvedValue({ ...view, route: { ...view.route, origin: "profile" }, version: 2 });
   await act(async () => chat.open());
-  await click("Investigate");
+  await click("Send");
   await act(async () => chat.draft("How many deployments?"));
   await enter();
-  expect(api.StartInvestigation).toHaveBeenCalledTimes(2);
-  expect(api.StartInvestigation.mock.calls[1][0].question).toBe("How many deployments?");
+  expect(api.StartTurn).toHaveBeenCalledTimes(2);
+  expect(api.StartTurn.mock.calls[1][0].question).toBe("How many deployments?");
   expect(host.querySelector("dialog")).toBeNull();
 });
 test("scope change during preparation prevents dispatch and retains the draft", async () => {
   let release!: () => void;
-  api.ReviewInvestigation.mockImplementationOnce(async (q) => {
+  api.PrepareTurn.mockImplementationOnce(async (q) => {
     await new Promise<void>((resolve) => {
       release = resolve;
     });
@@ -319,23 +332,21 @@ test("scope change during preparation prevents dispatch and retains the draft", 
   await enter();
   await act(async () => root.render(<Harness generation={2} />));
   await act(async () => release());
-  expect(api.StartInvestigation).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
   expect(chat.current?.draft).toBe("why?");
 });
 test("a disabled binding cannot dispatch", async () => {
   api.ViewChat.mockResolvedValue({ ...view, version: 2, status: "blocked", route: { ...view.route, status: "disabled" } });
   await act(async () => chat.open());
   await enter();
-  await click("Investigate");
-  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
-  expect(api.StartInvestigation).not.toHaveBeenCalled();
-  expect(api.SendChat).not.toHaveBeenCalled();
+  await click("Send");
+  expect(api.PrepareTurn).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
 });
 test("a rejected check stays local and never falls back to plain text", async () => {
-  api.ReviewInvestigation.mockRejectedValueOnce(new Error("AI is disabled for this context in Settings."));
+  api.PrepareTurn.mockResolvedValueOnce({ state: { code: "disabled", message: "AI is disabled", actions: ["manage"] } });
   await enter();
-  expect(api.StartInvestigation).not.toHaveBeenCalled();
-  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
   expect(chat.current?.draft).toBe("why?");
   expect(host.textContent).toContain("AI is disabled");
 });
@@ -345,17 +356,18 @@ test("custom gateway confirmation is separate and remembered for this chat", asy
     endpoint.baseURL = "https://gateway.example";
     const pinned = { ...view, version: 2, route: { ...view.route, destination: endpoint.baseURL } };
     api.ViewChat.mockResolvedValue(pinned);
-    api.StartInvestigation.mockResolvedValue(pinned);
+    api.StartTurn.mockResolvedValue({ state: { code: "ready" }, view: pinned });
     await act(async () => chat.open());
     await enter();
-    expect(api.StartInvestigation).not.toHaveBeenCalled();
+    expect(api.StartTurn).not.toHaveBeenCalled();
     expect(host.textContent).toContain("Confirm this gateway");
     await act(async () => host.querySelector<HTMLInputElement>('dialog input[type="checkbox"]')!.click());
-    await click("Investigate once");
+    await click("Confirm and send");
     await act(async () => chat.draft("Another question"));
     await enter();
-    expect(api.StartInvestigation).toHaveBeenCalledTimes(2);
-    expect(api.StartInvestigation.mock.calls[1][0].confirmedEndpoint).toEqual(endpoint);
+    expect(api.StartTurn).toHaveBeenCalledTimes(2);
+    expect(api.StartTurn.mock.calls[0][2]).toBe(true);
+    expect(api.StartTurn.mock.calls[1][2]).toBe(false);
     expect(host.querySelector("dialog")).toBeNull();
   } finally {
     endpoint.baseURL = original;
@@ -363,13 +375,14 @@ test("custom gateway confirmation is separate and remembered for this chat", asy
 });
 
 test("an unexpected destination from preparation cannot start a request", async () => {
-  api.ReviewInvestigation.mockResolvedValueOnce({
+  api.PrepareTurn.mockResolvedValueOnce({
     id: "wrong",
+    state: { code: "ready" },
     endpoint: { ...endpoint, baseURL: "https://other.example" },
     payload: { model: "m" },
   });
   await enter();
-  expect(api.StartInvestigation).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
   expect(host.textContent).toContain("Chat route changed");
   expect(chat.current?.draft).toBe("why?");
 });
@@ -377,12 +390,12 @@ test("retry investigates the failed question and preserves an unrelated draft", 
   const failed = {
     ...view,
     version: 2,
-    turns: [{ requestID: "old", status: "failed", investigation: true, question: "previous question", answer: "" }],
+    turns: [{ requestID: "old", status: "failed", retryable: true, investigation: true, question: "previous question", answer: "" }],
   };
   api.ViewChat.mockResolvedValue(failed);
   await act(async () => chat.open());
   await click("Retry");
-  expect(api.StartInvestigation).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ question: "previous question" }), "review");
+  expect(api.StartTurn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ question: "previous question" }), "review", false);
   expect(host.querySelector("dialog")).toBeNull();
   expect(chat.current?.draft).toBe("why?");
 });
@@ -394,7 +407,7 @@ const choose = async (label: string, value: string) =>
   });
 test("depth and optional context are reviewed once and changing either invalidates preview", async () => {
   await preview();
-  expect(chat.review?.request).toMatchObject({ depth: "quick", hints: { view: "Overview" } });
+  expect(chat.review?.request).toMatchObject({ depth: "quick", context: { view: "Overview" } });
   expect(host.textContent).toContain("Tools unknown");
   act(() => chat.setDepth("standard"));
   expect(chat.review).toBeUndefined();
@@ -402,26 +415,28 @@ test("depth and optional context are reviewed once and changing either invalidat
   await choose("Investigation depth", "deep");
   expect(host.textContent).toContain("61 billable requests");
   await choose("Time window", "6h");
-  await click("Preview investigation");
-  expect(chat.review?.request).toMatchObject({ depth: "deep", hints: { window: "6h" } });
+  await click("Preview message");
+  expect(chat.review?.request).toMatchObject({ depth: "deep", context: { window: "6h" } });
   await click("Remove selection");
   expect(chat.review).toBeUndefined();
   await enter();
-  expect(api.StartInvestigation).toHaveBeenCalledWith(
-    expect.objectContaining({ depth: "deep", hints: { view: "", platform: "", container: "", window: "" } }),
+  expect(api.StartTurn).toHaveBeenCalledWith(
+    expect.objectContaining({ depth: "deep", context: { view: "", platform: "", container: "", window: "" } }),
     "review",
+    false,
   );
 });
-test("tools rejected keeps Text only available and never switches models", async () => {
+test("tools rejected keeps reads off available and never switches models", async () => {
   api.ViewChat.mockResolvedValue({ ...view, version: 2, capabilities: { tools: "unsupported", streaming: "supported" } });
   await act(async () => chat.open());
   await enter();
-  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+  expect(api.PrepareTurn).not.toHaveBeenCalled();
   expect(host.textContent).toContain("does not support tools");
-  await click("Text only");
-  expect(api.SendChat).toHaveBeenCalledWith(expect.objectContaining({ model: "m" }));
+  await act(async () => chat.toggleReads());
+  await click("Send");
+  expect(api.StartTurn).toHaveBeenCalledWith(expect.objectContaining({ model: "m", allowReads: false }), "review", false);
 });
-test("a failed investigation shows one reason and retry beside the turn, with diagnostics folded", async () => {
+test("a hard limit shows one reason without a redundant retry, with diagnostics folded", async () => {
   const reason = "Investigation call limit reached. Coverage is incomplete.";
   const result = {
     ...view,
@@ -446,7 +461,7 @@ test("a failed investigation shows one reason and retry beside the turn, with di
       },
     ],
   };
-  api.StartInvestigation.mockResolvedValue({ ...view, activeRequestID: "r" });
+  api.StartTurn.mockResolvedValue({ state: { code: "ready" }, view: { ...view, activeRequestID: "r" } });
   api.ViewChat.mockResolvedValue({ ...result, problem: reason });
   await enter();
   const history = host.querySelector(".chat-history")!;
@@ -456,7 +471,7 @@ test("a failed investigation shows one reason and retry beside the turn, with di
   const details = history.querySelector("details")!;
   expect(details.open).toBe(false);
   expect(details.textContent).toMatch(/Entire cluster.*0 reads left.*1 request left.*discover · E5/);
-  expect(history.textContent).toContain("Retry");
+  expect(history.textContent).not.toContain("Retry");
   expect(host.querySelector(".chat-compose")?.textContent).not.toContain("Retry");
   api.ViewChat.mockResolvedValue({ ...result, version: 3, problem: "Chat route changed" });
   await act(async () => chat.open());
@@ -482,7 +497,7 @@ test("a new request failing before its first turn keeps its own error beside the
   api.ViewChat.mockResolvedValue(prior);
   await act(async () => chat.open());
   expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
-  api.StartInvestigation.mockResolvedValue({ ...prior, version: 3, problem: "", activeRequestID: "next" });
+  api.StartTurn.mockResolvedValue({ state: { code: "ready" }, view: { ...prior, version: 3, problem: "", activeRequestID: "next" } });
   api.ViewChat.mockResolvedValue({ ...prior, version: 4 });
   await enter();
   expect(chat.current?.draft).toBe("why?");
@@ -493,7 +508,8 @@ test("successful new text submission clears expensive depth", async () => {
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
   await choose("Investigation depth", "deep");
   await click("Done");
-  await click("Text only");
+  await act(async () => chat.toggleReads());
+  await click("Send");
   expect(chat.depth).toBe("quick");
 });
 test("streaming rejection takes precedence over unsupported tools", async () => {
@@ -537,9 +553,186 @@ test("keeps warnings visible and folds completed reads and sent steps away from 
   expect(host.querySelector(".chat-turn p strong")?.textContent).toBe("0 pods");
   expect(host.querySelectorAll(".chat-turn button")).toHaveLength(1);
   expect(host.textContent).not.toContain("65536 bytes");
+  api.SentStep.mockResolvedValueOnce({ body: "first", omitted: 0 }).mockResolvedValueOnce({ body: "second", omitted: 2 });
+  await click("Sent 1");
+  expect(host.querySelector(".chat-payload")?.textContent).not.toContain("omitted");
+  await click("Sent 2");
+  expect(host.querySelector(".chat-payload")?.textContent).toContain("2 earlier exchanges omitted");
+  expect(api.SentStep.mock.calls).toEqual([
+    ["a", "completed", 0],
+    ["a", "completed", 1],
+  ]);
 });
 
 test("shows the draft byte count near the limit", async () => {
   await act(async () => chat.draft("😀".repeat(16000)));
   expect(host.textContent).toContain("64000 / 65536 bytes");
+});
+
+test("blocked Enter explains and keeps the draft", async () => {
+  const workspace = { general: false, cluster: { ...target.cluster, context: "B" } };
+  await act(async () => root.render(<Harness workspace={workspace} />));
+  await enter();
+  expect(host.textContent).toContain("Return to");
+  expect(chat.current?.draft).toBe("why?");
+  expect(api.StartTurn).not.toHaveBeenCalled();
+  api.NewChat.mockResolvedValue({ ...view, threadID: "b", groupID: "bg", target: workspace });
+  await click("New chat here");
+  expect(chat.current?.draft).toBe("");
+  expect(chat.current?.view.threadID).toBe("b");
+  expect(api.StartTurn).not.toHaveBeenCalled();
+});
+test("draft survives namespace change", async () => {
+  await act(async () => root.render(<Harness namespace="other" />));
+  await enter();
+  expect(chat.current?.draft).toBe("why?");
+  expect(api.StartTurn).not.toHaveBeenCalled();
+  await click("Use current scope");
+  expect(api.StartTurn).not.toHaveBeenCalled();
+  await click("Send");
+  expect(api.StartTurn.mock.calls[0][0].scope.namespace).toBe("other");
+});
+test("IME, repeat and double submit never duplicate a request", async () => {
+  for (const flags of [{ repeat: true }, { isComposing: true }])
+    await act(async () => {
+      host.querySelector("textarea")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...flags }));
+    });
+  expect(api.StartTurn).not.toHaveBeenCalled();
+  await act(async () => {
+    void chat.submit("send");
+    void chat.submit("send");
+  });
+  expect(api.StartTurn).toHaveBeenCalledOnce();
+});
+
+test("reads off works across workspaces without another cluster's hints", async () => {
+  await act(async () => chat.toggleReads());
+  await act(async () => root.render(<Harness workspace={{ ...target, cluster: { ...target.cluster, context: "B" } }} />));
+  await enter();
+  expect(api.StartTurn.mock.calls[0][0]).toMatchObject({ threadID: "a", scope: null, allowReads: false, hints: { screen: "", kind: "" } });
+});
+test("explicit widening cannot silently follow a namespace change", async () => {
+  await act(async () => chat.toggleWide());
+  await act(async () => root.render(<Harness namespace="billing" />));
+  expect(chat.scope?.clusterWide).toBe(false);
+  await enter();
+  expect(api.StartTurn).not.toHaveBeenCalled();
+});
+
+test("shows no live evidence for a direct answer", async () => {
+  const answer = { question: "What does CrashLoopBackOff mean?", answer: "Repeated failures.", model: "original", status: "complete" };
+  api.ViewChat.mockResolvedValue({
+    ...view,
+    version: 2,
+    turns: [
+      { ...answer, requestID: "direct", investigation: true, run: { readStarted: false, steps: 1 } },
+      { ...answer, requestID: "text", investigation: false },
+    ],
+  });
+  await act(async () => chat.open());
+  expect(host.textContent?.match(/No live evidence used/g)).toHaveLength(2);
+  expect(Array.from(host.querySelectorAll(".chat-author"), (n) => n.textContent)).toEqual(["Sift", "Sift"]);
+});
+
+test("late E1 opens only the original snapshot", async () => {
+  api.ViewChat.mockResolvedValue({
+    ...view,
+    version: 2,
+    turns: ["first", "second"].map((requestID) => ({
+      requestID,
+      question: "Status?",
+      answer: "Observed [E1]",
+      model: "original",
+      status: "complete",
+      investigation: true,
+      run: { readStarted: true, steps: 2, evidenceIDs: ["E1"] },
+    })),
+  });
+  await act(async () => chat.open());
+  let finish!: (v: unknown) => void;
+  api.Evidence.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  ).mockResolvedValueOnce({ id: "E1", body: "current snapshot" });
+  const buttons = host.querySelectorAll<HTMLButtonElement>(".chat-turn button");
+  await act(async () => buttons[0].click());
+  await act(async () => buttons[1].click());
+  await act(async () => finish({ id: "E1", body: "old snapshot" }));
+  expect(api.Evidence.mock.calls).toEqual([
+    ["a", "first", "E1"],
+    ["a", "second", "E1"],
+  ]);
+  expect(host.textContent).toContain("current snapshot");
+  expect(host.textContent).not.toContain("old snapshot");
+});
+
+test("tool rejection is explained once and recovery cannot turn reads back on", async () => {
+  const message = "This model rejected tool calls. Turn off cluster reads or choose a tool-capable model.";
+  api.ViewChat.mockResolvedValue({
+    ...view,
+    version: 2,
+    problem: message,
+    failure: { code: "noTools", message, actions: ["model", "readsOff"] },
+    capabilities: { tools: "unsupported", streaming: "supported" },
+    turns: [
+      {
+        requestID: "r",
+        model: "m",
+        status: "failed",
+        question: "read",
+        answer: "",
+        investigation: true,
+        run: { stopReason: message, steps: 1 },
+      },
+    ],
+  });
+  await act(async () => chat.open());
+  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  await click("Turn off cluster reads");
+  expect(chat.reads).toBe(false);
+  expect(host.querySelector(".chat-recovery")).toBeNull();
+  expect(host.textContent).toContain("No cluster reads.");
+});
+
+test("renaming the selected thread refreshes the version before Send", async () => {
+  api.RenameChat.mockResolvedValue({ threadID: "a", version: 2, title: "New title" });
+  api.ViewChat.mockResolvedValue({ ...view, version: 2 });
+  await act(async () => chat.rename("a", "New title"));
+  await enter();
+  expect(api.StartTurn).toHaveBeenCalledWith(expect.objectContaining({ threadID: "a", question: "why?", version: 2 }), "review", false);
+});
+
+test.each([
+  ["refused", false],
+  ["rateLimit", true],
+  ["stopped", true],
+] as const)("Retry follows turn policy for %s", async (code, retryable) => {
+  api.ViewChat.mockResolvedValue({
+    ...view,
+    version: 2,
+    failure: code === "stopped" ? null : { code, actions: retryable ? ["retry"] : ["edit"] },
+    turns: [
+      {
+        requestID: "failed",
+        status: code === "stopped" ? "cancelled" : "failed",
+        retryable,
+        question: "why",
+        investigation: true,
+        answer: "",
+      },
+    ],
+  });
+  await act(async () => chat.open());
+  expect(!!host.querySelector(".chat-retry")).toBe(retryable);
+});
+
+test("an unavailable project offers reselection without reconnecting the workspace", async () => {
+  await act(async () => root.render(<Harness projectUnavailable />));
+  expect(host.textContent).not.toContain("Reconnect");
+  expect(host.textContent).toContain("Select another project");
+  await enter();
+  expect(api.PrepareTurn).not.toHaveBeenCalled();
+  await click("Turn off cluster reads");
+  expect(chat.reads).toBe(false);
 });
