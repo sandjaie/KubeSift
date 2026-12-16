@@ -340,6 +340,10 @@ export function InvestigationPanel({
                 </small>
                 <textarea
                   aria-label="Question"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  spellCheck={false}
                   placeholder={
                     v.target.general
                       ? "Ask a question…"

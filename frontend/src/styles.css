@@ -2182,6 +2182,9 @@ dialog:has(.ai-form) .modal-header {
   border-top: 1px solid var(--line);
   padding: 10px 0;
 }
+.chat-compose textarea:focus {
+  outline: none;
+}
 .chat-compose textarea {
   min-height: 72px;
   resize: vertical;

@@ -8,6 +8,7 @@ Important: Use synthetic identities and mocked bridge calls.
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { test, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
 import { InvestigationPanel } from "./InvestigationPanel";
 import { general, useChat, type ChatController } from "./useChat";
 import type { AIController } from "./useAISettings";
@@ -101,6 +102,31 @@ const enter = async () => {
     host.querySelector("textarea")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   });
 };
+test("question input opts out of automatic edits and suggestions", () => {
+  const field = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Question"]')!;
+  expect(field.getAttribute("autocorrect")).toBe("off");
+  expect(field.getAttribute("autocapitalize")).toBe("none");
+  expect(field.getAttribute("autocomplete")).toBe("off");
+  expect(field.getAttribute("spellcheck")).toBe("false");
+});
+test("question focus leaves the border unchanged without a ring", () => {
+  const sheet = document.createElement("style");
+  sheet.textContent = readFileSync("src/styles.css", "utf8");
+  document.head.append(sheet);
+  try {
+    const field = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Question"]')!;
+    const idle = field.cloneNode() as HTMLTextAreaElement;
+    field.after(idle);
+    field.focus();
+    expect(document.activeElement).toBe(field);
+    const focused = getComputedStyle(field);
+    expect(focused.outlineStyle).toBe("none");
+    expect(focused.border).toBe(getComputedStyle(idle).border);
+    idle.remove();
+  } finally {
+    sheet.remove();
+  }
+});
 test("model settings are collapsed and preserve the draft without starting discovery", async () => {
   expect(host.textContent).not.toMatch(/Refresh|Manual IDs|api.openai.com/);
   expect(host.querySelector(".agent-scope")?.textContent).toContain("shop");
