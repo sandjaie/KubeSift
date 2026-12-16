@@ -76,6 +76,31 @@
         and passed signature checks. The responder stopped, temporary certificates and copies were removed, and the isolated settings held
         no fixture key.
       </p>
+      <h3>Independent review of the contracts</h3>
+      <p>
+        Reviewer <code>contracts_review</code> compared base and merge base <code>6f1c04dca883f1dd2c5cfedcec047d1ff359a5f2</code> with
+        <code>546b88c12c8e12c1c58cae0259b493e8c73ae840</code>. Three findings blocked the initial candidate. Each correction has a
+        regression test.
+      </p>
+      <ul>
+        <li>
+          KSF-001 (P1). A nested key echo was blocked before transport but appeared in Sent. Screening now runs before recording. The test
+          verifies no request, retained turn or reservation.
+        </li>
+        <li>
+          KSF-002 (P2). Duplicate or unknown calls had counted as capability evidence. The worker now checks semantics first. A well-formed
+          batch over budget still demonstrates capability without dispatch.
+        </li>
+        <li>
+          KSF-003 (P2). The alternate fixture now rejects unknown fields, checks projection errors and verifies capture time and the
+          resolved target. The registry rejects missing attribution.
+        </li>
+        <li>KSF-004 (P3). Usage tracks each counter independently so that missing values stay distinct from zero.</li>
+      </ul>
+      <p>
+        For the corrections at <code>fe15bd29e237616fe87421ad7ea9dc41145d24ff</code>, focused regressions, all Go tests, AI vet, and AI,
+        investigation and desktop race and App Store tag tests passed. The packaged smoke above predates these backend corrections.
+      </p>
     </main>
   </body>
 </html>
