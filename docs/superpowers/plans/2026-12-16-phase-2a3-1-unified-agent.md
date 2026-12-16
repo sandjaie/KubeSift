@@ -271,8 +271,8 @@ Run the following gate on each complete PR candidate. Check each item only after
 
 ### PR 2 · Conversation
 
-- [ ] Full automated checks and stable bindings.
-- [ ] Direct package acceptance, full journey matrix and sandbox compatibility result or gap.
+- [x] Full automated checks and stable bindings.
+- [x] Direct package acceptance, full journey matrix and sandbox compatibility result or gap.
 - [ ] Whole-PR review and targeted follow-ups.
 - [ ] Ready PR, verified squash merge and checkpoint.
 

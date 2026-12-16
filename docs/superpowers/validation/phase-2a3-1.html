@@ -110,6 +110,97 @@
         <code>37b06092d269ccadb74eca6ae57923fc69c58c91</code>. Its tree matched the final reviewed head
         <code>f771c6fa4445ea182c4be8948fc562ab0704b85a</code>, including the targeted documentation follow-up.
       </p>
+      <h2 id="conversation">2A.3.1-2 · Unified conversation and recovery</h2>
+      <p>
+        From develop base <code>a3ecaae02eb9f46e513888b5ed967a07de6daee7</code>, 1397b0b isolated the replay window, 969e648 introduced one
+        turn controller, 987160d added typed readiness and c00833d removed the former desktop send methods. See the
+        <a href="../../ux/workflows.html#ai-unified">composer</a> and <a href="../../architecture/ai/agent.html#memory">memory rules</a>.
+      </p>
+      <p>
+        At c6a67de the four-question Go fixture ran against Claude, OpenAI, OpenRouter and an OpenAI-compatible gateway, each with native
+        and simulated registry routes. The model fixture answered a concept directly, inspected a selected Pod, used the earlier OOMKilled
+        diagnosis without replaying its citation, then asked for clarification about billing. A fresh read returned Running. Each E1
+        resolved to its own snapshot. A second chat could neither replay the first diagnosis nor retrieve its evidence. Sent steps matched
+        the captured synthetic bodies. Additional cases covered blocked reader cancellation and a first request that fits but overflows
+        after adding a result.
+      </p>
+      <p>
+        Completed replies without reads now show “No live evidence used”, including text replies. A mounted regression at 65f16eb also
+        caught and corrected the sharing notice during a pending read. It stays visible until the run ends.
+      </p>
+      <h3>Keychain recovery</h3>
+      <p>
+        During the earlier direct test, seeding an isolated profile could prompt for a missing default keychain on every initialization
+        attempt. The test harness now uses a process-local vault. The shipped macOS save path checks the default keychain before adding an
+        item. Missing, locked or unwritable storage and cancellation leave the prior settings in place and require explicit Save. The
+        missing-keychain regression used a fake vault to verify one attempted write, no cleanup lookup and successful manual retry. No real
+        keychain was reset by the test runner. A live system repair and the effect of any user interaction with the macOS dialog were
+        outside these checks.
+      </p>
+      <h3>Automated checks</h3>
+      <p>
+        Two Wails binding generations matched the committed files. At c6a67de the production build, repository checks (Go tests, vet,
+        frontend suite, lint and type checks), race tests for AI, investigation, desktop, kube, helmreader, explorer and sources and
+        macappstore tests for AI, investigation and desktop passed. At 65f16eb the corrected frontend passed all 245 tests, lint, type
+        checking and production build. Regression coverage includes deadline and read ceilings, whole-batch rejection, output filtering
+        across chunks, unsupported tools, stale identity, decisions, late events, deletion and independent evidence lookups.
+      </p>
+      <h3>Direct macOS acceptance at 65f16eb · 0.5.0.199</h3>
+      <p>
+        Wails packaged the app with the toolchain notices described above. The direct package and ad-hoc test copies passed strict signature
+        verification. The isolated test build used loopback HTTPS, a synthetic OpenAI-compatible responder, process-local credentials and
+        the two local kind contexts. No fixture trust or private key went into the product. The following results combine real read-only
+        Kubernetes data and simulated inference.
+      </p>
+      <ul>
+        <li>
+          In the dark sidebar on kind-dev-local-a, cancelling Preview kept the question. Injecting a different expected UID for
+          shop/web-frontend simulated same-name replacement. Sift asked for reselection and the responder received zero requests. After
+          clearing the test condition, the Deployment reported 2 of 2, matching kubectl. Both Sent steps and the native E1 snapshot opened.
+        </li>
+        <li>
+          Expanded chat on A answered the concept with Sift, used Sift Investigator for kubesift-explorer/missing-image and cited
+          ImagePullBackOff, matching the independent Pod read. The direct fix follow-up referenced that diagnosis with one submission and
+          the Sift label. The billing follow-up asked for one additional Deployment list after discovery. Decline left partial coverage and
+          three inspectable requests. The fixture recorded 0, 1, 2 and 3 earlier exchanges for the successive questions.
+        </li>
+        <li>
+          A batch of eight calls with seven remaining was skipped in full. Only earlier discovery was summarized with a coverage warning and
+          three inspectable submissions. A synthetic 429 recovered on Retry. Stop cancelled an in-progress request. The next draft showed
+          six exchanges included and three omitted. Changing scope blocked Send until an explicit choice. Return to A kept the draft and
+          original Pod. New chat here on kind-dev-local-b opened an empty composer.
+        </li>
+        <li>
+          Unselected inventory on B used three steps with no history and returned billing/invoice-api at 2 of 2, matching kubectl. In the
+          light sidebar a tool-rejecting fixture required an explicit change. After separate gateway confirmation for reads off, two text
+          replies received zero then one earlier exchange. The text payload opened. Light expanded History restored the original model and
+          role labels after switching chats. An empty test thread was deleted. Disabling B blocked a new chat with Manage cluster and Try
+          again. The test assignment was restored.
+        </li>
+      </ul>
+      <h3>Recovery follow-up at 757e9f8 · 0.5.0.200</h3>
+      <p>
+        The desktop run exposed repeated tool warnings, a stale reads-off action and Try again reopening a blocked thread after a failed New
+        chat. Failing regressions reproduced these issues and a mismatch between activity and recovery errors. The controller now returns
+        one safe reason. The UI removes obsolete recovery actions and retries the intended operation.
+      </p>
+      <p>
+        Go tests and vet, 247 frontend tests, lint, type checking, production build, uncached race tests for AI, investigation and desktop,
+        macappstore tag tests for the same packages and strict signature verification passed. The rebuilt direct copy reopened with only an
+        empty Chat 1. Tool rejection showed once, the reads-off action disappeared after use and text succeeded with zero prior exchanges.
+        After disabling and restoring the isolated B assignment, Try again opened a fresh chat with an enabled composer.
+      </p>
+      <p>
+        Both sandbox copies built and verified with the sandbox entitlements. Interactive acceptance used direct macOS only. Live providers,
+        hosted Kubernetes, real credentials, a live missing Keychain and sandbox runtime behavior remain unverified. The linker and large
+        frontend bundle warnings remain. The fixtures checked complete synthetic requests in memory. Desktop payload inspection covered
+        representative single and multi-step paths. Byte truncation and controlled-clock limits were automated.
+      </p>
+      <p>
+        Both clean quits left no credential references or pending journal entries. Fixture settings and diagnostics contained no sampled
+        question or private markers. The listener stopped and the test copies, isolated test home, trust certificate and private key were
+        removed.
+      </p>
     </main>
   </body>
 </html>
