@@ -1,0 +1,68 @@
+/*
+Purpose: Exercise status evidence against synthetic Kubernetes objects.
+Used by: Investigation regression tests.
+Responsibilities: Verify timestamps, projected quantities, backend identity, readiness counts and privacy.
+Important: Keep private data local and use explicit targets.
+*/
+package investigation
+
+import (
+	"context"
+	"fmt"
+	"github.com/sandjaie/KubeSift/internal/kube"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+func TestStatusEvidence(t *testing.T) {
+	for _, tc := range []struct{ kind, version, plural, body, want string }{
+		{"Pod", "v1", "pods", `"spec":{"containers":[{"name":"private","resources":{"requests":{"cpu":"100m"},"limits":{"memory":"64Mi"}}}]},"status":{"startTime":"2026-01-01T01:00:00Z","containerStatuses":[{"name":"private","restartCount":4,"state":{"running":{"startedAt":"2026-01-02T01:00:00Z"}}}]}`, "100m 64Mi 2026-01-01 2026-01-02 \"restarts\":4"},
+		{"Deployment", "apps/v1", "deployments", `"spec":{"replicas":3},"status":{"updatedReplicas":2,"conditions":[{"type":"Progressing","status":"True","lastUpdateTime":"2026-01-02T01:00:00Z","message":"private"}]}`, "2026-01-02 \"updated\":2"},
+		{"HorizontalPodAutoscaler", "autoscaling/v2", "horizontalpodautoscalers", `"spec":{"maxReplicas":8,"metrics":[{"type":"Resource","resource":{"name":"cpu","target":{"type":"Utilization","averageUtilization":60}}}]},"status":{"currentMetrics":[{"type":"Resource","resource":{"name":"cpu","current":{"averageUtilization":88}}}]}`, "cpu 60 88"},
+		{"Ingress", "networking.k8s.io/v1", "ingresses", `"spec":{"rules":[{"host":"private","http":{"paths":[{"path":"/private","backend":{"service":{"name":"api","port":{"number":8080}}}}]}}]}`, "api 8080 relatedKind"},
+		{"Service", "v1", "services", `"spec":{"clusterIP":"private","ports":[{"port":80,"targetPort":8080}]}`, "80 8080"},
+		{"EndpointSlice", "discovery.k8s.io/v1", "endpointslices", `"addressType":"IPv4","endpoints":[{"addresses":["private"],"conditions":{"ready":true}},{"conditions":{"ready":false}},{}]`, "\"readyEndpoints\":1 \"unknownReadiness\":1 \"endpoints\":3"},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			prefix := "/apis/" + tc.version
+			if tc.version == "v1" {
+				prefix = "/api/v1"
+			}
+			k, c := workloadServer(t, func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch r.URL.Path {
+				case "/api":
+					fmt.Fprint(w, `{"kind":"APIVersions","versions":["v1"]}`)
+				case "/apis":
+					group, version, ok := strings.Cut(tc.version, "/")
+					if !ok {
+						fmt.Fprint(w, `{"kind":"APIGroupList","groups":[]}`)
+						return
+					}
+					fmt.Fprintf(w, `{"kind":"APIGroupList","groups":[{"name":%q,"versions":[{"groupVersion":%q,"version":%q}],"preferredVersion":{"groupVersion":%q,"version":%q}}]}`, group, tc.version, version, tc.version, version)
+				case prefix:
+					fmt.Fprintf(w, `{"kind":"APIResourceList","groupVersion":%q,"resources":[{"name":%q,"kind":%q,"namespaced":true,"verbs":["get","list"]}]}`, tc.version, tc.plural, tc.kind)
+				case prefix + "/namespaces/shop/" + tc.plural + "/sample":
+					fmt.Fprintf(w, `{"apiVersion":%q,"kind":%q,"metadata":{"name":"sample","uid":"one","namespace":"shop","resourceVersion":"7","annotations":{"private":"private"}},%s}`, tc.version, tc.kind, tc.body)
+				default:
+					t.Error(r.URL.Path)
+					w.WriteHeader(404)
+				}
+			})
+			ref := kube.ResourceRef{Connection: c, Name: "sample", Namespace: "shop", UID: "one", APIVersion: tc.version, Kind: tc.kind}
+			a := NewRun(Scope{Connection: c, Namespace: "shop", Selection: &ref})
+			b := NewReader(k, nil)
+			if _, e := k.ReadAPIGroups(context.Background(), c, true); e != nil {
+				t.Fatal(e)
+			}
+			s := readFixture(t, b, a, Read{Action: "inspect", Ref: "selected", Section: "overview"})
+			data, _ := Project(s)
+			for _, v := range strings.Fields(tc.want) {
+				if !strings.Contains(string(data), v) {
+					t.Fatalf("missing %s from %s", v, data)
+				}
+			}
+		})
+	}
+}

@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"github.com/sandjaie/KubeSift/internal/kube"
 	"github.com/sandjaie/KubeSift/internal/model"
+	core "k8s.io/api/core/v1"
 	"strings"
 	"time"
 )
@@ -106,6 +107,10 @@ func (b *Reader) inspect(ctx context.Context, a *Run, r Read, s *Snapshot) error
 		i.status("phase", x.Status.Phase)
 		i.status("reason", x.Status.Reason)
 		i.count("desired", x.Spec.Replicas)
+		i.count("updated", x.Status.UpdatedReplicas)
+		if p.Kind == "Pod" && x.Status.StartTime != nil {
+			i["podStarted"] = x.Status.StartTime
+		}
 		i.count("replicas", x.Status.Replicas)
 		i.count("ready", x.Status.ReadyReplicas)
 		i.count("available", x.Status.AvailableReplicas)
@@ -116,8 +121,21 @@ func (b *Reader) inspect(ctx context.Context, a *Run, r Read, s *Snapshot) error
 		s.Result.Gap = "unsupported"
 	}
 	s.add(i)
+	if details {
+		if err := a.serviceStatus(s, p, raw); err != nil {
+			return err
+		}
+	} else if d.Group == "monitoring.coreos.com" && (p.Kind == "ServiceMonitor" || p.Kind == "PodMonitor") {
+		s.Result.Gap = "scrape status unverified"
+	}
 	for _, v := range x.Status.Conditions {
 		j := item{}
+		if v.LastUpdateTime != nil {
+			j["lastUpdate"] = v.LastUpdateTime
+		}
+		if v.LastTransitionTime != nil {
+			j["lastTransition"] = v.LastTransitionTime
+		}
 		j.status("condition", v.Type)
 		j.status("status", v.Status)
 		j.status("reason", v.Reason)
@@ -188,9 +206,17 @@ func (b *Reader) inspect(ctx context.Context, a *Run, r Read, s *Snapshot) error
 		key := model.ID()
 		a.containers[key] = container{p, v.Name}
 		j := item{"container": key}
+		j.resources("request.", v.Resources.Requests)
+		j.resources("limit.", v.Resources.Limits)
 		for _, z := range statuses {
 			if z.Name == v.Name {
 				j["ready"] = z.Ready
+				if z.State.Running.StartedAt != nil {
+					j["started"] = z.State.Running.StartedAt
+				}
+				if z.LastState.Terminated.FinishedAt != nil {
+					j["lastFinished"] = z.LastState.Terminated.FinishedAt
+				}
 				j.count("restarts", z.RestartCount)
 				j.status("waiting", z.State.Waiting.Reason)
 				j.status("terminated", z.State.Terminated.Reason)
@@ -209,7 +235,13 @@ type containerStatus struct {
 	Name             string
 	Ready            bool
 	RestartCount     *int32
-	State, LastState struct{ Waiting, Terminated struct{ Reason string } }
+	State, LastState struct {
+		Running             struct{ StartedAt *time.Time }
+		Waiting, Terminated struct {
+			Reason     string
+			FinishedAt *time.Time
+		}
+	}
 }
 type overview struct {
 	Metadata struct {
@@ -219,12 +251,20 @@ type overview struct {
 	Spec struct {
 		Replicas                   *int32
 		NodeName                   string
-		Containers, InitContainers []struct{ Name string }
+		Containers, InitContainers []struct {
+			Name      string
+			Resources core.ResourceRequirements
+		}
 	}
 	Status struct {
 		Phase, Reason                                                 string
+		StartTime                                                     *time.Time
+		UpdatedReplicas                                               *int32
 		Replicas, ReadyReplicas, AvailableReplicas, Failed, Succeeded *int32
-		Conditions                                                    []struct{ Type, Status, Reason string }
-		ContainerStatuses, InitContainerStatuses                      []containerStatus
+		Conditions                                                    []struct {
+			Type, Status, Reason               string
+			LastUpdateTime, LastTransitionTime *time.Time
+		}
+		ContainerStatuses, InitContainerStatuses []containerStatus
 	}
 }

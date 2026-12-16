@@ -22,6 +22,9 @@ func workflowSummary(v kube.WorkflowItem) (item, []kube.WorkflowLink, error) {
 		if err != nil {
 			return nil, nil, err
 		}
+		if route.Spec.Port != nil {
+			i.port(route.Spec.Port.TargetPort)
+		}
 		for _, router := range route.Status.Ingress {
 			conditions = append(conditions, router.Conditions...)
 		}
@@ -70,6 +73,9 @@ func (a *Run) projectWorkflow(s *Snapshot, v kube.WorkflowItem, plural string) e
 		return err
 	}
 	i["kind"] = v.Resource.Kind
+	if v.Resource.Kind == "Route" && len(links) == 0 {
+		s.Result.Gap = "unavailable backend"
+	}
 	if i["additionalConditions"] != nil {
 		s.Result.Partial = true
 	}
