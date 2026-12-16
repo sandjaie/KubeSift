@@ -4,6 +4,7 @@ Used by: Vite development's validation.html entry only.
 Responsibilities: Mount the retained Phase 1A harness and make synthetic fixtures inspectable.
 Important: Production index does not import this module, its controller or fixtures.
 */
+import "../ui/textEntry";
 import { createRoot } from "react-dom/client";
 import ValidationApp from "../ValidationApp";
 import { createPreview } from "../preview/fixtures";

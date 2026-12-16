@@ -110,13 +110,18 @@ button:disabled {
   cursor: not-allowed;
 }
 button:focus-visible,
-input:focus-visible,
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
 select:focus-visible,
-textarea:focus-visible,
 [tabindex]:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+input:not([type="checkbox"], [type="radio"]):focus,
+textarea:focus {
+  outline: none;
+  box-shadow: none;
 }
 .primary {
   background: var(--accent);
@@ -2218,9 +2223,6 @@ dialog:has(.ai-form) .modal-header {
   padding: 8px 10px;
   border-radius: 10px;
   border: 1px solid var(--line);
-}
-.chat-compose textarea:focus {
-  outline: none;
 }
 .chat-compose textarea {
   display: block;

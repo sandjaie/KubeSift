@@ -354,6 +354,13 @@
         ConfigMap Data shows short values inline. Each key has a copy action next to its type and byte count. Long or multiline values open
         on demand and wrap in a scrollable area. Copy preserves the captured text or base64 exactly, including whitespace and empty values.
       </p>
+      <h2 id="text-entry">Text entry across KubeSift</h2>
+      <p>
+        Preserve typed values in all text fields and editors, including fields in dialogs. Disable WebView autocorrection, automatic
+        capitalization, spelling suggestions and form history. Keep the ordinary field border on focus without an outer ring or shadow. The
+        caret marks the insertion point. Keep keyboard focus indicators on buttons, checkboxes, radio buttons and other controls. Preserve
+        composition, paste, text selection and intentional results such as model and namespace choices.
+      </p>
       <h2>Resource selection and keyboard behavior</h2>
       <p>
         Arrow keys move table selection. Resource shortcuts operate on the selected resource and its explicit connection/namespace, without
@@ -440,11 +447,7 @@
         links to inspected status, logs, configuration or metrics. Separate observations, hypotheses, unknowns and next checks; do not
         equate increasing memory or exit code alone with a confirmed cause.
       </p>
-      <p>
-        Preserve the question as typed. Disable autocorrection, automatic capitalization, completion and spell checking in the question
-        field. Keep the ordinary border unchanged on focus. The text caret shows where typing starts. Keep focus indicators on other
-        controls.
-      </p>
+      <p>The question, model ID and chat history fields follow the <a href="#text-entry">application text entry rules</a>.</p>
       <p>
         Keep the pinned cluster, current scope and profile visible. On a connected cluster with AI enabled, Enter and Investigate
         immediately start a read-only investigation after local validation. Ask about the current selection or any resource in scope. The

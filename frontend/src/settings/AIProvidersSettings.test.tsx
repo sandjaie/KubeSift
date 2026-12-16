@@ -5,6 +5,8 @@ Used by: Phase 2A.1 regression tests.
 Responsibilities: Prove discovery stays explicit and draft secrets expire.
 Important: Use only synthetic fixtures and isolated storage.
 */
+import "../ui/textEntry";
+import { readFileSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { test, expect, vi, beforeEach, afterEach } from "vitest";
@@ -59,6 +61,29 @@ async function open() {
   button("Add API Key").focus();
   await click("Add API Key");
 }
+test("global text entry rules apply to the model picker in a new dialog", async () => {
+  await open();
+  const style = document.createElement("style");
+  style.textContent = readFileSync("src/styles.css", "utf8");
+  document.head.append(style);
+  try {
+    const model = field("Model");
+    const border = getComputedStyle(model).border;
+    model.focus();
+    expect(model.getAttribute("autocorrect")).toBe("off");
+    expect(model.getAttribute("autocapitalize")).toBe("none");
+    expect(model.getAttribute("autocomplete")).toBe("off");
+    expect(model.getAttribute("spellcheck")).toBe("false");
+    await type("Model", "lun");
+    expect(model.value).toBe("lun");
+    expect(getComputedStyle(model).outlineStyle).toBe("none");
+    expect(getComputedStyle(model).boxShadow).toBe("none");
+    expect(getComputedStyle(model).border).toBe(border);
+    expect(bridge.DiscoverAIModels).not.toHaveBeenCalled();
+  } finally {
+    style.remove();
+  }
+});
 test("first profile saves only after explicit selection", async () => {
   await open();
   await type("API key", sentinel);
