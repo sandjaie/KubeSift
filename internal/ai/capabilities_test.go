@@ -80,3 +80,24 @@ func TestRejectedStreaming(t *testing.T) {
 		t.Fatal(e)
 	}
 }
+
+func TestRejectedToolControls(t *testing.T) {
+	for _, param := range []string{"tool_choice", "parallel_tool_calls"} {
+		a, s, f, q := agentFixture(t)
+		n := 0
+		s.transport = transport(func(*http.Request) (*http.Response, error) {
+			n++
+			if n == 1 {
+				return sse(claudeCall), nil
+			}
+			body := `{"error":{"code":"unsupported_parameter","param":"` + param + `","message":"private"}}`
+			return &http.Response{StatusCode: 400, Body: io.NopCloser(strings.NewReader(body))}, nil
+		})
+		startAgent(t, a, q)
+		a.workers.Wait()
+		v := settled(t, a, q.ThreadID)
+		if n != 2 || f.reads.Load() != 1 || !strings.Contains(v.Problem, param) || strings.Contains(v.Problem, "private") || v.Capabilities.Streaming != "supported" || v.Capabilities.Tools != "supported" {
+			t.Fatal(param, n, f.reads.Load(), v.Problem, v.Capabilities)
+		}
+	}
+}

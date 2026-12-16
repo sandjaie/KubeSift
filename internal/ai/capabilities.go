@@ -47,6 +47,8 @@ func rejectedFeature(body io.Reader) error {
 			return noTools
 		case "stream":
 			return noStream
+		case "tool_choice", "parallel_tool_calls":
+			return errors.New("The endpoint rejected the " + res.Error.Param + " setting. Check the gateway or provider configuration.")
 		}
 	}
 	return nil
