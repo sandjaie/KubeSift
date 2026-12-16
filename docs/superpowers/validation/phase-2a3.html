@@ -247,6 +247,29 @@
         used the HTML attribute because the property was unavailable. Interactive typing and macOS suggestions in the packaged app remain
         unverified. Neither app was launched.
       </p>
+      <h2 id="chat-layout">Ask AI conversation layout · 16 December 2026</h2>
+      <p>
+        At 9aaaa9a, Chat settings opens in a dialog and Investigation details holds the full activity, evidence and sent steps. A fresh
+        follow-up reviewer, agent_pr_review, checked the delta from 32fe0d1 on develop and merge base 7071470. KSF-017 (P3) found that an
+        overlong model ID left the warning behind the dialog. The regression failed before the fix. At d05c464 the dialog shows the warning
+        and disables preview for a rejected edit. The reviewer cleared the fix. All 61 focused tests passed. The full type check caught a
+        generic element in the new test. Commit 79f6ae5 specifies a button.
+      </p>
+      <p>
+        A standalone macOS WebKit window loaded the panel with synthetic data. Desktop checks exercised typing, Escape from settings, draft
+        preservation, expanding and restoring chat, and revealing the evidence and sent-step controls. The first narrow snapshot showed a
+        selected resource wrapping into short fragments. After the spacing fix, light sidebar snapshots at 294 and 510 pixels and a dark
+        expanded snapshot at 1050 pixels showed the question, formatted reply, coverage warning and composer together. These checks used no
+        live provider or cluster. A final expanded check caught hidden action labels stretching history rows. Keeping them on one line
+        restored the compact row height.
+      </p>
+      <p>
+        At 51f8edf, scripts/check.sh passed, including 232 frontend tests across 51 files, lint, type checks, Go tests and vet. The
+        production build and both local signature checks passed. The temporary sandbox package matched the checked-in entitlements. The
+        build reported a large JavaScript chunk and a duplicate Objective-C library. The direct executable contained version 0.5.0.221 and
+        the updated controls. Neither KubeSift package was launched. Packaged acceptance, truncation, full sent-step inspection and the
+        three live OpenAI cases remain open.
+      </p>
     </main>
   </body>
 </html>
