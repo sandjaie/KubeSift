@@ -2288,6 +2288,7 @@ dialog:has(.ai-form) .modal-header {
   color: var(--text);
 }
 .chat-row-actions {
+  white-space: nowrap;
   display: flex;
   gap: 10px;
 }
