@@ -176,6 +176,8 @@ expect(api.Evidence).not.toHaveBeenCalled() // forged citation
 
 - [x] Check the [conversation layout](../../ux/mocks/index.html#ask-ai) in a narrow sidebar and expanded workspace with synthetic replies. Keep settings outside the transcript, show warnings and broader-read decisions directly, and make evidence and sent steps available on demand.
 
+- [x] Apply the [text entry rules](../../ux/workflows.html#text-entry) across the application and verify the Model field in an isolated macOS build.
+
 ### Task 8 · Prove both launch paths and integrate
 
 **Files** · Create `docs/superpowers/validation/phase-2a3.html`. Update `docs/superpowers/validation/index.html`, `docs/product/feature-matrix.html`, this plan and `.superpowers/sdd/status.md`. Update owning UX references with verified behavior. Keep detailed test output and overlays local.
