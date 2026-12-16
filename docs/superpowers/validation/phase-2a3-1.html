@@ -213,8 +213,9 @@
           regression sends the retained draft on the updated version.
         </li>
         <li>
-          KSF-002 (P2). A model could echo a read handle in its answer. Live exchanges containing a standalone 32-digit hexadecimal handle
-          stay local. A synthetic page token reached the original answer and was absent from the follow-up.
+          KSF-002 (P2). A model could echo a read handle in its answer. The replay check now compares possible handles with the original
+          projected results. A matching exchange stays local even with Markdown emphasis. Unrelated hexadecimal text alone does not exclude
+          an exchange. A synthetic page token reached the original answer and was absent from the follow-up.
         </li>
         <li>
           KSF-003 (P2). Sent-step inspection now reports omitted exchanges. With a near-limit question, the first request kept history and
@@ -238,6 +239,12 @@
         generations and race and macappstore tests for AI, investigation and desktop. The credential rollback test passed for missing and
         locked storage and cancelled Save. The desktop journeys above predate this review delta. The targeted UI regressions used mounted
         controls.
+      </p>
+      <p>
+        The reviewer cleared KSF-001 and KSF-003 through KSF-006 at <code>fc1331959ec853fa4dce2893f21b9a16715024d0</code>. Direct packaging
+        and strict signature verification passed. KSF-002 remained open for a token surrounded by Markdown underscores. That case failed
+        before the correction. Comparing against the turn’s projected data preserved unrelated long hexadecimal text while blocking the
+        echoed reference. The AI suite, vet, targeted race tests and the tagged regression passed.
       </p>
     </main>
   </body>

@@ -13,6 +13,7 @@ import (
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"regexp"
 	"slices"
+	"strings"
 )
 
 type memoryKey [32]byte
@@ -52,8 +53,25 @@ type replayWindow struct {
 // Native resource, container and page references are 16 random bytes in hex.
 // Omit a whole live exchange if either side echoes a handle. Keep the local
 // transcript intact, including its links to the original evidence.
-var replayHandle = regexp.MustCompile(`(?i)\b[0-9a-f]{32}\b`)
+var replayHandle = regexp.MustCompile(`(?i)[0-9a-f]{32}`)
 var replayCitation = regexp.MustCompile(`\[E[0-9]+\]|\bE[0-9]+\b`)
+
+func (t *thread) echoesHandle(v Turn) bool {
+	rec := t.records[v.RequestID]
+	if rec == nil || (!replayHandle.MatchString(v.Answer) && !replayHandle.MatchString(v.Question)) {
+		return false
+	}
+	// Look in the projection, not the Markdown, for token boundaries. A digest
+	// in an unrelated question must not by itself make the exchange ineligible.
+	for _, ev := range rec.evidence {
+		for _, token := range replayHandle.FindAllString(ev.Body, -1) {
+			if strings.Contains(v.Answer, token) || strings.Contains(v.Question, token) {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 func (t *thread) replay(key memoryKey, reset bool) replayWindow {
 	var w replayWindow
@@ -68,7 +86,7 @@ func (t *thread) replay(key memoryKey, reset bool) replayWindow {
 			w.Reason = "Incomplete reply"
 		case len(w.Pairs) >= 6:
 			w.Reason = "Six recent exchanges"
-		case v.Run != nil && (replayHandle.MatchString(v.Question) || replayHandle.MatchString(v.Answer)):
+		case v.Run != nil && t.echoesHandle(v):
 			w.Reason = "Earlier exchange contained a read reference"
 		default:
 			label := "Historical answer"

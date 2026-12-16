@@ -236,7 +236,7 @@ func TestConversationExcludesEchoedHandle(t *testing.T) {
 		case 1:
 			return sse(claudeCall), nil
 		case 2:
-			return sse(restartReply(claude, "Page "+token+" [E1]")), nil
+			return sse(restartReply(claude, "Page _"+token+"_ [E1]")), nil
 		default:
 			return sse(claudeSuccess), nil
 		}
