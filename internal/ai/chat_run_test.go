@@ -144,3 +144,15 @@ func TestChatUnrelatedAssignmentDuringLookup(t *testing.T) {
 		t.Fatal("unrelated change cancelled dispatch")
 	}
 }
+
+func TestNestedCredential(t *testing.T) {
+	a, g, s, _ := chatFixture(t)
+	before := a.used
+	var calls atomic.Int32
+	s.transport = transport(func(*http.Request) (*http.Response, error) { calls.Add(1); return sse(claudeSuccess), nil })
+	id := submit(t, a, Submission{ThreadID: g.ThreadID, Model: "m", Question: `{"note":"synthetic\u002dprivate"}`}).ActiveRequestID
+	v := settled(t, a, g.ThreadID)
+	if _, err := a.Sent(g.ThreadID, id); err == nil || len(v.Turns) != 0 || calls.Load() != 0 || a.used != before || v.Problem != unsafeText.Error() {
+		t.Fatal("blocked key retained or submitted")
+	}
+}

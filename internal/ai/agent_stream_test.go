@@ -7,6 +7,7 @@ Important: Keep private data local and use explicit targets.
 package ai
 
 import (
+	"io"
 	"strings"
 	"testing"
 )
@@ -124,4 +125,15 @@ func TestAgentClaudeStopReason(t *testing.T) {
 			t.Fatal(reason, err)
 		}
 	}
+}
+
+func decodeAgent(r io.Reader, p Provider, key string) (modelReply, error) {
+	reply, e := decodeResponse(r, p, roundTools, key, nil)
+	if e != nil {
+		return modelReply{}, e
+	}
+	if _, err := nativeRegistry(&agentFixtureAccess{}).validate(reply.Calls, 60); err != nil {
+		return modelReply{}, err
+	}
+	return reply, nil
 }

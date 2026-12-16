@@ -172,11 +172,12 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 		if start {
 			q.reviewedAt = t.expires.Add(-5 * time.Minute)
 		}
-		p, e := agentRequest(b, q, nil, l.calls)
+		registry := nativeRegistry(a.access)
+		p, e := agentRequest(b, q, registry, nil, l.calls)
 		if e != nil {
 			return e
 		}
-		data, e := json.Marshal([]any{q.ThreadID, t.Version, b.target(), b.route, b.endpoint, q.Scope, q.Depth, q.Hints, history, p.body})
+		data, e := json.Marshal([]any{q.ThreadID, t.Version, b.target(), b.route, b.endpoint, q.Scope, q.Depth, q.Hints, history, registry.routes(), p.body})
 		if e != nil {
 			return reviewAgain
 		}
@@ -210,7 +211,7 @@ func (a *Chats) prepareAgent(q Investigation, id string, start bool) (review Rev
 		t.event(t.ActiveRequestID)
 		v = t.view()
 		a.workers.Add(1)
-		w := agentWorker{a: a, ctx: ctx, q: q, b: b, id: t.ActiveRequestID, run: inv.NewRunUntil(q.Scope, deadline, q.Hints.Container)}
+		w := agentWorker{registry: registry, a: a, ctx: ctx, q: q, b: b, id: t.ActiveRequestID, run: inv.NewRunUntil(q.Scope, deadline, q.Hints.Container)}
 		w.run.HistoryRevision = history
 		w.run.HistoryWindow, w.run.HistoryEnd = q.Hints.Window, q.reviewedAt
 		go w.execute(p)

@@ -57,7 +57,7 @@ Branch `feature/phase-2a3-1-contracts`. Preserve both existing launch paths and 
 
 **Interfaces** · Add `inv.Definitions() []inv.Definition` where `Definition` carries `Name, Description string` and `Schema json.RawMessage`. Keep `inv.Parse(c inv.Call) (inv.Read, error)` authoritative for cross-field rules and reference syntax.
 
-- [ ] Write `TestDefinitions` in package `investigation_test` with independent copies of the returned slice. Decode the schemas and compare their required fields with parsing behavior. Check core group `""`, valid sections, presets, required booleans, unknown properties and log line bounds.
+- [x] Write `TestDefinitions` in package `investigation_test` with independent copies of the returned slice. Decode the schemas and compare their required fields with parsing behavior. Check core group `""`, valid sections, presets, required booleans, unknown properties and log line bounds.
 
 ```go
 if strings.Join(names, ",") != "discover,list,inspect,logs,metrics" { t.Fatal(names) }
@@ -65,10 +65,10 @@ if additionalProperties || minLines != 1 || maxLines != 100 { t.Fatal("schema dr
 if _, err := inv.Parse(unknownFieldCall); err == nil { t.Fatal("open input") }
 ```
 
-- [ ] Run `go test ./internal/investigation ./internal/ai -run 'Test(Definitions|AgentWire|AgentLastRead)' -count=1`. Expect missing definitions or a schema mismatch.
-- [ ] Move input constraints now assembled by `agentRequest` into Reads. Derive the five closed schemas from the same tool definitions as the parser. Keep `overview/events/relationships/helm` and `current/1h/6h/24h`. Replace inline schema assembly in AI with translation of the returned definitions. Preserve wire shape and protect callers from mutating shared definitions.
-- [ ] Repeat the focused command and run `go test ./internal/investigation ./internal/ai`. Expect PASS, including malformed input, dynamic resources, metadata-only Secrets and log limits.
-- [ ] Commit `refactor: phase2a3.1-task1 centralize reviewed read schemas`.
+- [x] Run `go test ./internal/investigation ./internal/ai -run 'Test(Definitions|AgentWire|AgentLastRead)' -count=1`. Expect missing definitions or a schema mismatch.
+- [x] Move input constraints now assembled by `agentRequest` into Reads. Derive the five closed schemas from the same tool definitions as the parser. Keep `overview/events/relationships/helm` and `current/1h/6h/24h`. Replace inline schema assembly in AI with translation of the returned definitions. Preserve wire shape and protect callers from mutating shared definitions.
+- [x] Repeat the focused command and run `go test ./internal/investigation ./internal/ai`. Expect PASS, including malformed input, dynamic resources, metadata-only Secrets and log limits.
+- [x] Commit `refactor: phase2a3.1-task1 centralize reviewed read schemas`.
 
 ### Task 2 · Translate provider rounds independently of readers
 
@@ -79,7 +79,7 @@ if _, err := inv.Parse(unknownFieldCall); err == nil { t.Fatal("open input") }
 - `modelRound` holds model, system text, ordered `[]message`, checked `[]toolSpec` (name, description and closed JSON schema), `[]modelStep`, remaining calls and mode (`text`, `tools`, `final`). `modelReply` holds screened text, ordered calls, finish reason and optional usage. A `modelCall` holds `ID, Name string` and `Arguments json.RawMessage`. A step pairs each accepted call with a checked result body and the same ID. Do not pass a native snapshot, route credential or `inv.Run` to the adapter.
 - Use the Claude Messages and OpenAI-compatible Chat Completions implementations, with separate OpenAI and OpenRouter bindings. Reuse the current frame reader, output gate, limits and HTTP transport.
 
-- [ ] Write `TestProviderRound` across three profiles, both Claude auth methods and custom HTTPS endpoints. Reuse `agentPair` and `claudeCall`. Test direct answers, byte-split arguments, correlation, refusal, invalid ordering, usage when supplied, truncated streams, rejected controls and synthetic secrets split across chunks.
+- [x] Write `TestProviderRound` across three profiles, both Claude auth methods and custom HTTPS endpoints. Reuse `agentPair` and `claudeCall`. Test direct answers, byte-split arguments, correlation, refusal, invalid ordering, usage when supplied, truncated streams, rejected controls and synthetic secrets split across chunks.
 
 ```go
 if len(reply.Calls) != wantCalls || reply.Calls[0].ID != "first" { t.Fatal("lost call order") }
@@ -87,11 +87,11 @@ if bytes.Contains(body, []byte("local-only")) || !json.Valid(body) { t.Fatal("un
 if !errors.Is(err, incompleteAgent) || len(partial.Calls) != 0 { t.Fatal("partial dispatch") }
 ```
 
-- [ ] Run `go test ./internal/ai -run 'Test(ProviderRound|AgentStream|AgentWire|AgentLastRead|ChatStream|RejectedToolControls|ModelCapabilities)' -count=1`. Expect the missing adapter or new assertion to fail.
-- [ ] Implement the adapter contract. Keep plain text streaming through the output gate. Hold tool-round prose until completion. Preserve single-read controls for the official OpenAI route and final-answer controls per protocol. Treat missing usage as unknown. Translate safe failures without including raw provider bodies.
-- [ ] Adapt existing builders and workers to use these codecs. Keep argument validation and projection at the caller boundary during migration. Keep the unknown-tool regression at that boundary when moving semantic checks out of stream decoding. Charge no calls or new submissions for translation.
-- [ ] Rerun the focused command and `go test ./internal/ai -count=1`. Expect PASS for both ordinary chat and investigation.
-- [ ] Commit `refactor: phase2a3.1-task2 isolate provider request and response formats`.
+- [x] Run `go test ./internal/ai -run 'Test(ProviderRound|AgentStream|AgentWire|AgentLastRead|ChatStream|RejectedToolControls|ModelCapabilities)' -count=1`. Expect the missing adapter or new assertion to fail.
+- [x] Implement the adapter contract. Keep plain text streaming through the output gate. Hold tool-round prose until completion. Preserve single-read controls for the official OpenAI route and final-answer controls per protocol. Treat missing usage as unknown. Translate safe failures without including raw provider bodies.
+- [x] Adapt existing builders and workers to use these codecs. Keep argument validation and projection at the caller boundary during migration. Keep the unknown-tool regression at that boundary when moving semantic checks out of stream decoding. Charge no calls or new submissions for translation.
+- [x] Rerun the focused command and `go test ./internal/ai -count=1`. Expect PASS for both ordinary chat and investigation.
+- [x] Commit `refactor: phase2a3.1-task2 isolate provider request and response formats`.
 
 ### Task 3 · Bind the tool registry and exercise a second source
 
@@ -99,7 +99,7 @@ if !errors.Is(err, incompleteAgent) || len(partial.Calls) != 0 { t.Fatal("partia
 
 **Interfaces** · `readSource` supplies `Read(context.Context, *inv.Run, inv.Read) (inv.Snapshot, error)`. Add `nativeRegistry(access AgentAccess) *toolRegistry`, `(*toolRegistry).definitions() []inv.Definition`, `(*toolRegistry).validate(calls []modelCall, remaining int) ([]inv.Read, error)` and `(*toolRegistry).execute(ctx context.Context, run *inv.Run, read inv.Read) (inv.Snapshot, error)`. `modelCall` is the provider-neutral call from Task 2. Each registry entry binds one definition to a local source ID and reader. Keep seen IDs per run.
 
-- [ ] Write `TestRegistryBatch` and `TestRegistrySource` using the same discovery/inspection conversation with the native fixture and a test-only alternate source. Test mixed-validity batches, a reused ID on a later round, unknown names, invalid references, source failure, malformed or oversize results, cancellation and attempted source substitution.
+- [x] Write `TestRegistryBatch` and `TestRegistrySource` using the same discovery/inspection conversation with the native fixture and a test-only alternate source. Test mixed-validity batches, a reused ID on a later round, unknown names, invalid references, source failure, malformed or oversize results, cancellation and attempted source substitution.
 
 ```go
 if _, err := registry.validate(mixed, 8); err == nil || reads.Load() != 0 { t.Fatal("partial batch") }
@@ -107,10 +107,10 @@ if sourceID != "fixture" || nativeCalls != 0 { t.Fatal("route switched") }
 if bytes.Contains(projected, []byte("local-only")) || len(projected) > 8192 { t.Fatal("projection") }
 ```
 
-- [ ] Run `go test ./internal/ai -run 'TestRegistry' -count=1`. Expect the missing registry to fail.
-- [ ] Bind once per worker. Map definitions to `[]toolSpec` before encoding. Keep `inv` out of the provider interface. Validate the entire batch before dispatch, convert each proposed call to `inv.Call` and call `inv.Parse` once. Enforce ID uniqueness and the remaining allowance. Separate a budget overshoot from malformed input. Remove duplicate semantic parsing in decoding and subsequent encoding.
-- [ ] Keep `Run.Check` and `Run.Decide` in the serial execution path. Resolve references and one-use grants before calling the bound reader. Accept only the reviewed shape for that capability. Reject extra fields from the alternate fixture before projection. Issue local evidence IDs for this run and preserve source attribution, capture time, gaps and size checks. Ignore external evidence IDs. Keep the 16 KiB local excerpt and 4 KiB target ceilings. Run `inv.Project` and content checks once per result, then reuse the checked bytes with the correct call ID. Preserve validation of each final request. Never accept a source-supplied command, destination or approval.
-- [ ] Verify a denial costs one call without repeating the prompt. After seven Quick reads, skip a batch of two and allow only the bounded final summary. Run `go test -race ./internal/ai ./internal/investigation ./internal/desktop -count=1` for PASS. Update package descriptions and commit `refactor: phase2a3.1-task3 bind a checked read source per tool`.
+- [x] Run `go test ./internal/ai -run 'TestRegistry' -count=1`. Expect the missing registry to fail.
+- [x] Bind once per worker. Map definitions to `[]toolSpec` before encoding. Keep `inv` out of the provider interface. Validate the entire batch before dispatch, convert each proposed call to `inv.Call` and call `inv.Parse` once. Enforce ID uniqueness and the remaining allowance. Separate a budget overshoot from malformed input. Remove duplicate semantic parsing in decoding and subsequent encoding.
+- [x] Keep `Run.Check` and `Run.Decide` in the serial execution path. Resolve references and one-use grants before calling the bound reader. Accept only the reviewed shape for that capability. Reject extra fields from the alternate fixture before projection. Issue local evidence IDs for this run and preserve source attribution, capture time, gaps and size checks. Ignore external evidence IDs. Keep the 16 KiB local excerpt and 4 KiB target ceilings. Run `inv.Project` and content checks once per result, then reuse the checked bytes with the correct call ID. Preserve validation of each final request. Never accept a source-supplied command, destination or approval.
+- [x] Verify a denial costs one call without repeating the prompt. After seven Quick reads, skip a batch of two and allow only the bounded final summary. Run `go test -race ./internal/ai ./internal/investigation ./internal/desktop -count=1` for PASS. Update package descriptions and commit `refactor: phase2a3.1-task3 bind a checked read source per tool`.
 - [ ] Complete the **PR 1** checklist in the [integration gate](#integration-gate) and verify its merge before starting Task 4.
 
 ## PR 2A.3.1-2 · Unify turns, memory and recovery
@@ -264,9 +264,9 @@ Run the following gate on each complete PR candidate. Check each item only after
 
 ### PR 1 · Contracts
 
-- [ ] Full automated checks and stable bindings.
-- [ ] Direct package smoke, controlled journeys and sandbox compatibility result or gap.
-- [ ] Whole-PR review and targeted follow-ups.
+- [x] Full automated checks and stable bindings.
+- [x] Direct package smoke, controlled journeys and sandbox compatibility result or gap.
+- [x] Whole-PR review and targeted follow-ups.
 - [ ] Ready PR, verified squash merge and checkpoint.
 
 ### PR 2 · Conversation

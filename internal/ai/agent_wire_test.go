@@ -17,15 +17,15 @@ func TestAgentWire(t *testing.T) {
 	q := Investigation{Scope: inv.Scope{Connection: model.ConnectionRef{ID: "private", Generation: 1}, Namespace: "shop"}, Model: "example", Question: "Which deployments are failing?"}
 	for provider, d := range providers {
 		b := binding{endpoint: Endpoint{provider, "https://fixture.invalid/gateway", d.auth}}
-		step := agentStep{agentReply{"private", []inv.Call{{ID: "second", Name: "discover", Arguments: []byte("{}")}}}, []inv.Result{{ID: "E1"}}}
-		p, e := agentRequest(b, q, []agentStep{step}, 7)
+		step := modelStep{{modelCall{"second", "discover", []byte("{}")}, []byte(`{"evidence":"E1"}`)}}
+		p, e := agentRequest(b, q, nativeRegistry(&agentFixtureAccess{}), []modelStep{step}, 7)
 		if e != nil || strings.Contains(string(p.body), "private") || strings.Count(string(p.body), "second") != 2 || !strings.Contains(p.url, "/gateway/v1/") {
 			t.Fatal(e, string(p.body))
 		}
 		if !strings.Contains(string(p.body), "use the read-only tools") || !strings.Contains(string(p.body), "kubectl") || strings.Contains(string(p.body), "text-only chat") {
 			t.Fatal("live status questions must direct the model to obtain evidence through approved tools")
 		}
-		final, err := agentRequest(b, q, []agentStep{step}, 0)
+		final, err := agentRequest(b, q, nativeRegistry(&agentFixtureAccess{}), []modelStep{step}, 0)
 		choice := `"tool_choice":"none"`
 		if provider == "claude" {
 			choice = `"tool_choice":{"type":"none"}`
@@ -33,8 +33,8 @@ func TestAgentWire(t *testing.T) {
 		if err != nil || !strings.Contains(string(final.body), choice) || !strings.Contains(string(final.body), "E1") || strings.Contains(string(p.body), "tool_choice") {
 			t.Fatal("wrong final request", provider, err)
 		}
-		step.Results = nil
-		if _, e = agentRequest(b, q, []agentStep{step}, 7); e == nil {
+		step[0].Body = nil
+		if _, e = agentRequest(b, q, nativeRegistry(&agentFixtureAccess{}), []modelStep{step}, 7); e == nil {
 			t.Fatal("unpaired")
 		}
 	}
@@ -46,7 +46,7 @@ func TestAgentLastRead(t *testing.T) {
 	for _, url := range []string{d.base, "https://fixture.invalid/gateway"} {
 		b := binding{endpoint: Endpoint{"openai", url, d.auth}}
 		for _, remaining := range []int{2, 1, 0} {
-			p, err := agentRequest(b, q, nil, remaining)
+			p, err := agentRequest(b, q, nativeRegistry(&agentFixtureAccess{}), nil, remaining)
 			single := strings.Contains(string(p.body), `"parallel_tool_calls":false`)
 			if err != nil || single != (remaining == 1 && url == d.base) {
 				t.Fatal(url, remaining, err)

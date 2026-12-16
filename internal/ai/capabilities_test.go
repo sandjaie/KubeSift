@@ -101,3 +101,20 @@ func TestRejectedToolControls(t *testing.T) {
 		}
 	}
 }
+
+func TestInvalidBatchCapabilities(t *testing.T) {
+	start := strings.Index(claudeCall, `data: {"type":"content_block_start"`)
+	end := strings.Index(claudeCall, `data: {"type":"message_delta"`)
+	second := strings.ReplaceAll(claudeCall[start:end], `"index":0`, `"index":1`)
+	for _, block := range []string{second, strings.NewReplacer("first", "second", "discover", "unknown").Replace(second)} {
+		a, s, f, q := agentFixture(t)
+		s.transport = transport(func(*http.Request) (*http.Response, error) {
+			return sse(claudeCall[:end] + block + claudeCall[end:]), nil
+		})
+		startAgent(t, a, q)
+		v := settled(t, a, q.ThreadID)
+		if v.Problem == "" || v.Capabilities.Tools != "unknown" || v.Capabilities.Multiple != "unknown" || f.reads.Load() != 0 {
+			t.Error("invalid batch changed capabilities", v.Capabilities)
+		}
+	}
+}

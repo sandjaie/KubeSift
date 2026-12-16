@@ -19,6 +19,7 @@ var invalidStream = errors.New("Incomplete or unsupported text stream. Check the
 var cutOff = errors.New("Provider stopped early. Ask for a shorter answer.")
 
 type chatFrame struct {
+	Message      struct{ Usage json.RawMessage }
 	Type         string
 	Error        json.RawMessage
 	ContentBlock struct{ Type, Text string } `json:"content_block"`
@@ -35,7 +36,7 @@ type chatFrame struct {
 }
 
 func (f chatFrame) text(p Provider) (string, string, error) {
-	if f.Error != nil {
+	if f.Error != nil && string(f.Error) != "null" {
 		return "", "", invalidStream
 	}
 	if p == "claude" {
@@ -51,6 +52,9 @@ func (f chatFrame) text(p Provider) (string, string, error) {
 				return f.Delta.Text, "", nil
 			}
 		case "message_delta":
+			if f.Delta.Stop == "refusal" {
+				return "", "", declinedAgent
+			}
 			if f.Delta.Stop == "end_turn" || f.Delta.Stop == "stop_sequence" {
 				return "", "stop", nil
 			}
@@ -80,6 +84,14 @@ func (f chatFrame) text(p Provider) (string, string, error) {
 			if string(v) != "\"assistant\"" {
 				return "", "", invalidStream
 			}
+		case "refusal":
+			if string(v) != `""` {
+				return "", "", declinedAgent
+			}
+		case "annotations":
+			if string(v) != "[]" {
+				return "", "", invalidStream
+			}
 		case "content":
 			if json.Unmarshal(v, &text) != nil {
 				return "", "", invalidStream
@@ -88,12 +100,15 @@ func (f chatFrame) text(p Provider) (string, string, error) {
 			return "", "", invalidStream
 		}
 	}
+	if c.Finish == "content_filter" {
+		return "", "", declinedAgent
+	}
 	if c.Finish != "" && c.Finish != "stop" {
 		return "", "", cutOff
 	}
 	return text, c.Finish, nil
 }
-func decodeChat(r io.Reader, p Provider, emit func(string) error) error {
+func decodeText(r io.Reader, p Provider, emit func(string) error, reply *modelReply) error {
 	hasText, finished := false, false
 	return frames(r, func(raw string) error {
 		if p != "claude" && raw == "[DONE]" {
@@ -106,6 +121,7 @@ func decodeChat(r io.Reader, p Provider, emit func(string) error) error {
 		if json.Unmarshal([]byte(raw), &f) != nil {
 			return invalidStream
 		}
+		reply.Usage = usage(usage(reply.Usage, f.Message.Usage), f.Usage)
 		text, reason, e := f.text(p)
 		if e != nil {
 			return e
