@@ -1,7 +1,7 @@
 /*
 Purpose: Keep in-memory drafts and pinned views across navigation.
 Used by: KubeSift Ask AI.
-Responsibilities: Reconcile native updates by thread and version and require fresh request review.
+Responsibilities: Reconcile native updates by thread and version and validate each dispatch against its pinned target.
 Important: Keep credentials and conversation content out of diagnostics.
 */
 import { useEffect, useReducer, useRef } from "react";
@@ -30,9 +30,11 @@ export function targetName(t: ChatTarget) {
 function matches(a: ChatTarget, b: ChatTarget) {
   return a.general === b.general && a.cluster.context === b.cluster.context && a.cluster.sourceID === b.cluster.sourceID;
 }
+type PreparedInvestigation = { request: Investigation; review: Review; key: string; gateway: string };
 type Session = {
   view: ChatView;
-  agent?: { request: Investigation; review: Review; key: string };
+  agent?: PreparedInvestigation;
+  confirmedGateway?: string;
   evidence?: EvidenceView;
   removed?: string;
   wide?: string;
@@ -118,12 +120,14 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   useEffect(() => {
     if (current?.agent && current.agent.key !== key) current.agent = undefined;
   }, [key, current]);
-  async function reviewInvestigation(retry?: Turn) {
+  async function investigate(retry?: Turn, preview = false) {
     const t = current;
     if (
       !t ||
       !effective ||
+      t.view.route.status !== "configured" ||
       t.busy ||
+      t.agent ||
       t.view.status === "blocked" ||
       t.view.activeRequestID ||
       (!effective.namespace && !effective.selection && !wide)
@@ -145,7 +149,33 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     draw();
     try {
       const result = await api.ReviewInvestigation(request);
-      if (epoch === s.opening && latest.current === key && s.selected === request.threadID) t.agent = { request, review: result, key };
+      if (epoch !== s.opening || latest.current !== key || s.selected !== request.threadID || s.sessions.get(request.threadID) !== t)
+        return;
+      const { route } = t.view;
+      const ep = result.endpoint;
+      const profile = live.current.settings.view?.profiles?.find((p) => p.id === route.profileID && p.revision === route.profileRevision);
+      if (
+        !profile ||
+        route.status !== "configured" ||
+        ep.baseURL !== route.destination ||
+        ep.provider !== route.provider ||
+        profile.endpoint.auth !== ep.auth ||
+        profile.endpoint.baseURL !== ep.baseURL ||
+        profile.endpoint.provider !== ep.provider ||
+        result.payload.model !== request.model
+      ) {
+        throw new Error("Chat route changed. Check AI Providers and try again.");
+      }
+      const gateway =
+        ep.baseURL === providers[ep.provider].baseURL
+          ? ""
+          : JSON.stringify([route.profileID, route.profileRevision, ep.provider, ep.baseURL, ep.auth]);
+      const prepared = { request, review: result, key, gateway };
+      if (preview || (gateway && gateway !== t.confirmedGateway)) {
+        t.agent = prepared;
+        return;
+      }
+      await dispatchInvestigation(t, prepared);
     } catch (e) {
       t.error = problem(e);
     } finally {
@@ -153,19 +183,24 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       draw();
     }
   }
+  async function dispatchInvestigation(t: Session, prepared: PreparedInvestigation) {
+    const { request, review: r, gateway } = prepared;
+    const v = await api.StartInvestigation({ ...request, confirmedEndpoint: gateway ? r.endpoint : null }, r.id);
+    if (s.sessions.get(request.threadID) !== t) return;
+    t.confirmedGateway = gateway;
+    t.submitted = { id: v.activeRequestID, draft: request.question };
+    merge(t, v.version < t.view.version ? t.view : v);
+    await refresh(request.threadID);
+  }
   async function startInvestigation(confirmed = false) {
     const t = current;
-    if (!t || !review || t.busy || latest.current !== review.key || s.selected !== t.view.threadID) return;
-    const { request, review: r } = review;
+    if (!t || !review || t.agent !== review || t.busy || latest.current !== review.key || s.selected !== t.view.threadID) return;
+    if (review.gateway && review.gateway !== t.confirmedGateway && !confirmed) return;
     t.busy = true;
     t.error = "";
     draw();
     try {
-      const v = await api.StartInvestigation({ ...request, confirmedEndpoint: confirmed ? r.endpoint : null }, r.id);
-      if (!s.sessions.has(request.threadID)) return;
-      t.submitted = { id: v.activeRequestID, draft: request.question };
-      merge(t, v.version < t.view.version ? t.view : v);
-      await refresh(request.threadID);
+      await dispatchInvestigation(t, review);
     } catch (e) {
       t.error = problem(e);
     } finally {
@@ -537,7 +572,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   return {
     current,
     review,
-    reviewInvestigation,
+    investigate,
     startInvestigation,
     decideRead,
     scope: effective,

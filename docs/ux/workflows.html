@@ -441,28 +441,25 @@
         equate increasing memory or exit code alone with a confirmed cause.
       </p>
       <p>
-        Accept a question about the selection or a question with no resource selected. Before sharing evidence, show a single investigation
-        review with destination, permitted fields, usage notice and a choice to investigate or stay in text chat. Keep the fixed cluster and
-        scope visible. Show the current read, a compact activity list and Stop. Ask for the missing target when ambiguous. Explain why wider
-        access is needed before offering to expand scope. Declining leaves the current evidence available. Show partial coverage explicitly.
+        Keep the pinned cluster, current scope and profile visible. On a connected cluster with AI enabled, Enter and Investigate
+        immediately start a read-only investigation after local validation. Ask about the current selection or any resource in scope. The
+        profile and model button beside History reveals Chat settings, including the destination, model controls, usage limits and Preview
+        investigation. Preview shows the first request without sending it. Cancel keeps the draft. Confirm a custom gateway once for
+        investigations in that chat. Show activity, Stop and any gaps in coverage.
       </p>
       <p>
-        Keep the pinned cluster and current scope visible. The profile and model button beside History reveals Chat settings, including the
-        endpoint, AI Providers and model controls. Opening it makes no provider call. In a cluster chat, Enter and Investigate open a local
-        review. Show the profile name alongside the provider and destination. Text only sends a normal message without tools. If the target
-        or scope is unavailable, explain how to enable Investigate and keep Enter local. General chat still sends text on Enter. Shift+Enter
-        inserts a line break. Remove selection keeps the namespace. Entire cluster requires an explicit choice. Investigate once approves
-        the first request and subsequent reads in the displayed scope. Allow once covers the single additional read shown. Decline leaves
-        prior findings visible. Open an evidence number to inspect a local snapshot, or a Sent step to see its exact payload. References in
-        code and unknown IDs stay inert.
+        Text only sends an ordinary message without tools. General chat sends text on Enter. Never fall back to text if investigation is
+        unavailable. Shift+Enter inserts a line break. Remove selection keeps the namespace. Entire cluster requires explicit selection.
+        Pause for broader reads and show exactly what Allow once permits. Decline leaves prior findings visible. Open an evidence number to
+        inspect a local snapshot, or a Sent step to see its exact payload. References in code and unknown IDs stay inert.
       </p>
       <h4>Investigation depth and context</h4>
       <p>
-        In the existing review, show the effective
+        In the optional preview, show the effective
         <a href="../architecture/overview.html#ai-capabilities">model capabilities</a> and explain unverified or unavailable tools. Display
         the inherited view, container and time range when relevant. Allow removal of optional context. Offer Quick, Standard and Deep with
         their call and time ceilings and warn that deeper runs can cost more. Show remaining budget and the reason for an early stop.
-        Changing depth or context requires a new review.
+        Changing depth or context invalidates any earlier preview.
       </p>
       <h3 id="ai-approval">Review a proposed fix · Phase 2A.4</h3>
       <p>

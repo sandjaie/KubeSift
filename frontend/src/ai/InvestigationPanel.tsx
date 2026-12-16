@@ -71,7 +71,7 @@ export function InvestigationPanel({
       ) === i,
   );
   const scope = chat.scope;
-  const canInvestigate = !!scope && (!!scope.namespace || !!scope.selection || scope.clusterWide);
+  const canInvestigate = v?.route.status === "configured" && !!scope && (!!scope.namespace || !!scope.selection || scope.clusterWide);
   const ready = !disabled && !!t?.draft.trim() && !!t.model && !t.waiting && !chat.review;
   const pending = chat.sessions.filter((s) => s.view.activeRequestID).length;
   return (
@@ -179,6 +179,22 @@ export function InvestigationPanel({
                         : ep.baseURL + (ep.provider === "openrouter" ? "/v1/models/user" : "/v1/models")
                     }
                   />
+                  {!v.target.general && (
+                    <>
+                      <small>
+                        Read-only investigations can share names and status with this provider and make up to 9 billable requests. Log text
+                        stays local.
+                      </small>
+                      <button
+                        type="button"
+                        className="chat-link"
+                        disabled={!canInvestigate || !ready}
+                        onClick={() => void chat.investigate(undefined, true)}
+                      >
+                        Preview investigation
+                      </button>
+                    </>
+                  )}
                 </fieldset>
               )}
               <div
@@ -195,7 +211,7 @@ export function InvestigationPanel({
                 {!turns.length && (
                   <p className="muted">
                     {scope
-                      ? "Ask about any resource in scope. Investigate lets you review what will be shared."
+                      ? "Ask about any resource in scope. Preview the request in Chat settings."
                       : "Ask about KubeSift, Kubernetes or cloud operations."}
                   </p>
                 )}
@@ -271,21 +287,25 @@ export function InvestigationPanel({
                     </label>
                   </div>
                 )}
-                <small>Keep secrets out of chat. Detection is limited.</small>
+                <small>
+                  {canInvestigate && profile && !active
+                    ? `Read-only · Shares evidence with ${profile.name}. Keep secrets out of chat.`
+                    : "Keep secrets out of chat. Detection is limited."}
+                </small>
                 <textarea
                   aria-label="Question"
                   placeholder={
                     v.target.general
                       ? "Ask a question…"
                       : canInvestigate
-                        ? "Ask a question… Enter to review"
+                        ? "Ask a question… Enter to investigate"
                         : "Connect and choose a scope, or use Text only"
                   }
                   onKeyDown={(e) => {
                     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.repeat || !ready) return;
                     e.preventDefault();
                     if (v.target.general) void chat.submit("send");
-                    else if (canInvestigate) void chat.reviewInvestigation();
+                    else if (canInvestigate) void chat.investigate();
                   }}
                   disabled={active || t.busy || v.status === "blocked"}
                   value={t.draft}
@@ -309,7 +329,7 @@ export function InvestigationPanel({
                       {last && last.status !== "complete" && (
                         <button
                           disabled={disabled || (!!last.investigation && !canInvestigate)}
-                          onClick={() => (last.investigation ? void chat.reviewInvestigation(last) : void chat.submit("retry"))}
+                          onClick={() => (last.investigation ? void chat.investigate(last) : void chat.submit("retry"))}
                         >
                           Retry
                         </button>
@@ -322,7 +342,7 @@ export function InvestigationPanel({
                         {v.target.general ? "Send" : "Text only"}
                       </button>
                       {!v.target.general && (
-                        <button className="primary" disabled={!canInvestigate || !ready} onClick={() => void chat.reviewInvestigation()}>
+                        <button className="primary" disabled={!canInvestigate || !ready} onClick={() => void chat.investigate()}>
                           Investigate
                         </button>
                       )}

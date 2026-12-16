@@ -6,13 +6,12 @@ Important: Keep private data local and use explicit targets.
 */
 import { useState } from "react";
 import { Modal } from "../ui/ReviewDialog";
-import { providers } from "../settings/AIProfileDialog";
 import { targetName, type ChatController } from "./useChat";
 export function InvestigationReview({ chat, profileName }: { chat: ChatController; profileName?: string }) {
   const [confirmed, set] = useState(false);
   if (!chat.review || !chat.current) return null;
   const { review: r, request: q } = chat.review;
-  const gateway = r.endpoint.baseURL !== providers[r.endpoint.provider].baseURL;
+  const gateway = !!chat.review.gateway && chat.review.gateway !== chat.current.confirmedGateway;
   const p = q.scope.selection;
   return (
     <Modal title="Review investigation" onCancel={chat.dismiss}>
@@ -41,8 +40,8 @@ export function InvestigationReview({ chat, profileName }: { chat: ChatControlle
       <p>Later requests depend on the model’s reads. Inspect each sent request in the conversation.</p>
       {gateway && (
         <label>
-          <input type="checkbox" checked={confirmed} onChange={(e) => set(e.target.checked)} /> Confirm this gateway using{" "}
-          {r.endpoint.auth === "bearer" ? "Bearer" : "x-api-key"} authentication
+          <input type="checkbox" checked={confirmed} onChange={(e) => set(e.target.checked)} /> Confirm this gateway for investigations in
+          this chat using {r.endpoint.auth === "bearer" ? "Bearer" : "x-api-key"} authentication
         </label>
       )}
       <div className="ai-line">
