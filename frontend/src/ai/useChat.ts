@@ -1,14 +1,27 @@
 /*
 Purpose: Keep in-memory drafts and pinned views across navigation.
 Used by: KubeSift Ask AI.
-Responsibilities: Reconcile native updates by thread and version and require fresh request review.
+Responsibilities: Reconcile native updates by thread and version and validate each dispatch against its pinned target.
 Important: Keep credentials and conversation content out of diagnostics.
 */
 import { useEffect, useReducer, useRef } from "react";
 import { Events } from "@wailsio/runtime";
 import { api } from "./api";
 import type { AIController } from "./useAISettings";
-import type { ChatTarget, ChatView, ThreadSummary, Hints, Payload, Submission, Endpoint } from "../../bindings/internal/ai/models";
+import type { Scope } from "../../bindings/internal/investigation/models";
+import type {
+  Investigation,
+  Review,
+  EvidenceView,
+  Turn,
+  ChatTarget,
+  ChatView,
+  ThreadSummary,
+  Hints,
+  Payload,
+  Submission,
+  Endpoint,
+} from "../../bindings/internal/ai/models";
 import { providers } from "../settings/AIProfileDialog";
 export const general: ChatTarget = { general: true, cluster: { sourceID: "", context: "", snapshotID: "" } };
 export function targetName(t: ChatTarget) {
@@ -17,8 +30,25 @@ export function targetName(t: ChatTarget) {
 function matches(a: ChatTarget, b: ChatTarget) {
   return a.general === b.general && a.cluster.context === b.cluster.context && a.cluster.sourceID === b.cluster.sourceID;
 }
+type PreparedInvestigation = { request: Investigation; review: Review; key: string; gateway: string };
+const modelLengthError = "Enter a shorter model ID. The previous model is unchanged.";
+export const depths = {
+  quick: "Quick · 8 reads · 9 billable requests · 2 min",
+  standard: "Standard · 25 reads · 26 billable requests · 5 min",
+  deep: "Deep · 60 reads · 61 billable requests · 10 min",
+};
 type Session = {
+  depth?: keyof typeof depths;
+  omitHints?: boolean;
+  range?: { key: string; value: string };
   view: ChatView;
+  agent?: PreparedInvestigation;
+  confirmedGateway?: string;
+  evidence?: EvidenceView;
+  removed?: string;
+  wide?: string;
+  decision?: string;
+  inspecting?: number;
   scroll: number | null;
   reviewInvalidated?: boolean;
   draft: string;
@@ -34,13 +64,13 @@ type Session = {
 };
 function problem(e: unknown) {
   const s = e instanceof Error ? e.message : typeof e === "string" ? e : "";
-  return /^(Chat |AI is |Set up |Request changed|Shorten |Possible sensitive|Enter a |Confirm this |Invalid provider|Wait for |Settings or sources|No sent |AI configuration)/.test(
+  return /^(This model rejected |Investigation |Invalid investigation|Target changed|Chat |AI is |Set up |Request changed|Shorten |Possible sensitive|Enter a |Confirm this |Invalid provider|Wait for |Settings or sources|No sent |AI configuration)/.test(
     s,
   )
     ? s
     : "Chat unavailable. Review AI Providers and try again.";
 }
-export function useChat(settings: AIController, target: ChatTarget, hints: Hints) {
+export function useChat(settings: AIController, target: ChatTarget, hints: Hints, scope?: Scope, container = "", historyRange = "") {
   const [, draw] = useReducer((x) => x + 1, 0);
   const state = useRef({
     sessions: new Map<string, Session>(),
@@ -65,6 +95,202 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   const live = useRef({ target, hints, settings });
   live.current = { target, hints, settings };
   const current = s.sessions.get(s.selected);
+  const bound = current?.view.target;
+  const available =
+    bound &&
+    !target.general &&
+    matches(bound, target) &&
+    bound.cluster.snapshotID === target.cluster.snapshotID &&
+    scope &&
+    (!scope.selection ||
+      (scope.selection.connection.id === scope.connection.id &&
+        scope.selection.connection.generation === scope.connection.generation &&
+        (!scope.selection.namespace || scope.selection.namespace === scope.namespace)))
+      ? scope
+      : undefined;
+  const sourceKey = JSON.stringify([available, target, current?.model, current?.view.threadID]);
+  const wide = current?.wide === sourceKey;
+  const selection = current?.removed === sourceKey ? null : (available?.selection ?? null);
+  const namespace = wide || (selection && !selection.namespace) ? "" : (available?.namespace ?? "");
+  const effective = available
+    ? {
+        ...available,
+        namespace,
+        projectUID: namespace ? available.projectUID : "",
+        selection,
+        selectionPlural: selection ? available.selectionPlural : "",
+        clusterWide: wide,
+      }
+    : undefined;
+  const depth = current?.depth ?? "quick";
+  const caps = current?.model === current?.view.model ? current?.view.capabilities : undefined;
+  const unavailable =
+    caps?.streaming === "unsupported"
+      ? "This model does not support streaming. Choose another model."
+      : caps?.tools === "unsupported"
+        ? "This model does not support tools. Use Text only or change models."
+        : "";
+  const canSetWindow = selection?.apiVersion === "v1" && (selection.kind === "Pod" || selection.kind === "Node");
+  const includeHints = !current?.omitHints;
+  const hintView =
+    selection &&
+    matches(hints.target, target) &&
+    hints.target.cluster.snapshotID === target.cluster.snapshotID &&
+    ["Overview", "Logs", "Events", "YAML", "Workspace"].includes(hints.screen)
+      ? hints.screen
+      : "";
+  const context = {
+    view: includeHints ? hintView : "",
+    platform: includeHints && effective?.projectUID ? "OpenShift" : "",
+    container: includeHints && (hintView === "Logs" || hintView === "Overview") && selection?.kind === "Pod" ? container : "",
+    window:
+      includeHints && canSetWindow
+        ? current?.range?.key === sourceKey
+          ? current.range.value
+          : hintView === "Overview"
+            ? historyRange
+            : ""
+        : "",
+  };
+  const key = JSON.stringify([sourceKey, effective, depth, context, current?.draft, current?.view.version, settings.view?.revision]);
+  const latest = useRef(key);
+  latest.current = key;
+  const review = current?.agent?.key === key ? current.agent : undefined;
+  useEffect(() => {
+    if (current?.agent && current.agent.key !== key) current.agent = undefined;
+  }, [key, current]);
+  async function investigate(retry?: Turn, preview = false) {
+    const t = current;
+    if (
+      !t ||
+      !effective ||
+      unavailable ||
+      t.view.route.status !== "configured" ||
+      t.busy ||
+      t.agent ||
+      t.view.status === "blocked" ||
+      t.view.activeRequestID ||
+      (!effective.namespace && !effective.selection && !wide)
+    )
+      return;
+    const epoch = s.opening;
+    const request: Investigation = {
+      threadID: t.view.threadID,
+      model: t.model,
+      scope: effective,
+      depth,
+      hints: context,
+      question: retry?.question ?? t.draft,
+      confirmedEndpoint: null,
+    };
+    t.busy = true;
+    t.error = "";
+    t.waiting = undefined;
+    t.payload = undefined;
+    t.evidence = undefined;
+    draw();
+    try {
+      const result = await api.ReviewInvestigation(request);
+      if (epoch !== s.opening || latest.current !== key || s.selected !== request.threadID || s.sessions.get(request.threadID) !== t)
+        return;
+      const { route } = t.view;
+      const ep = result.endpoint;
+      const profile = live.current.settings.view?.profiles?.find((p) => p.id === route.profileID && p.revision === route.profileRevision);
+      if (
+        !profile ||
+        route.status !== "configured" ||
+        ep.baseURL !== route.destination ||
+        ep.provider !== route.provider ||
+        profile.endpoint.auth !== ep.auth ||
+        profile.endpoint.baseURL !== ep.baseURL ||
+        profile.endpoint.provider !== ep.provider ||
+        result.payload.model !== request.model
+      ) {
+        throw new Error("Chat route changed. Check AI Providers and try again.");
+      }
+      const gateway =
+        ep.baseURL === providers[ep.provider].baseURL
+          ? ""
+          : JSON.stringify([route.profileID, route.profileRevision, ep.provider, ep.baseURL, ep.auth]);
+      const prepared = { request, review: result, key, gateway };
+      if (preview || (gateway && gateway !== t.confirmedGateway)) {
+        t.agent = prepared;
+        return;
+      }
+      await dispatchInvestigation(t, prepared);
+    } catch (e) {
+      t.error = problem(e);
+    } finally {
+      t.busy = false;
+      draw();
+    }
+  }
+  async function dispatchInvestigation(t: Session, prepared: PreparedInvestigation) {
+    const { request, review: r, gateway } = prepared;
+    const v = await api.StartInvestigation({ ...request, confirmedEndpoint: gateway ? r.endpoint : null }, r.id);
+    if (s.sessions.get(request.threadID) !== t) return;
+    t.confirmedGateway = gateway;
+    t.depth = "quick";
+    t.submitted = { id: v.activeRequestID, draft: request.question };
+    merge(t, v.version < t.view.version ? t.view : v);
+    await refresh(request.threadID);
+  }
+  async function startInvestigation(confirmed = false) {
+    const t = current;
+    if (!t || !review || t.agent !== review || t.busy || latest.current !== review.key || s.selected !== t.view.threadID) return;
+    if (review.gateway && review.gateway !== t.confirmedGateway && !confirmed) return;
+    t.busy = true;
+    t.error = "";
+    draw();
+    try {
+      await dispatchInvestigation(t, review);
+    } catch (e) {
+      t.error = problem(e);
+    } finally {
+      t.agent = undefined;
+      t.busy = false;
+      draw();
+    }
+  }
+  async function decideRead(id: string, allow: boolean) {
+    const t = current,
+      v = t?.view;
+    if (!t || !v?.activeRequestID || t.decision || v.turns?.[v.turns.length - 1]?.run?.pending?.id !== id) return;
+    t.decision = id;
+    draw();
+    try {
+      await api.DecideRead(v.threadID, v.activeRequestID, id, allow);
+      await refresh(v.threadID);
+    } catch (e) {
+      t.error = problem(e);
+    } finally {
+      t.decision = undefined;
+      draw();
+    }
+  }
+  async function inspect(req: string, lookup: string | number) {
+    const t = current,
+      run = t?.view.turns?.find((turn) => turn.requestID === req)?.run;
+    if (!t || !run || (typeof lookup === "string" && !run.evidenceIDs?.includes(lookup))) return;
+    const n = (t.inspecting = (t.inspecting ?? 0) + 1),
+      thread = t.view.threadID;
+    try {
+      const data = typeof lookup === "string" ? await api.Evidence(thread, req, lookup) : await api.SentStep(thread, req, lookup);
+      if (n !== t.inspecting || s.selected !== thread || !s.sessions.has(thread)) return;
+      if ("local" in data) {
+        t.evidence = data;
+        t.payload = undefined;
+      } else {
+        t.payload = data;
+        t.sent = true;
+        t.evidence = undefined;
+      }
+    } catch (e) {
+      if (n === t.inspecting) t.error = problem(e);
+    } finally {
+      draw();
+    }
+  }
   function merge(t: Session, v: ChatView) {
     if (v.threadID !== t.view.threadID || v.version < t.view.version || !s.sessions.has(v.threadID)) return;
     t.view = s.selected === v.threadID ? v : { ...v, turns: [] };
@@ -144,6 +370,9 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   function leave() {
     const old = s.sessions.get(s.selected);
     if (old) {
+      old.agent = undefined;
+      old.evidence = undefined;
+      old.inspecting = (old.inspecting ?? 0) + 1;
       old.view = { ...old.view, turns: [] };
       old.reviewInvalidated ||= !!old.reviewed;
       old.payload = old.reviewed = old.waiting = undefined;
@@ -285,7 +514,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   }
   function edit(fields: Partial<Session>) {
     if (current) {
-      Object.assign(current, { error: "", payload: undefined, waiting: undefined, ...fields });
+      current.inspecting = (current.inspecting ?? 0) + 1;
+      Object.assign(current, { agent: undefined, evidence: undefined, error: "", payload: undefined, waiting: undefined, ...fields });
       draw();
     }
   }
@@ -345,7 +575,10 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       q.previewID = p.reviewID;
       const result = await api.SendChat(q);
       if (!s.sessions.has(id)) return;
-      if (!retry) t.submitted = { id: result.activeRequestID, draft: q.question };
+      if (!retry) {
+        t.depth = "quick";
+        t.submitted = { id: result.activeRequestID, draft: q.question };
+      }
       t.payload = undefined;
       t.reviewed = undefined;
       merge(t, result.version < t.view.version ? t.view : result);
@@ -384,6 +617,27 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   }
   return {
     current,
+    review,
+    investigate,
+    startInvestigation,
+    decideRead,
+    scope: effective,
+    depth,
+    context,
+    includeHints,
+    canSetWindow,
+    caps,
+    unavailable,
+    setDepth: (value: string) => {
+      if (["quick", "standard", "deep"].includes(value)) edit({ depth: value as keyof typeof depths });
+    },
+    toggleHints: () => edit({ omitHints: includeHints, range: undefined }),
+    setWindow: (value: string) => edit({ range: { key: sourceKey, value } }),
+    toggleWide: () => edit({ wide: wide ? undefined : sourceKey }),
+    toggleSelection: () => edit({ removed: selection ? sourceKey : undefined, wide: undefined }),
+    hasSelection: !!available?.selection,
+    showEvidence: (req: string, id: string) => inspect(req, id),
+    showStep: (req: string, i: number) => inspect(req, i),
     open,
     threads: s.results,
     query: s.query,
@@ -408,7 +662,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
           ? { error: "Shorten the question to 64 KiB. Your previous draft is unchanged." }
           : { draft },
       ),
-    model: (model: string) => edit(model.length > 512 ? { error: "Enter a shorter model ID." } : { model }),
+    modelError: current?.error === modelLengthError ? modelLengthError : "",
+    model: (model: string) => edit(model.length > 512 ? { error: modelLengthError } : { model }),
     dismiss: () => edit({}),
     retryOpen: () => open(s.wanted),
   };

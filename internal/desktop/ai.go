@@ -17,10 +17,11 @@ import (
 )
 
 type AIRow struct {
-	Target     ai.Target     `json:"target"`
-	Mode       string        `json:"mode"`
-	ProfileID  string        `json:"profileID"`
-	Resolution ai.Resolution `json:"resolution"`
+	ModelOverride string        `json:"modelOverride,omitempty"`
+	Target        ai.Target     `json:"target"`
+	Mode          string        `json:"mode"`
+	ProfileID     string        `json:"profileID"`
+	Resolution    ai.Resolution `json:"resolution"`
 }
 type AIView struct {
 	Revision       string       `json:"revision"`
@@ -90,12 +91,12 @@ func projectAI(c ai.Config, ids []ai.Identity) AIView {
 	for _, id := range ids {
 		k := [2]string{id.SourceID, id.Context}
 		r := ai.Resolve(c, id)
-		v.Rows = append(v.Rows, AIRow{id.Target, r.Origin, bindings[k].ProfileID, r})
+		v.Rows = append(v.Rows, AIRow{bindings[k].ModelOverride, id.Target, r.Origin, bindings[k].ProfileID, r})
 		delete(bindings, k)
 	}
 	for _, a := range c.Assignments {
 		if _, ok := bindings[[2]string{a.SourceID, a.Context}]; ok {
-			v.Unavailable = append(v.Unavailable, AIRow{ai.Target{SourceID: a.SourceID, Context: a.Context}, a.Mode, a.ProfileID, ai.Resolution{Status: "unavailable", Origin: a.Mode, Revision: c.Revision}})
+			v.Unavailable = append(v.Unavailable, AIRow{a.ModelOverride, ai.Target{SourceID: a.SourceID, Context: a.Context}, a.Mode, a.ProfileID, ai.Resolution{Status: "unavailable", Origin: a.Mode, Revision: c.Revision}})
 		}
 	}
 	return v

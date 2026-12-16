@@ -55,6 +55,7 @@ import { ClusterOverview } from "../cluster/ClusterOverview";
 export function ResourceDetail({
   usage,
   controller: c,
+  onHistory,
   context,
   stale,
   canReviewOperation,
@@ -73,6 +74,7 @@ export function ResourceDetail({
   onEdit?: (target: EditTarget, reveal?: boolean) => void;
   onApply?: (target: EditTarget) => void;
   onInteractive?: (kind: "terminal" | "forward", data: Detail) => void;
+  onHistory?: (hint?: import("../metrics/HistoricalUsage").HistoryHint) => void;
   onOperation: (action: OperationAction, token: string, acknowledgement: string) => void;
 }) {
   const [review, setReview] = useState<{ action: OperationAction; key: string }>();
@@ -341,6 +343,7 @@ export function ResourceDetail({
       {section === "Overview" && (kind === "Pod" || kind === "Node") && <CurrentUsage view={usage} />}
       {section === "Overview" && canReviewOperation && !state?.error && data && (kind === "Pod" || kind === "Node") && (
         <HistoricalUsage
+          onHistory={onHistory}
           key={JSON.stringify(row.resource)}
           resource={row.resource}
           connection={context}

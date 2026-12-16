@@ -20,11 +20,13 @@ type Hints struct {
 	Kind   string     `json:"kind"`
 }
 type Turn struct {
-	RequestID string `json:"requestID"`
-	Question  string `json:"question"`
-	Answer    string `json:"answer"`
-	Model     string `json:"model"`
-	Status    string `json:"status"`
+	Investigation bool     `json:"investigation"`
+	Run           *RunView `json:"run"`
+	RequestID     string   `json:"requestID"`
+	Question      string   `json:"question"`
+	Answer        string   `json:"answer"`
+	Model         string   `json:"model"`
+	Status        string   `json:"status"`
 }
 type prepared struct {
 	url     string
@@ -40,6 +42,9 @@ var helpText string
 
 func guidance(b binding, q string, h Hints) string {
 	text := instruction
+	if b.identity.Fingerprint != "" {
+		text += " This is text-only chat. Screen and Kind are navigation hints, not evidence or limits on what can be investigated. For live status, suggest using Investigate on the connected cluster and reviewing the scope and destination. Do not ask the user to paste kubectl output."
+	}
 	if b.identity.Fingerprint == "" || b.target() != h.Target {
 		h = Hints{}
 	}
@@ -108,7 +113,7 @@ func buildRequest(b binding, model, question string, history []Turn, h Hints) (p
 	full := false
 	for i := len(history) - 1; i >= 0; i-- {
 		t := history[i]
-		if t.Status != "complete" {
+		if t.Investigation || t.Status != "complete" {
 			continue
 		}
 		if full || len(messages) >= 13 || len(t.Answer)+len(t.Question) > maxRequest {

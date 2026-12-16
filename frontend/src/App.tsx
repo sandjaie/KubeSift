@@ -4,13 +4,13 @@ Used by: The production React entry point.
 Responsibilities: Preserve appearance/layout and keep global navigation separate from connection targets.
 Important: Startup loads local summaries only; development validation and synthetic fixtures are excluded.
 */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Events } from "@wailsio/runtime";
 import { Service } from "../bindings/internal/desktop";
 import { useConnections } from "./connections/useConnections";
 import { ClusterList } from "./connections/ClusterList";
 import { ConnectionControls } from "./connections/ConnectionControls";
-import type { CatalogEntry } from "./connections/api";
+import { api as connectionAPI, type CatalogEntry } from "./connections/api";
 import { HelmSourcesSettings } from "./settings/HelmSourcesSettings";
 import { SettingsPage } from "./settings/SettingsPage";
 import { SourcesSettings } from "./settings/SourcesSettings";
@@ -54,7 +54,7 @@ import { listOperationResults, closeApply, closeEdit, type CreatedResourceOpenin
 import { OperationResults, useOperationResults } from "./operations/OperationResults";
 import { useAISettings } from "./ai/useAISettings";
 import { AIProvidersSettings } from "./settings/AIProvidersSettings";
-import { ClusterAssignments, AssignmentDialog } from "./settings/ClusterAssignments";
+import { UnavailableAssignments, AssignmentDialog } from "./settings/ClusterAssignments";
 import { general, useChat } from "./ai/useChat";
 import "./styles.css";
 type ChatMode = "hidden" | "sidebar" | "expanded";
@@ -66,7 +66,7 @@ export default function App() {
   const [dockSession, setDockSession] = useState("");
   const [startSession, setStartSession] = useState<{ kind: "terminal" | "forward"; data: ResourceDetail; tab: string; cluster: string }>();
   const { state } = controller;
-  const [aiTarget, setAiTarget] = useState<CatalogEntry>();
+  const [manageTarget, setManageTarget] = useState<CatalogEntry>();
   const aiSettings = useAISettings(state.sources);
   const [page, changePage] = useState<"clusters" | "workspace" | "settings">("clusters");
   const [chatMode, setChatMode] = useState<ChatMode>("hidden");
@@ -223,11 +223,55 @@ export default function App() {
       ? { general: false, cluster: { sourceID: active.entry.sourceId, snapshotID: active.entry.snapshotId, context: active.entry.context } }
       : general;
   const showHints = !chatTarget.general && !showingHelm && !showingProjects && !workflow;
-  const chat = useChat(aiSettings, chatTarget, {
-    target: chatTarget,
-    screen: showHints ? workloads.activeSection : "",
-    kind: showHints ? workloads.kind : "",
-  });
+  const [visibleResource, setVisibleResource] = useState<{ resource: ResourceRef; plural: string }>();
+  const onVisibleResource = useCallback(
+    (resource?: ResourceRef, plural = "") => setVisibleResource(resource ? { resource, plural } : undefined),
+    [],
+  );
+  const dedicated = showHints && workloads.kind !== "APIResources";
+  const visible = showingHelm ? undefined : dedicated ? workloads.selection?.resource : visibleResource?.resource;
+  const investigationScope =
+    active &&
+    helmConnection &&
+    !chatTarget.general &&
+    !active.projectUnavailable &&
+    (!visible || sameConnection(visible.connection, helmConnection))
+      ? {
+          connection: helmConnection,
+          namespace: showingHelm ? helmNamespace : active.namespace,
+          projectUID: active.projectUID ?? "",
+          selection: visible ?? null,
+          selectionPlural: dedicated || !visible ? "" : (visibleResource?.plural ?? ""),
+          clusterWide: false,
+        }
+      : undefined;
+  const [logHint, setLogHint] = useState<{ resource: ResourceRef; name: string }>();
+  const [historyHint, setHistoryHint] = useState<import("./metrics/HistoricalUsage").HistoryHint>();
+  const inputHint = workloads.activeSection === "Logs" ? logHint : workloads.activeSection === "Overview" ? historyHint : undefined;
+  const matchedHint =
+    dedicated &&
+    inputHint &&
+    visible &&
+    visible.kind === inputHint.resource.kind &&
+    visible.apiVersion === inputHint.resource.apiVersion &&
+    visible.uid === inputHint.resource.uid &&
+    visible.name === inputHint.resource.name &&
+    visible.namespace === inputHint.resource.namespace &&
+    sameConnection(visible.connection, inputHint.resource.connection)
+      ? inputHint
+      : undefined;
+  const chat = useChat(
+    aiSettings,
+    chatTarget,
+    {
+      target: chatTarget,
+      screen: dedicated ? workloads.activeSection : "",
+      kind: showHints ? workloads.kind : "",
+    },
+    investigationScope,
+    matchedHint?.name,
+    matchedHint && matchedHint === historyHint ? historyHint.window : "",
+  );
   const clusterScoped = showingProjects || (!workflow && !showingHelm && workloads.clusterScoped);
   function leaveHelm(tab: string) {
     setHelmDestinations((old) => {
@@ -490,6 +534,9 @@ export default function App() {
               ? ` (${operationResults.results.length + helmResults.results.length})`
               : ""}
         </button>
+        <button aria-pressed={page === "clusters"} onClick={() => setPage("clusters")}>
+          View clusters
+        </button>
         <button
           aria-pressed={page === "settings"}
           onClick={() => (page === "settings" ? setPage(active ? "workspace" : "clusters") : settings())}
@@ -733,12 +780,8 @@ export default function App() {
         <div className="page-body" {...(expanded ? { inert: "" } : {})}>
           {page === "settings" ? (
             <SettingsPage
-              ai={
-                <>
-                  <AIProvidersSettings controller={aiSettings} />
-                  <ClusterAssignments controller={aiSettings} onClusters={() => setPage("clusters")} />
-                </>
-              }
+              ai={<AIProvidersSettings controller={aiSettings} />}
+              onClusters={() => setPage("clusters")}
               preferences={preferences}
               error={settingsError}
               saving={saving || !loaded}
@@ -785,6 +828,8 @@ export default function App() {
                 </p>
               )}
               <Workspace
+                onHistory={setHistoryHint}
+                onVisibleResource={onVisibleResource}
                 key={state.active}
                 tab={active}
                 navigationOpen={!hiddenNavigation[state.active!]}
@@ -802,6 +847,7 @@ export default function App() {
                 projectsPane={
                   workflow && helmConnection ? (
                     <WorkflowWorkspace
+                      onVisibleResource={onVisibleResource}
                       openGeneric={(d) => {
                         leaveHelm(state.active!);
                         workloads.selectKind("APIResources");
@@ -829,6 +875,7 @@ export default function App() {
                     projectBrowser.inventory &&
                     projectCaps && (
                       <ProjectsWorkspace
+                        onVisibleResource={onVisibleResource}
                         key={projectKey}
                         unavailableUID={active?.projectUnavailable ? active.projectUID : undefined}
                         connection={helmConnection}
@@ -939,6 +986,7 @@ export default function App() {
                 logs={
                   workloads.selection?.resource.kind === "Pod" && workloads.activeSection === "Logs" ? (
                     <PodLogs
+                      onContainer={setLogHint}
                       key={JSON.stringify(workloads.selection.resource)}
                       resource={workloads.selection.resource}
                       tab={state.active!}
@@ -956,16 +1004,20 @@ export default function App() {
               />
             </>
           ) : (
-            <ClusterList
-              aiView={aiSettings.view}
-              onAISettings={setAiTarget}
-              sources={state.sources}
-              connections={state.tabs}
-              loading={state.loading}
-              error={state.error}
-              onSelect={choose}
-              onSettings={settings}
-            />
+            <>
+              {" "}
+              <ClusterList
+                aiView={aiSettings.view}
+                onManage={setManageTarget}
+                sources={state.sources}
+                connections={state.tabs}
+                loading={state.loading}
+                error={state.error}
+                onSelect={choose}
+                onSettings={settings}
+              />
+              <UnavailableAssignments controller={aiSettings} />{" "}
+            </>
           )}
         </div>
         <div id="ai-investigation-panel" hidden={!aiOpen} className="ai-host">
@@ -995,7 +1047,17 @@ export default function App() {
           />
         </div>
       </div>
-      {aiTarget && <AssignmentDialog controller={aiSettings} entry={aiTarget} onClose={() => setAiTarget(undefined)} />}
+      {manageTarget && (
+        <AssignmentDialog
+          controller={aiSettings}
+          entry={manageTarget}
+          onLabel={async (entry, label) => {
+            await connectionAPI.SetLabel(entry.sourceId, entry.snapshotId, entry.context, label);
+            await controller.refreshSources();
+          }}
+          onClose={() => setManageTarget(undefined)}
+        />
+      )}
       <div className="chat-dock-host" hidden={expanded}>
         <InteractiveSessions
           controller={interactive}

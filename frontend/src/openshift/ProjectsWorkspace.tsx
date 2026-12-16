@@ -4,7 +4,7 @@ Used by: The OpenShift workspace destination.
 Responsibilities: Present independent quota and access evidence and deliberate lifecycle reviews.
 Important: Selecting a row never changes the working namespace.
 */
-import { useState, useEffect, useRef, type ComponentProps } from "react";
+import { useLayoutEffect, useState, useEffect, useRef, type ComponentProps } from "react";
 import type { Project, ProjectCapabilities, ProjectQuotaPage, ProjectAccess } from "../../bindings/internal/kube/models";
 import type { ProjectRequestPreview, DeletePreview } from "../../bindings/internal/operation/models";
 import { api, message, type ConnectionRef } from "../connections/api";
@@ -14,6 +14,7 @@ import type { OperationAction } from "../operations/api";
 type Submit = (action: OperationAction, token: string, ack: string) => void;
 type Mode = "request-project" | "delete";
 export function ProjectsWorkspace({
+  onVisibleResource,
   connection,
   caps,
   unavailableUID,
@@ -25,6 +26,7 @@ export function ProjectsWorkspace({
   submit,
   split,
 }: {
+  onVisibleResource?: (ref?: import("../../bindings/internal/kube/models").ResourceRef, plural?: string) => void;
   connection: ConnectionRef;
   caps: ProjectCapabilities;
   unavailableUID?: string;
@@ -38,6 +40,10 @@ export function ProjectsWorkspace({
 }) {
   const [query, setQuery] = useState("");
   const [p, select] = useState<Project>();
+  useLayoutEffect(() => {
+    onVisibleResource?.(p?.resource);
+    return () => onVisibleResource?.();
+  }, [onVisibleResource, p]);
   const [problem, fail] = useState("");
   const [mode, open] = useState<Mode>();
   const epoch = useRef(0);

@@ -16,6 +16,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	api "k8s.io/client-go/tools/clientcmd/api"
 	"net/url"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -29,9 +30,11 @@ type ContextSummary struct {
 	Endpoint   string `json:"endpoint"`
 }
 type Snapshot struct {
-	raw     api.Config
-	source  string
-	sources string
+	singleFile string
+	fileInfo   os.FileInfo
+	raw        api.Config
+	source     string
+	sources    string
 }
 type Resolved struct {
 	source, name        string
@@ -95,7 +98,18 @@ func Load(paths []string) (*Snapshot, error) {
 		}
 	}
 	sum := sha256.Sum256([]byte(strings.Join(sources, "\x00")))
-	return &Snapshot{raw: *raw, source: hex.EncodeToString(sum[:]), sources: strings.Join(sources, ", ")}, nil
+	var single string
+	if len(sources) == 1 {
+		single = sources[0]
+		if path, e := filepath.EvalSymlinks(single); e == nil {
+			single = path
+		}
+	}
+	var info os.FileInfo
+	if single != "" {
+		info, _ = os.Stat(single)
+	}
+	return &Snapshot{singleFile: single, fileInfo: info, raw: *raw, source: hex.EncodeToString(sum[:]), sources: strings.Join(sources, ", ")}, nil
 }
 func (s *Snapshot) Contexts() []ContextSummary {
 	out := []ContextSummary{}
@@ -167,6 +181,10 @@ func (r Resolved) Anonymous() bool {
 func (r Resolved) SafetyIdentity() string {
 	return r.identity
 }
+
+// SingleFile is the canonical path captured at load. A merged source has no single owner.
+func (s *Snapshot) SingleFile() (string, os.FileInfo) { return s.singleFile, s.fileInfo }
+
 func (s *Snapshot) SourceDisplay() string { return s.sources }
 
 // LabelIdentity excludes credentials and helper values; a label describes endpoint/user identity.

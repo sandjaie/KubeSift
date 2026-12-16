@@ -112,12 +112,12 @@ func (s *ExplorerService) RemoveSource(id string, confirmed bool) error {
 	forgetSourceFile(id)
 	return nil
 }
-func (s *ExplorerService) SetLabel(source, name, label string) error {
+func (s *ExplorerService) SetLabel(source, snapshot, name, label string) error {
 	c, e := s.get()
 	if e != nil {
 		return e
 	}
-	return c.SetLabel(source, name, label)
+	return c.SetLabel(source, snapshot, name, label)
 }
 func (s *ExplorerService) StartConnection(req explorer.ConnectRequest) (explorer.Attempt, error) {
 	if s.sourcesChanged != nil {
@@ -182,17 +182,17 @@ func (s *ExplorerService) ReviewHelper(source, snapshot, name string) (trust.Pre
 	}
 	return c.ReviewHelper(g, source, snapshot, name)
 }
-func (s *ExplorerService) ApproveHelper(source, snapshot, name, review string) error {
+func (s *ExplorerService) ApproveHelper(source, snapshot, name, review string) (string, error) {
 	if s.sourcesChanged != nil {
 		defer s.sourcesChanged()
 	}
 	c, e := s.get()
 	if e != nil {
-		return e
+		return "", e
 	}
 	g, e := s.core.auth.get()
 	if e != nil {
-		return e
+		return "", e
 	}
 	return c.ApproveHelper(g, source, snapshot, name, review)
 }

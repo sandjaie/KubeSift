@@ -95,12 +95,15 @@
   <body>
     <main class="settings-page">
       <p class="muted">
-        <a href="index.html">Visual references</a> · Phase 2A.1 · Static reconstruction of the approved preview with sample data. See
+        <a href="index.html">Visual references</a> · Cluster access · Separate screens illustrated with sample data. See
         <a href="../workflows.html#ai-providers">interaction rules</a>.
       </p>
       <section>
         <span class="eyebrow">Workspace preferences</span>
-        <h1>Settings</h1>
+        <div class="row">
+          <h1>Settings</h1>
+          <button inert>View clusters</button>
+        </div>
         <p class="muted">Make this workspace yours. Resource and session targets stay unchanged.</p>
         <div class="row">
           <h2>AI Providers</h2>
@@ -123,29 +126,31 @@
         </div>
       </section>
       <section>
-        <div class="row">
-          <h2>Cluster assignments</h2>
-          <span class="link">View clusters →</span>
-        </div>
-        <p class="muted">Use the application default, choose a specific profile or disable AI for a cluster.</p>
+        <span class="eyebrow">Separate page · View clusters</span>
+        <h2>Clusters</h2>
+        <p class="muted">Select a cluster to connect. Choose Manage to edit its label or AI model.</p>
         <div class="group">
           <div class="row">
-            <div><strong>kind-dev-local-a</strong><small>OpenAI · gpt-5-mini</small></div>
-            <span class="field">Application default ▾</span>
+            <div><strong>kind-dev-local-a</strong><small>shop · Development</small><small>Default · OpenAI · gpt-5-mini</small></div>
+            <button inert>Manage</button>
           </div>
           <div class="row">
-            <div><strong>kind-dev-local-b</strong><small>OpenAI · gpt-5-mini</small></div>
-            <span class="field">Application default ▾</span>
-          </div>
-          <div class="row">
-            <div><strong>office-openshift</strong><small>Office Claude · team-sonnet</small></div>
-            <span class="field">Office Claude ▾</span>
-          </div>
-          <div class="row">
-            <div><strong>production</strong><small>AI disabled</small></div>
-            <span class="field">Disable AI ▾</span>
+            <div><strong>kind-dev-local-b</strong><small>billing</small><small>AI disabled</small></div>
+            <button inert>Manage</button>
           </div>
         </div>
+        <h2>Manage cluster</h2>
+        <article>
+          <strong>kind-dev-local-a</strong><small>Default · ~/.kube/config</small>
+          <p>Custom label</p>
+          <div class="row"><span class="field">Development</span><button inert>Save label</button></div>
+          <p>AI profile</p>
+          <div class="field">OpenAI · gpt-5-mini ▾</div>
+          <p>Model</p>
+          <div class="field">Search or enter a model ID</div>
+          <p class="muted">Using the profile model · gpt-5-mini</p>
+          <button class="primary" inert>Save</button>
+        </article>
       </section>
       <section>
         <span class="eyebrow">Dialog examples · shown separately in the app</span>

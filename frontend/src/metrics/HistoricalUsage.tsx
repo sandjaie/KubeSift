@@ -10,7 +10,8 @@ import type { HistorySource, HistoricalMetrics, HistoryMetric, ResourceRef } fro
 import { onVisibility } from "./api";
 import { message } from "../connections/api";
 import { workloadAPI as api, readRequest } from "../workloads/api";
-type Target = { resource: ResourceRef; connection: string; containers: string[] };
+export type HistoryHint = { resource: ResourceRef; name: string; window: string };
+type Target = { onHistory?: (hint?: HistoryHint) => void; resource: ResourceRef; connection: string; containers: string[] };
 const utc = (seconds: number) => new Date(seconds * 1000).toISOString().replace("T", " ").replace(".000Z", " UTC");
 const states: Record<string, string> = {
   missing: "No matching samples",
@@ -264,7 +265,7 @@ function HistoryRead({
     </>
   );
 }
-function Panel({ resource: target, containers, connection, visible }: Target & { visible: boolean }) {
+function Panel({ resource: target, containers, connection, visible, onHistory }: Target & { visible: boolean }) {
   const [resource] = useState(target);
   const [source, setSource] = useState<HistorySource>(),
     [error, setError] = useState(""),
@@ -273,6 +274,11 @@ function Panel({ resource: target, containers, connection, visible }: Target & {
     [selected, setSelected] = useState(""),
     [refresh, setRefresh] = useState(0);
   const container = containers.includes(selected) ? selected : (containers[0] ?? "");
+  useLayoutEffect(() => {
+    if (!onHistory || !visible || !source?.origin || (resource.kind === "Node" ? source.mode === "project" : !container)) return;
+    onHistory({ resource, name: container, window: range });
+    return () => onHistory();
+  }, [onHistory, visible, source, resource, container, range]);
   useEffect(() => {
     let alive = true;
     api.HistorySource(resource.connection).then(

@@ -49,10 +49,12 @@
         removes the inventory capture timestamp. The <a href="../workflows.html">UX specification</a> owns these changes; earlier captures
         below predate this refinement.
       </p>
-      <h2 id="ask-ai">Ask AI · Approved layout · 15 December 2026</h2>
+      <h2 id="ask-ai">Ask AI · Conversation layout · 16 December 2026</h2>
       <p>
         The <a href="../workflows.html#ask-ai">conversation workflow</a> uses the existing header and right panel. The following sketch uses
-        synthetic values. The target label is local. The model receives no live evidence.
+        synthetic values. The target label is local. The model picker and question field use the same
+        <a href="../workflows.html#text-entry">focus and typing behavior</a> as other text fields. Opening Chat settings or Preview
+        investigation shares no evidence.
       </p>
       <div class="table-scroll">
         <table>
@@ -61,40 +63,66 @@
             <th>Resizable sidebar</th>
           </tr>
           <tr>
-            <td>KubeSift · dev-local-a · Settings · Operation results</td>
-            <td>Ask AI · Expand · Hide AI</td>
+            <td>KubeSift · dev-local-a · Operation results · View clusters · Settings</td>
+            <td>Ask AI · History · New chat · Expand · Close</td>
           </tr>
           <tr>
             <td>Pods / api · Overview · Events · Logs</td>
-            <td>dev-local-a · Office Claude · team-sonnet ▾<br />gateway.example · No live access</td>
+            <td>dev-local-a ▾ &nbsp; team-sonnet ▾</td>
           </tr>
           <tr>
             <td>Selected resource and dock remain visible</td>
-            <td>Why did this Pod restart?<br />I haven’t inspected this Pod. Check Events and Logs → Previous.</td>
+            <td>
+              Which deployments are failing?<br />Investigating · Namespace shop · Stop<br />Read-only · quick · 6 reads left · 7 requests
+              left
+            </td>
           </tr>
           <tr>
-            <td>Current workspace stays interactive</td>
-            <td>Ask a follow-up… · View redacted payload · Send</td>
+            <td>Chat settings dialog · model button · Done</td>
+            <td>
+              Tools unknown · Streaming supported<br />Quick · 8 reads · 9 billable requests · 2 min ▾<br />☑ Include context hints ·
+              Overview · Selected container<br />Last 1h ▾ · Preview investigation
+            </td>
+          </tr>
+          <tr>
+            <td>Completed reply · conversation stays in view</td>
+            <td>I found <strong>2 deployments</strong> with unavailable replicas [E3].<br />▸ Investigation details · Namespace shop</td>
+          </tr>
+          <tr>
+            <td>Early stop · details collapsed</td>
+            <td>Investigation call limit reached. Coverage is incomplete. &nbsp; Retry<br />▸ Investigation details · Entire cluster</td>
+          </tr>
+          <tr>
+            <td>Question, scope and actions share one border</td>
+            <td>
+              Ask a question…<br />Namespace shop · ☐ Entire cluster &nbsp; Text only · Investigate<br />
+              Read-only · Shares evidence with Office Claude. Keep secrets out of chat.
+            </td>
           </tr>
         </table>
         <table>
           <tr>
-            <th>Expanded view · Session chats</th>
+            <th>Expanded view · History open</th>
             <th>Same active conversation · Restore sidebar</th>
           </tr>
           <tr>
-            <td>dev-local-a · New chat · Search<br />Pod restart · Rename · Delete</td>
-            <td>Office Claude · team-sonnet ▾<br />Conversation, draft and Stop control stay available.</td>
+            <td>This session only · Search chats<br />Pod restart · Rename and Delete on hover or focus</td>
+            <td>
+              Ask AI · dev-local-a ▾ · team-sonnet ▾ &nbsp; History · New chat · Restore sidebar · Close<br />Conversation, draft and Stop
+              control stay available.
+            </td>
           </tr>
         </table>
       </div>
       <p>
-        History shares the expanded view with the conversation and stacks above it in narrow windows. Settings shows the version and build
-        below its heading. Settings → AI groups Providers and Cluster assignments.
+        The model button opens Chat settings with the destination, provider settings, model picker and optional investigation preview.
+        History starts closed. Open it beside the centered transcript in expanded view or above the transcript in a narrow sidebar. Settings
+        shows the version and build below its heading. Settings → AI shows Providers. View clusters opens the existing cluster cards with
+        Manage beside each model.
       </p>
       <h2 id="ai-providers">AI provider configuration · 14 December 2026</h2>
       <p>
-        <a href="ai-providers.html">Approved Settings and provider dialog reference</a> with synthetic profiles and assignments. The
+        <a href="ai-providers.html">Settings, cluster and provider dialog reference</a> with synthetic profiles and assignments. The
         <a href="../workflows.html#ai-providers">UX workflow</a> describes how to reach these controls from chat.
       </p>
       <h2 id="workload-refinement">Accepted workload detail direction · 13 November</h2>

@@ -5,12 +5,20 @@ Responsibilities: Support model choice, payload review, cancellation and deliber
 Important: Keep credentials and conversation content out of diagnostics.
 */
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { general, targetName, type ChatController } from "./useChat";
+import { depths, general, targetName, type ChatController } from "./useChat";
 import type { AIController } from "./useAISettings";
 import { ChatMessage } from "./ChatMessage";
 import { AIModelPicker } from "../settings/AIModelPicker";
 import { providers } from "../settings/AIProfileDialog";
+import { InvestigationReview } from "./InvestigationReview";
+import { RunActivity } from "./RunActivity";
+import { Modal } from "../ui/ReviewDialog";
 import { ChatHistory } from "./ChatHistory";
+function fitQuestion(input: HTMLTextAreaElement) {
+  input.style.height = "auto";
+  input.style.height = input.scrollHeight + "px";
+}
+
 export function InvestigationPanel({
   visible = true,
   expanded = false,
@@ -29,16 +37,40 @@ export function InvestigationPanel({
   settings: AIController;
 }) {
   const [listing, setListing] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const t = chat.current,
     v = t?.view,
     turns = v?.turns ?? [],
     last = turns[turns.length - 1];
+  useEffect(() => {
+    setShowSettings(false);
+    setListing(false);
+  }, [visible, v?.threadID]);
+  const question = useRef<HTMLTextAreaElement>(null);
   const history = useRef<HTMLDivElement>(null);
   const expand = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
+    const input = question.current;
+    if (!visible || !input) return;
+    let width = input.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (input.clientWidth !== width) {
+        width = input.clientWidth;
+        fitQuestion(input);
+      }
+    });
+    observer.observe(input);
+    return () => observer.disconnect();
+  }, [visible, v?.threadID]);
+  useLayoutEffect(() => {
+    if (!visible) return;
+    if (question.current) fitQuestion(question.current);
+  }, [visible, v?.threadID, t?.draft]);
+  useLayoutEffect(() => {
+    if (!visible) return;
     const pane = history.current;
-    if (t && visible && pane) pane.scrollTop = t.scroll ?? pane.scrollHeight;
-  }, [visible, expanded, listing, v?.threadID, v?.version]);
+    if (t && pane) pane.scrollTop = t.scroll ?? pane.scrollHeight;
+  }, [visible, expanded, listing, v?.threadID, v?.version, t?.draft]);
   useEffect(() => {
     if (!expanded) return;
     function escape(e: KeyboardEvent) {
@@ -67,92 +99,211 @@ export function InvestigationPanel({
           y.cluster.snapshotID === x.cluster.snapshotID,
       ) === i,
   );
+  const scope = chat.scope;
+  const canInvestigate =
+    !chat.unavailable && v?.route.status === "configured" && !!scope && (!!scope.namespace || !!scope.selection || scope.clusterWide);
+  const ready = chat.caps?.streaming !== "unsupported" && !disabled && !!t?.draft.trim() && !!t.model && !t.waiting && !chat.review;
+  // A submitted request keeps its ID until a matching turn arrives. It can fail before then.
+  const problemInTurn = !t?.submitted?.id && last?.run?.stopReason === v?.problem;
+  const expandLabel = expanded ? "Restore sidebar" : "Expand chat";
   const pending = chat.sessions.filter((s) => s.view.activeRequestID).length;
   return (
     <aside className="ai-panel chat-panel" tabIndex={-1} aria-label="Ask AI">
       <header>
         <h2>Ask AI</h2>
         {pending > 0 && <small>{pending} active</small>}
-        <button className="chat-expand" ref={expand} onClick={() => onExpand?.(!expanded)}>
-          {expanded ? "Restore sidebar" : "Expand chat"}
+        <div className="chat-context">
+          <select
+            aria-label="Chat target"
+            title={targetName(selected)}
+            value={options.findIndex(
+              (o) =>
+                o.general === selected.general &&
+                o.cluster.context === selected.cluster.context &&
+                o.cluster.snapshotID === selected.cluster.snapshotID &&
+                o.cluster.sourceID === selected.cluster.sourceID,
+            )}
+            onChange={(e) => void chat.open(options[Number(e.target.value)])}
+          >
+            {options.map((o, i) => (
+              <option key={i} value={i}>
+                {targetName(o)}
+                {options.some((other) => other !== o && targetName(other) === targetName(o)) && o !== chat.target ? " (earlier)" : ""}
+              </option>
+            ))}
+          </select>
+          {profile && t && v?.status !== "blocked" && (
+            <button
+              className="chat-model-picker"
+              aria-label="Chat settings"
+              aria-haspopup="dialog"
+              aria-expanded={showSettings}
+              disabled={active}
+              aria-disabled={active || t.busy}
+              title={`Chat settings · ${profile.name} · ${t.model}`}
+              onClick={() => !t.busy && setShowSettings(true)}
+            >
+              <span>{t.model || "Choose model"}</span> ▾
+            </button>
+          )}
+        </div>
+        <button aria-label="History" title="History" aria-expanded={listing} onClick={() => setListing(!listing)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 5v5h5M3.5 10a9 9 0 1 1 2 8M12 7v5l3 2" />
+          </svg>
+          <span>History</span>
         </button>
-        <button aria-label="Close AI panel" onClick={onClose}>
-          ×
+        <button aria-label="New chat" title="New chat" disabled={chat.creating} onClick={() => void chat.newChat()}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4v16M4 12h16" />
+          </svg>
+          <span>New chat</span>
+        </button>
+        <button aria-label={expandLabel} title={expandLabel} ref={expand} onClick={() => onExpand?.(!expanded)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={expanded ? "M3 9h6V3m6 18v-6h6M9 9 3 3m12 12 6 6" : "M9 3H3v6m12 12h6v-6M3 3l6 6m6 6 6 6"} />
+          </svg>
+        </button>
+        <button aria-label="Close AI panel" title="Close AI panel" onClick={onClose}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 5 14 14M19 5 5 19" />
+          </svg>
         </button>
       </header>
       <div className="chat-layout">
-        <div className="ai-content chat-navigation">
-          <div className="ai-line">
-            <select
-              aria-label="Chat target"
-              value={options.findIndex(
-                (o) =>
-                  o.general === selected.general &&
-                  o.cluster.context === selected.cluster.context &&
-                  o.cluster.snapshotID === selected.cluster.snapshotID &&
-                  o.cluster.sourceID === selected.cluster.sourceID,
-              )}
-              onChange={(e) => void chat.open(options[Number(e.target.value)])}
-            >
-              {options.map((o, i) => (
-                <option key={i} value={i}>
-                  {targetName(o)}
-                  {options.some((other) => other !== o && targetName(other) === targetName(o)) && o !== chat.target ? " (earlier)" : ""}
-                </option>
-              ))}
-            </select>
-            <button disabled={chat.creating} onClick={() => void chat.newChat()}>
-              New chat
-            </button>
-          </div>
-          <button hidden={expanded} className="chat-link" aria-expanded={listing} onClick={() => setListing(!listing)}>
-            History · {chat.threads.find((row) => row.threadID === v?.threadID)?.title ?? "This session only"}
-          </button>
-          <div hidden={!listing && !expanded}>
-            <ChatHistory key={chat.group} chat={chat} />
-          </div>
+        <div className="ai-content chat-navigation" hidden={!listing}>
+          <ChatHistory key={chat.group} chat={chat} />
         </div>
         <div className="ai-content chat-body">
           {chat.empty && <p>Select a conversation from History or start a new chat.</p>}
-          <small className="muted">No live cluster access</small>
+          {!v || v.target.general ? (
+            <small>No live cluster access</small>
+          ) : !scope && !active ? (
+            <small>Connect to this chat’s cluster to investigate.</small>
+          ) : null}
           {chat.error && (
             <div role="alert">
               {chat.error} <button onClick={() => void chat.retryOpen()}>Try again</button>
             </div>
           )}
-          {v && (
-            <div>
-              {profile?.name ?? v.route.provider} · {v.route.origin}
-              <small>{v.route.destination}</small>
-            </div>
+          {(!profile || v?.status === "blocked") && (
+            <>
+              {v && (
+                <div>
+                  {profile?.name ?? v.route.provider} · {v.route.origin}
+                  <small>{v.route.destination}</small>
+                </div>
+              )}
+              <button className="chat-link" onClick={onSettings}>
+                AI Providers
+              </button>
+            </>
           )}
-          <button className="chat-link" onClick={onSettings}>
-            AI Providers
-          </button>
           {t && v && (
             <>
-              {profile && ep && v.status !== "blocked" && (
-                <fieldset disabled={active || t.busy} className="ai-form">
-                  <AIModelPicker
-                    key={v.threadID + v.route.profileRevision}
-                    controller={settings}
-                    ready={!active}
-                    model={t.model}
-                    setModel={chat.model}
-                    request={{
-                      expectedRevision: settings.view!.revision,
-                      profileID: profile.id,
-                      endpoint: ep,
-                      draftKey: "",
-                      confirmedEndpoint: null,
-                    }}
-                    destination={
-                      ep.baseURL === providers[ep.provider].baseURL
-                        ? ""
-                        : ep.baseURL + (ep.provider === "openrouter" ? "/v1/models/user" : "/v1/models")
-                    }
-                  />
-                </fieldset>
+              {visible && showSettings && profile && ep && v.status !== "blocked" && (
+                <Modal title="Chat settings" closeLabel="Done" onCancel={() => setShowSettings(false)}>
+                  <div className="ai-line">
+                    <div>
+                      {profile.name} · {v.route.origin}
+                      <small>{v.route.destination}</small>
+                    </div>
+                    <button
+                      className="chat-link"
+                      onClick={() => {
+                        setShowSettings(false);
+                        onSettings();
+                      }}
+                    >
+                      AI Providers
+                    </button>
+                  </div>
+                  <fieldset disabled={active || t.busy} className="ai-form chat-settings">
+                    <AIModelPicker
+                      key={v.threadID + v.route.profileRevision}
+                      controller={settings}
+                      ready={!active}
+                      model={t.model}
+                      setModel={chat.model}
+                      request={{
+                        expectedRevision: settings.view!.revision,
+                        profileID: profile.id,
+                        endpoint: ep,
+                        draftKey: "",
+                        confirmedEndpoint: null,
+                      }}
+                      destination={
+                        ep.baseURL === providers[ep.provider].baseURL
+                          ? ""
+                          : ep.baseURL + (ep.provider === "openrouter" ? "/v1/models/user" : "/v1/models")
+                      }
+                    />
+                    {chat.modelError && <div role="alert">{chat.modelError}</div>}
+                    {!v.target.general && (
+                      <>
+                        <small>
+                          Tools {chat.caps?.tools ?? "unknown"} · Streaming {chat.caps?.streaming ?? "unknown"}
+                        </small>
+                        <label>
+                          Investigation depth
+                          <select aria-label="Investigation depth" value={chat.depth} onChange={(e) => chat.setDepth(e.target.value)}>
+                            {Object.entries(depths).map(([id, label]) => (
+                              <option key={id} value={id}>
+                                {label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <small>
+                          Limits apply per question. Deeper runs may cost more. Names and status may be shared. Log text stays local.
+                        </small>
+                        {(scope?.selection || scope?.projectUID) && (
+                          <div>
+                            <label className="chat-hints">
+                              <input type="checkbox" checked={chat.includeHints} onChange={chat.toggleHints} />
+                              Include context hints
+                            </label>
+                            {chat.includeHints && (
+                              <small>
+                                {[chat.context.platform, chat.context.view, chat.context.container && "Selected container"]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </small>
+                            )}
+                            {chat.includeHints && chat.canSetWindow && (
+                              <label>
+                                Time window
+                                <select
+                                  aria-label="Time window"
+                                  value={chat.context.window}
+                                  onChange={(e) => chat.setWindow(e.target.value)}
+                                >
+                                  <option value="">No time hint</option>
+                                  {["1h", "6h", "24h"].map((v) => (
+                                    <option key={v} value={v}>
+                                      Last {v}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            )}
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          className="chat-link"
+                          disabled={!!chat.modelError || !canInvestigate || !ready}
+                          onClick={() => {
+                            setShowSettings(false);
+                            void chat.investigate(undefined, true);
+                          }}
+                        >
+                          Preview investigation
+                        </button>
+                      </>
+                    )}
+                  </fieldset>
+                </Modal>
               )}
               <div
                 ref={history}
@@ -165,18 +316,58 @@ export function InvestigationPanel({
                 aria-label="Conversation"
                 tabIndex={0}
               >
-                {!turns.length && <p className="muted">Ask about KubeSift, Kubernetes or cloud operations.</p>}
+                {!turns.length && (
+                  <p className="chat-empty muted">
+                    {scope ? "Ask about resources in this scope." : "Ask about KubeSift, Kubernetes or cloud operations."}
+                  </p>
+                )}
                 {turns.map((turn) => (
                   <div key={turn.requestID}>
-                    <ChatMessage turn={turn} />
-                    <button className="chat-link" onClick={() => void chat.sent(turn.requestID)}>
-                      View sent payload
-                    </button>
+                    <ChatMessage turn={turn} cite={(id) => void chat.showEvidence(turn.requestID, id)} />
+                    <div className="chat-footnote">
+                      {turn.investigation ? (
+                        <RunActivity turn={turn} chat={chat} />
+                      ) : (
+                        <button className="chat-link" onClick={() => void chat.sent(turn.requestID)}>
+                          View sent payload
+                        </button>
+                      )}
+                      {!active && turn === last && turn.status !== "complete" && (
+                        <button
+                          className="chat-link chat-retry"
+                          title={turn.investigation ? "Retry this question with the current scope and model" : "Retry this message"}
+                          disabled={disabled || (!!turn.investigation && !canInvestigate)}
+                          onClick={() => (turn.investigation ? void chat.investigate(turn) : void chat.submit("retry"))}
+                        >
+                          Retry
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
-              {v.problem && <p role="alert">{v.problem}</p>}
+              {v.problem && !problemInTurn && <p role="alert">{v.problem}</p>}
               {v.status === "blocked" && <p>Start a new chat after reviewing the assignment.</p>}
+              {chat.review && <InvestigationReview key={chat.review.review.id} chat={chat} profileName={profile?.name} />}
+              {t.evidence && (
+                <div className="chat-payload">
+                  <strong>
+                    {t.evidence.id} · {t.evidence.source}
+                  </strong>
+                  <small>
+                    {t.evidence.target} · {t.evidence.at}
+                    {t.evidence.partial ? " · Partial coverage" : ""}
+                  </small>
+                  <pre>{t.evidence.body}</pre>
+                  {t.evidence.local && (
+                    <>
+                      <small>Local log excerpt · Never sent</small>
+                      <pre>{t.evidence.local}</pre>
+                    </>
+                  )}
+                  <button onClick={chat.dismiss}>Close evidence</button>
+                </div>
+              )}
               {t.payload && (
                 <div className="chat-payload">
                   <strong>{t.sent ? "Sent payload" : "Redacted payload"}</strong>
@@ -197,44 +388,90 @@ export function InvestigationPanel({
                 </div>
               )}
               <div className="chat-compose">
-                <small>Keep secrets out of chat. Detection is limited.</small>
-                <textarea
-                  aria-label="Question"
-                  placeholder="Ask a question…"
-                  disabled={active || t.busy || v.status === "blocked"}
-                  value={t.draft}
-                  onChange={(e) => chat.draft(e.target.value)}
-                />
-                <small>{bytes} / 65536 bytes</small>
-                <div className="ai-line">
-                  {active ? (
-                    <button className="primary" onClick={() => void chat.stop()}>
-                      Stop
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        className="chat-link"
-                        disabled={disabled || !t.draft.trim() || !t.model}
-                        onClick={() => void chat.submit("preview")}
-                      >
-                        View redacted payload
-                      </button>
-                      {last && last.status !== "complete" && (
-                        <button disabled={disabled} onClick={() => void chat.submit("retry")}>
-                          Retry
+                {!active && (scope || chat.caps?.streaming === "unsupported") && chat.unavailable && (
+                  <small role="alert">{chat.unavailable}</small>
+                )}
+                {!active && scope && chat.depth !== "quick" && <small>{depths[chat.depth]}</small>}
+                <div className="chat-input">
+                  <textarea
+                    ref={question}
+                    aria-label="Question"
+                    rows={1}
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder={v.target.general || canInvestigate ? "Ask a question…" : "Connect and choose a scope, or use Text only"}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.repeat || !ready) return;
+                      e.preventDefault();
+                      if (v.target.general) void chat.submit("send");
+                      else if (canInvestigate) void chat.investigate();
+                    }}
+                    disabled={active || t.busy || v.status === "blocked"}
+                    value={t.draft}
+                    onChange={(e) => chat.draft(e.target.value)}
+                  />
+                  {bytes >= 60 * 1024 && <small>{bytes} / 65536 bytes</small>}
+                  <div className="chat-actions">
+                    {!active && scope && (
+                      <div className="agent-scope">
+                        {!scope.clusterWide && (
+                          <small>
+                            {scope.namespace ? "Namespace " + scope.namespace : scope.selection ? "Selected only" : "Choose a scope"}
+                          </small>
+                        )}
+                        {scope.selection && (
+                          <small>
+                            {scope.selection.kind} {scope.selection.name}
+                          </small>
+                        )}
+                        {chat.hasSelection && (
+                          <button className="chat-link" disabled={disabled} onClick={chat.toggleSelection}>
+                            {scope.selection ? "Remove selection" : "Use selection"}
+                          </button>
+                        )}
+                        <label>
+                          <input type="checkbox" disabled={disabled} checked={scope.clusterWide} onChange={chat.toggleWide} /> Entire
+                          cluster
+                        </label>
+                      </div>
+                    )}
+                    {active && last?.run && last.requestID === v.activeRequestID && <small>Investigating · {last.run.scopeLabel}</small>}
+                    <div className="chat-send">
+                      {active ? (
+                        <button className="primary" onClick={() => void chat.stop()}>
+                          Stop
                         </button>
+                      ) : (
+                        <>
+                          {t.draft.trim() && (
+                            <button className="chat-link" disabled={disabled || !t.model} onClick={() => void chat.submit("preview")}>
+                              {v.target.general ? "View redacted payload" : "Preview text"}
+                            </button>
+                          )}
+                          <button
+                            disabled={!ready}
+                            className={v.target.general ? "primary" : undefined}
+                            onClick={() => void chat.submit("send")}
+                          >
+                            {v.target.general ? "Send" : "Text only"}
+                          </button>
+                          {!v.target.general && (
+                            <button className="primary" disabled={!canInvestigate || !ready} onClick={() => void chat.investigate()}>
+                              Investigate
+                            </button>
+                          )}
+                        </>
                       )}
-                      <button
-                        disabled={disabled || !t.draft.trim() || !t.model || !!t.waiting}
-                        className="primary"
-                        onClick={() => void chat.submit("send")}
-                      >
-                        Send
-                      </button>
-                    </>
-                  )}
+                    </div>
+                  </div>
                 </div>
+                <small className="chat-notice">
+                  {canInvestigate && profile && !active
+                    ? `Read-only · Shares evidence with ${profile.name}. Keep secrets out of chat.`
+                    : `${profile ? profile.name + " · " : ""}Keep secrets out of chat. Detection is limited.`}
+                </small>
               </div>
             </>
           )}

@@ -23,6 +23,7 @@ type Draft struct {
 	Key      string   `json:"key"`
 }
 type Change struct {
+	ModelOverride    string `json:"modelOverride,omitempty"`
 	ExpectedRevision string `json:"expectedRevision"`
 	SourceRevision   string `json:"sourceRevision"`
 	Action           string `json:"action"`
@@ -53,6 +54,9 @@ func (s *Service) Apply(x Change, guard IdentityGuard) (Config, error) {
 			return invalid
 		}
 		assignment := x.Action == "assign" || x.Action == "disableUnavailable"
+		if x.Action != "assign" && x.ModelOverride != "" {
+			return invalid
+		}
 		if !assignment && (x.Target != (Target{}) || x.Mode != "") {
 			return invalid
 		}
@@ -207,12 +211,13 @@ func (c *Config) assign(x Change, ids []Identity) error {
 		}
 		c.Assignments[i].Mode = "disabled"
 		c.Assignments[i].ProfileID = ""
+		c.Assignments[i].ModelOverride = ""
 		return nil
 	}
 	if current.Target != t || t.SnapshotID == "" {
 		return stale
 	}
-	a := Assignment{t.SourceID, t.Context, current.Fingerprint, x.Mode, x.ProfileID}
+	a := Assignment{SourceID: t.SourceID, Context: t.Context, Fingerprint: current.Fingerprint, Mode: x.Mode, ProfileID: x.ProfileID, ModelOverride: x.ModelOverride}
 	if !a.valid(*c) {
 		return invalid
 	}

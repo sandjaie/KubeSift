@@ -1,0 +1,545 @@
+// @vitest-environment happy-dom
+/*
+Purpose: Verify scoped investigations in the mounted conversation panel.
+Used by: Frontend tests.
+Responsibilities: Keep ordinary sends, selection, decisions and citations separate.
+Important: Use synthetic identities and mocked bridge calls.
+*/
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { test, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { InvestigationPanel } from "./InvestigationPanel";
+import { general, useChat, type ChatController } from "./useChat";
+import type { AIController } from "./useAISettings";
+const api = vi.hoisted(() => ({
+  OpenChat: vi.fn(),
+  ViewChat: vi.fn(),
+  ListChats: vi.fn(),
+  PreviewChat: vi.fn(),
+  SendChat: vi.fn(),
+  ReviewInvestigation: vi.fn(),
+  StartInvestigation: vi.fn(),
+  DecideRead: vi.fn(),
+  Evidence: vi.fn(),
+}));
+vi.mock("./api", () => ({ api }));
+vi.mock("@wailsio/runtime", () => ({ Events: { On: vi.fn() } }));
+const target = { general: false, cluster: { sourceID: "s", context: "A", snapshotID: "snap" } };
+const connection = { id: "one", generation: 1 };
+const scope = {
+  connection,
+  namespace: "shop",
+  projectUID: "",
+  selectionPlural: "",
+  clusterWide: false,
+  selection: { connection, namespace: "shop", kind: "Pod", name: "web", uid: "uid", apiVersion: "v1" },
+};
+const endpoint = { provider: "openai", baseURL: "https://api.openai.com", auth: "bearer" };
+const settings = {
+  discover: vi.fn(),
+  view: { profiles: [{ id: "p", name: "Team", revision: "rev", endpoint }] },
+} as unknown as AIController;
+const view = {
+  target,
+  threadID: "a",
+  groupID: "g",
+  model: "m",
+  version: 1,
+  status: "ready",
+  route: {
+    status: "configured",
+    provider: "openai",
+    profileID: "p",
+    profileRevision: "rev",
+    destination: endpoint.baseURL,
+    origin: "inherit",
+  },
+  activeRequestID: "",
+  turns: [],
+};
+let root: ReturnType<typeof createRoot>, chat: ChatController, host: HTMLDivElement;
+function Harness({ generation = 1 }) {
+  chat = useChat(settings, target, { target, kind: "Pod", screen: "Overview" }, { ...scope, connection: { id: "one", generation } });
+  return <InvestigationPanel chat={chat} settings={settings} onClose={vi.fn()} onSettings={vi.fn()} />;
+}
+const click = async (label: string) =>
+  act(async () => {
+    Array.from(host.querySelectorAll("button"))
+      .find((b) => b.textContent === label)!
+      .click();
+  });
+beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.resetAllMocks();
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  api.OpenChat.mockResolvedValue(view);
+  api.ViewChat.mockResolvedValue(view);
+  api.ListChats.mockResolvedValue([]);
+  api.ReviewInvestigation.mockImplementation(async (q) => ({
+    id: "review",
+    scope: q.scope,
+    endpoint,
+    sharing: "Fields",
+    payload: { body: "first", destination: "https://api.openai.com", model: "m" },
+  }));
+  api.PreviewChat.mockResolvedValue({ reviewID: "ordinary" });
+  api.SendChat.mockResolvedValue(view);
+  api.StartInvestigation.mockResolvedValue(view);
+  await act(async () => root.render(<Harness />));
+  await act(async () => chat.open());
+  await act(async () => chat.draft("why?"));
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+const enter = async () => {
+  await act(async () => {
+    host.querySelector("textarea")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+};
+test("question input opts out of automatic edits and suggestions", () => {
+  const field = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Question"]')!;
+  expect(field.getAttribute("autocorrect")).toBe("off");
+  expect(field.getAttribute("autocapitalize")).toBe("none");
+  expect(field.getAttribute("autocomplete")).toBe("off");
+  expect(field.getAttribute("spellcheck")).toBe("false");
+});
+test("question focus leaves the border unchanged without a ring", () => {
+  const sheet = document.createElement("style");
+  sheet.textContent = readFileSync("src/styles.css", "utf8");
+  document.head.append(sheet);
+  try {
+    const field = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Question"]')!;
+    const idle = field.cloneNode() as HTMLTextAreaElement;
+    field.after(idle);
+    field.focus();
+    expect(document.activeElement).toBe(field);
+    const focused = getComputedStyle(field);
+    expect(focused.outlineStyle).toBe("none");
+    expect(focused.border).toBe(getComputedStyle(idle).border);
+    idle.remove();
+  } finally {
+    sheet.remove();
+  }
+});
+test("model settings are collapsed and preserve the draft without starting discovery", async () => {
+  expect(host.textContent).not.toMatch(/Refresh|Manual IDs|api.openai.com/);
+  expect(host.querySelector(".agent-scope")?.textContent).toContain("shop");
+  const toggle = host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!;
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => toggle.click());
+  expect(host.textContent).toContain("Team · inherit");
+  expect(host.textContent).toContain("https://api.openai.com");
+  expect(host.textContent).toContain("Refresh");
+  expect(host.querySelector('dialog[aria-label="Chat settings"] [aria-label="Model"]')).toBeTruthy();
+  await click("Done");
+  expect(host.querySelector("dialog")).toBeNull();
+  expect(host.textContent).not.toContain("Refresh");
+  expect(chat.current?.draft).toBe("why?");
+  expect(settings.discover).not.toHaveBeenCalled();
+  expect(api.SendChat).not.toHaveBeenCalled();
+});
+test("a rejected model edit stays visible in settings and cannot preview the previous model", async () => {
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
+  const model = host.querySelector<HTMLInputElement>('dialog [aria-label="Model"]')!;
+  const preview = Array.from(host.querySelectorAll<HTMLButtonElement>("dialog button")).find(
+    (b) => b.textContent === "Preview investigation",
+  )!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(model, "x".repeat(513));
+    model.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(model.value).toBe("m");
+  expect(host.querySelector('dialog [role="alert"]')?.textContent).toContain("shorter model ID");
+  expect(preview.disabled).toBe(true);
+  act(() => chat.model("short"));
+  expect(host.querySelector('dialog [role="alert"]')).toBeNull();
+  expect(preview.disabled).toBe(false);
+  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+});
+test("Enter on a Pod screen starts the deployment question in scope without a dialog", async () => {
+  await click("Remove selection");
+  await act(async () => chat.draft("What deployments are failing?"));
+  await enter();
+  expect(api.ReviewInvestigation).toHaveBeenCalledWith(
+    expect.objectContaining({
+      question: "What deployments are failing?",
+      scope: expect.objectContaining({ namespace: "shop", clusterWide: false, selection: null }),
+    }),
+  );
+  expect(host.querySelector("dialog")).toBeNull();
+  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(host.querySelector(".chat-compose")?.textContent).toContain("Shares evidence with Team");
+  expect(api.StartInvestigation).toHaveBeenCalledExactlyOnceWith(api.ReviewInvestigation.mock.calls[0][0], "review");
+});
+test("Enter never falls back to sending text on a stale cluster", async () => {
+  await act(async () => root.render(<Harness generation={3} />));
+  await enter();
+  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+});
+test("Text only sends ordinary chat", async () => {
+  await click("Text only");
+  expect(api.SendChat).toHaveBeenCalledOnce();
+  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+});
+test("Enter keeps General text chat", async () => {
+  api.OpenChat.mockResolvedValue({ ...view, threadID: "general", groupID: "gg", target: general });
+  await act(async () => chat.open(general));
+  await act(async () => chat.draft("explain deployments"));
+  await act(async () => {
+    host.querySelector("textarea")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  expect(api.SendChat).toHaveBeenCalledOnce();
+  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+});
+const preview = async () => {
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
+  await click("Preview investigation");
+};
+test("optional preview makes no request and dismiss keeps draft", async () => {
+  await preview();
+  expect(api.StartInvestigation).not.toHaveBeenCalled();
+  expect(host.querySelectorAll("dialog")).toHaveLength(1);
+  expect(host.querySelector('[aria-label="Model"]')).toBeNull();
+  expect(host.textContent).toContain("Investigate once");
+  await click("Cancel");
+  expect(chat.current?.draft).toBe("why?");
+});
+test("selection removal keeps namespace", async () => {
+  await click("Remove selection");
+  await click("Investigate");
+  expect(api.ReviewInvestigation.mock.calls[0][0].scope).toMatchObject({ selection: null, namespace: "shop", clusterWide: false });
+});
+test("changed connection closes a stale review", async () => {
+  await preview();
+  await act(async () => root.render(<Harness generation={2} />));
+  expect(host.textContent).not.toContain("Investigate once");
+});
+test("one decision per call and late citation stays with its turn", async () => {
+  const v = {
+    ...view,
+    version: 2,
+    activeRequestID: "run",
+    turns: [
+      {
+        requestID: "run",
+        investigation: true,
+        question: "why?",
+        status: "streaming",
+        answer: "[E1] [E9] `[E1]`",
+        run: {
+          scopeLabel: "Namespace shop · Pod web",
+          activity: [],
+          steps: 1,
+          evidenceIDs: ["E1"],
+          pending: { id: "permit", target: "Node" },
+        },
+      },
+    ],
+  };
+  api.ViewChat.mockResolvedValue(v);
+  api.StartInvestigation.mockResolvedValue(v);
+  await click("Investigate");
+  expect(host.querySelector("dialog")).toBeNull();
+  await act(async () => root.render(<Harness generation={3} />));
+  expect(host.textContent).toContain("Namespace shop · Pod web");
+  expect(host.querySelector(".run-activity details")?.textContent).not.toContain("Allow once");
+  expect(host.querySelector(".run-activity .ai-confirm")?.textContent).toContain("Allow once");
+  await click("Decline");
+  expect(api.DecideRead).toHaveBeenCalledWith("a", "run", "permit", false);
+  expect(host.querySelectorAll(".chat-turn button")).toHaveLength(1);
+  api.Evidence.mockResolvedValue({ id: "E1", body: "snapshot" });
+  await click("[E1]");
+  expect(api.Evidence).toHaveBeenCalledWith("a", "run", "E1");
+});
+test("multiline stays local and an explicit cluster scope is honored", async () => {
+  await act(async () => {
+    host.querySelector("textarea")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }));
+  });
+  expect(api.SendChat).not.toHaveBeenCalled();
+  await act(async () => chat.toggleWide());
+  const scopeRow = host.querySelector(".chat-input .agent-scope");
+  expect(scopeRow?.textContent?.match(/Entire cluster/g)).toHaveLength(1);
+  expect(scopeRow?.textContent).toContain("Pod web");
+  await click("Investigate");
+  expect(api.ReviewInvestigation.mock.calls[0][0].scope).toMatchObject({ clusterWide: true, namespace: "" });
+});
+test("stale selection disables investigation", async () => {
+  await act(async () => root.render(<Harness generation={3} />));
+  expect(Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Investigate")?.disabled).toBe(true);
+});
+test("a pending request never inherits the prior turn's scope label", async () => {
+  const pending = {
+    ...view,
+    version: 2,
+    activeRequestID: "new",
+    turns: [
+      {
+        requestID: "prior",
+        investigation: true,
+        question: "previous question",
+        status: "complete",
+        answer: "done",
+        run: { scopeLabel: "Namespace previous", activity: [], steps: 1, evidenceIDs: [] },
+      },
+    ],
+  };
+  api.ViewChat.mockResolvedValue(pending);
+  api.StartInvestigation.mockResolvedValue(pending);
+  await click("Investigate");
+  expect(host.querySelector("dialog")).toBeNull();
+  expect(host.querySelector(".run-activity")?.textContent).toContain("Namespace previous");
+  expect(host.querySelector(".chat-compose")?.textContent).not.toContain("Namespace previous");
+});
+
+test("repeated questions on a pinned profile start once each without prompting", async () => {
+  api.ViewChat.mockResolvedValue({ ...view, route: { ...view.route, origin: "profile" }, version: 2 });
+  await act(async () => chat.open());
+  await click("Investigate");
+  await act(async () => chat.draft("How many deployments?"));
+  await enter();
+  expect(api.StartInvestigation).toHaveBeenCalledTimes(2);
+  expect(api.StartInvestigation.mock.calls[1][0].question).toBe("How many deployments?");
+  expect(host.querySelector("dialog")).toBeNull();
+});
+test("scope change during preparation prevents dispatch and retains the draft", async () => {
+  let release!: () => void;
+  api.ReviewInvestigation.mockImplementationOnce(async (q) => {
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return { id: "late", scope: q.scope, endpoint, payload: { model: q.model } };
+  });
+  await enter();
+  await act(async () => root.render(<Harness generation={2} />));
+  await act(async () => release());
+  expect(api.StartInvestigation).not.toHaveBeenCalled();
+  expect(chat.current?.draft).toBe("why?");
+});
+test("a disabled binding cannot dispatch", async () => {
+  api.ViewChat.mockResolvedValue({ ...view, version: 2, status: "blocked", route: { ...view.route, status: "disabled" } });
+  await act(async () => chat.open());
+  await enter();
+  await click("Investigate");
+  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+  expect(api.StartInvestigation).not.toHaveBeenCalled();
+  expect(api.SendChat).not.toHaveBeenCalled();
+});
+test("a rejected check stays local and never falls back to plain text", async () => {
+  api.ReviewInvestigation.mockRejectedValueOnce(new Error("AI is disabled for this context in Settings."));
+  await enter();
+  expect(api.StartInvestigation).not.toHaveBeenCalled();
+  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(chat.current?.draft).toBe("why?");
+  expect(host.textContent).toContain("AI is disabled");
+});
+test("custom gateway confirmation is separate and remembered for this chat", async () => {
+  const original = endpoint.baseURL;
+  try {
+    endpoint.baseURL = "https://gateway.example";
+    const pinned = { ...view, version: 2, route: { ...view.route, destination: endpoint.baseURL } };
+    api.ViewChat.mockResolvedValue(pinned);
+    api.StartInvestigation.mockResolvedValue(pinned);
+    await act(async () => chat.open());
+    await enter();
+    expect(api.StartInvestigation).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("Confirm this gateway");
+    await act(async () => host.querySelector<HTMLInputElement>('dialog input[type="checkbox"]')!.click());
+    await click("Investigate once");
+    await act(async () => chat.draft("Another question"));
+    await enter();
+    expect(api.StartInvestigation).toHaveBeenCalledTimes(2);
+    expect(api.StartInvestigation.mock.calls[1][0].confirmedEndpoint).toEqual(endpoint);
+    expect(host.querySelector("dialog")).toBeNull();
+  } finally {
+    endpoint.baseURL = original;
+  }
+});
+
+test("an unexpected destination from preparation cannot start a request", async () => {
+  api.ReviewInvestigation.mockResolvedValueOnce({
+    id: "wrong",
+    endpoint: { ...endpoint, baseURL: "https://other.example" },
+    payload: { model: "m" },
+  });
+  await enter();
+  expect(api.StartInvestigation).not.toHaveBeenCalled();
+  expect(host.textContent).toContain("Chat route changed");
+  expect(chat.current?.draft).toBe("why?");
+});
+test("retry investigates the failed question and preserves an unrelated draft", async () => {
+  const failed = {
+    ...view,
+    version: 2,
+    turns: [{ requestID: "old", status: "failed", investigation: true, question: "previous question", answer: "" }],
+  };
+  api.ViewChat.mockResolvedValue(failed);
+  await act(async () => chat.open());
+  await click("Retry");
+  expect(api.StartInvestigation).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ question: "previous question" }), "review");
+  expect(host.querySelector("dialog")).toBeNull();
+  expect(chat.current?.draft).toBe("why?");
+});
+const choose = async (label: string, value: string) =>
+  act(async () => {
+    const el = host.querySelector<HTMLSelectElement>('[aria-label="' + label + '"]')!;
+    el.value = value;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+test("depth and optional context are reviewed once and changing either invalidates preview", async () => {
+  await preview();
+  expect(chat.review?.request).toMatchObject({ depth: "quick", hints: { view: "Overview" } });
+  expect(host.textContent).toContain("Tools unknown");
+  act(() => chat.setDepth("standard"));
+  expect(chat.review).toBeUndefined();
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
+  await choose("Investigation depth", "deep");
+  expect(host.textContent).toContain("61 billable requests");
+  await choose("Time window", "6h");
+  await click("Preview investigation");
+  expect(chat.review?.request).toMatchObject({ depth: "deep", hints: { window: "6h" } });
+  await click("Remove selection");
+  expect(chat.review).toBeUndefined();
+  await enter();
+  expect(api.StartInvestigation).toHaveBeenCalledWith(
+    expect.objectContaining({ depth: "deep", hints: { view: "", platform: "", container: "", window: "" } }),
+    "review",
+  );
+});
+test("tools rejected keeps Text only available and never switches models", async () => {
+  api.ViewChat.mockResolvedValue({ ...view, version: 2, capabilities: { tools: "unsupported", streaming: "supported" } });
+  await act(async () => chat.open());
+  await enter();
+  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+  expect(host.textContent).toContain("does not support tools");
+  await click("Text only");
+  expect(api.SendChat).toHaveBeenCalledWith(expect.objectContaining({ model: "m" }));
+});
+test("a failed investigation shows one reason and retry beside the turn, with diagnostics folded", async () => {
+  const reason = "Investigation call limit reached. Coverage is incomplete.";
+  const result = {
+    ...view,
+    version: 2,
+    turns: [
+      {
+        requestID: "r",
+        question: "why",
+        answer: "",
+        status: "failed",
+        investigation: true,
+        run: {
+          scopeLabel: "Entire cluster",
+          activity: ["discover · E5"],
+          depth: "standard",
+          remainingCalls: 0,
+          remainingSubmissions: 1,
+          partial: true,
+          steps: 25,
+          stopReason: reason,
+        },
+      },
+    ],
+  };
+  api.StartInvestigation.mockResolvedValue({ ...view, activeRequestID: "r" });
+  api.ViewChat.mockResolvedValue({ ...result, problem: reason });
+  await enter();
+  const history = host.querySelector(".chat-history")!;
+  expect(host.textContent?.split(reason)).toHaveLength(2);
+  expect(history.querySelector('[role="alert"]')?.textContent).toContain(reason);
+  expect(history.textContent).not.toContain("Incomplete · failed");
+  const details = history.querySelector("details")!;
+  expect(details.open).toBe(false);
+  expect(details.textContent).toMatch(/Entire cluster.*0 reads left.*1 request left.*discover · E5/);
+  expect(history.textContent).toContain("Retry");
+  expect(host.querySelector(".chat-compose")?.textContent).not.toContain("Retry");
+  api.ViewChat.mockResolvedValue({ ...result, version: 3, problem: "Chat route changed" });
+  await act(async () => chat.open());
+  expect(host.textContent).toContain("Chat route changed");
+});
+test("a new request failing before its first turn keeps its own error beside the draft", async () => {
+  const reason = "Target changed. Select it again.";
+  const prior = {
+    ...view,
+    version: 2,
+    problem: reason,
+    turns: [
+      {
+        requestID: "previous",
+        question: "old",
+        answer: "",
+        status: "failed",
+        investigation: true,
+        run: { scopeLabel: "Namespace shop", partial: true, steps: 1, stopReason: reason },
+      },
+    ],
+  };
+  api.ViewChat.mockResolvedValue(prior);
+  await act(async () => chat.open());
+  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  api.StartInvestigation.mockResolvedValue({ ...prior, version: 3, problem: "", activeRequestID: "next" });
+  api.ViewChat.mockResolvedValue({ ...prior, version: 4 });
+  await enter();
+  expect(chat.current?.draft).toBe("why?");
+  expect(host.querySelector('.chat-body > [role="alert"]')?.textContent).toBe(reason);
+  expect(host.querySelector('.chat-history [role="alert"]')?.textContent).toBe(reason);
+});
+test("successful new text submission clears expensive depth", async () => {
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
+  await choose("Investigation depth", "deep");
+  await click("Done");
+  await click("Text only");
+  expect(chat.depth).toBe("quick");
+});
+test("streaming rejection takes precedence over unsupported tools", async () => {
+  api.ViewChat.mockResolvedValue({ ...view, version: 2, capabilities: { tools: "unsupported", streaming: "unsupported" } });
+  await act(async () => chat.open());
+  expect(host.textContent).toContain("does not support streaming");
+  expect(host.textContent).not.toContain("Use Text only or");
+});
+
+test("keeps warnings visible and folds completed reads and sent steps away from the answer", async () => {
+  api.ViewChat.mockResolvedValue({
+    ...view,
+    version: 2,
+    turns: [
+      {
+        requestID: "completed",
+        question: "How many?",
+        answer: "Found **0 pods** [E1]. Unknown [E9].",
+        model: "m",
+        status: "complete",
+        investigation: true,
+        run: {
+          scopeLabel: "Namespace shop",
+          partial: true,
+          unverified: true,
+          depth: "quick",
+          stopReason: "Completed",
+          activity: ["discover · E1"],
+          steps: 2,
+          evidenceIDs: ["E1"],
+        },
+      },
+    ],
+  });
+  await act(async () => chat.open());
+  const details = host.querySelector<HTMLDetailsElement>(".run-activity details")!;
+  expect(details.open).toBe(false);
+  expect(details.textContent).toMatch(/discover · E1.*Evidence E1.*Sent 1.*Sent 2/);
+  expect(details.textContent).not.toMatch(/Partial coverage|Unverified answer/);
+  expect(host.textContent).toMatch(/Partial coverage.*Unverified answer/);
+  expect(host.querySelector(".chat-turn p strong")?.textContent).toBe("0 pods");
+  expect(host.querySelectorAll(".chat-turn button")).toHaveLength(1);
+  expect(host.textContent).not.toContain("65536 bytes");
+});
+
+test("shows the draft byte count near the limit", async () => {
+  await act(async () => chat.draft("😀".repeat(16000)));
+  expect(host.textContent).toContain("64000 / 65536 bytes");
+});

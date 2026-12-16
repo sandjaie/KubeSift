@@ -45,6 +45,7 @@ function useRead<T>(key: string, read: (id: string) => Promise<T>): Load<T> {
 }
 
 export function APIResourceBrowser({
+  onVisibleResource,
   connection,
   namespace,
   route,
@@ -60,6 +61,7 @@ export function APIResourceBrowser({
   onResize,
   onCommit,
 }: {
+  onVisibleResource?: (ref?: import("../../bindings/internal/kube/models").ResourceRef, plural?: string) => void;
   connection: ConnectionRef;
   namespace: string;
   route?: CatalogSeed;
@@ -124,6 +126,14 @@ export function APIResourceBrowser({
   const rows = (inventory.data?.items ?? []).filter((r) => r.resource.name.toLowerCase().includes(filter.trim().toLowerCase()));
   const capture =
     manifestDetail || createdDetailID || (liveDescriptor && (!inventory.error || active?.openedFromCreate)) ? active?.capture : undefined;
+  const selectedRef = liveDescriptor && !manifestDetail && !createdDetailID ? capture?.resource : undefined;
+  useLayoutEffect(() => {
+    if (selectedRef) {
+      const { connection, group, version, kind, resource, namespace, name, uid } = selectedRef;
+      onVisibleResource?.({ connection, apiVersion: group ? group + "/" + version : version, kind, namespace, name, uid }, resource);
+    }
+    return () => onVisibleResource?.();
+  }, [onVisibleResource, selectedRef]);
   const patch = (next: Partial<CatalogSeed>) => {
     if (active) onRoute({ ...active, ...next });
   };

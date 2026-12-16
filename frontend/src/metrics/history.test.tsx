@@ -32,7 +32,10 @@ test("loads once on opening and cancels on range change and collapse", async () 
   api.HistorySource.mockResolvedValue({ origin: "https://fixture.test", revision: "r1", mode: "cluster", cluster: "a" });
   api.ReadHistoricalMetrics.mockImplementation(() => new Promise(() => {}));
   const resource = { connection: { id: "a", generation: 1 }, kind: "Pod", apiVersion: "v1", namespace: "test", name: "pod", uid: "uid" };
-  await act(async () => root.render(<HistoricalUsage resource={resource} connection="A" containers={["app", "sidecar"]} />));
+  const onHistory = vi.fn();
+  await act(async () =>
+    root.render(<HistoricalUsage onHistory={onHistory} resource={resource} connection="A" containers={["app", "sidecar"]} />),
+  );
   expect(api.ReadHistoricalMetrics).not.toHaveBeenCalled();
   const toggle = host.querySelector("button")!;
   await act(async () => toggle.click());
@@ -44,7 +47,9 @@ test("loads once on opening and cancels on range change and collapse", async () 
   });
   expect(api.CancelWorkloadRead).toHaveBeenCalledTimes(1);
   expect(api.ReadHistoricalMetrics.mock.calls[1]?.[1].preset).toBe("6h");
+  expect(onHistory).toHaveBeenLastCalledWith({ resource, name: "app", window: "6h" });
   await act(async () => toggle.click());
+  expect(onHistory).toHaveBeenLastCalledWith();
   expect(api.CancelWorkloadRead).toHaveBeenCalledTimes(2);
   await act(async () => root.unmount());
 });

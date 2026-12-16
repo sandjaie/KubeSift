@@ -73,3 +73,11 @@ func TestChatHelp(t *testing.T) {
 		t.Fatal("hint leak")
 	}
 }
+
+func TestTextOnlyDeploymentGuidance(t *testing.T) {
+	b := binding{endpoint: claude, identity: identity}
+	p, err := buildRequest(b, "model", "what deployments are failing?", nil, Hints{b.target(), "Overview", "Pod"})
+	if err != nil || !bytes.Contains(p.body, []byte("Investigate")) || !bytes.Contains(p.body, []byte("navigation hints")) || bytes.Contains(p.body, []byte(`"tools"`)) {
+		t.Fatal("plain chat must direct live questions to review without treating the visible kind as a restriction", err)
+	}
+}

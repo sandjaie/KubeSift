@@ -57,7 +57,7 @@ Allow one active request per thread. Associate each event with a thread and requ
 
 Build on the first PR's thread identity, request construction and cancellation. New chat now creates an independent empty thread under the selected target. Keep the prior thread available until deleted or the app quits. Reopening one restores its own model, draft, transcript, scroll position and pending response. Use local default titles such as “Chat 1”. Support rename, search within the selected target's titles and messages, and confirmed deletion. Keep titles and search local. Deleting the active thread cancels its work, removes its payloads and returns to an empty state. Switching threads never redirects a running stream.
 
-Expand the same conversation into the current app window. Restore the sidebar without losing the underlying page, selected resource, tabs, dock, draft or stream. Consolidate Providers and Cluster assignments under Settings → AI. Keep existing setup and cluster shortcuts working. Remove the redundant Choose cluster header button. The KubeSift wordmark still opens the cluster list. See the [layout reference](../../ux/mocks/index.html#ask-ai).
+Expand the same conversation into the current app window. Restore the sidebar without losing the underlying page, selected resource, tabs, dock, draft or stream. Keep Providers under Settings → AI. Place View clusters beside Settings and include the same shortcut within Settings. Follow the [cluster access design](2026-12-15-cluster-access-design.md) for Manage. The KubeSift wordmark still opens the cluster list. See the [layout reference](../../ux/mocks/index.html#ask-ai).
 
 ## Verification required before each merge
 

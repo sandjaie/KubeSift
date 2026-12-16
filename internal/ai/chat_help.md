@@ -1,8 +1,8 @@
 # KubeSift help v2
 ## Setup
-Open Settings → AI → Providers → Add API Key. Choose a provider, enter the key there and select or type a model. Check Cluster assignments.
+Open Settings → AI → Providers → Add API Key. Choose a provider, enter the key there and select or type a model. Use View clusters → Manage to choose a profile or model for one cluster.
 ## Clusters
-Click the KubeSift wordmark and select the context from its source. Use the cluster tabs to return to an open workspace.
+Select View clusters beside Settings or click the KubeSift wordmark. Click a cluster to connect. Manage edits its label and AI preferences without connecting. Use the cluster tabs to return to an open workspace.
 ## Events
 Open the resource detail and select Events where available. Check recent warnings and their timestamps.
 ## Logs

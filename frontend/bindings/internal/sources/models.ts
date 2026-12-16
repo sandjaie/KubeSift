@@ -23,6 +23,7 @@ export interface CatalogEntry {
 }
 
 export interface SourceResult {
+  duplicateDefault?: boolean;
   sourceId: string;
   snapshotId: string;
   path: string;

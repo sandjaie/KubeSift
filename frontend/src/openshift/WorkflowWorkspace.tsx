@@ -4,7 +4,7 @@ Used by: The workspace and command palette destinations.
 Responsibilities: Separate named lookup, bounded inventory and related Service inspection.
 Important: All reads carry the original connection and scope. Leaving discards outstanding replies.
 */
-import { useState, useEffect, useRef } from "react";
+import { useLayoutEffect, useState, useEffect, useRef } from "react";
 import { api, message, type ConnectionRef } from "../connections/api";
 import type { APIResourceDescriptor, WorkflowItem, WorkflowQuery, RouteService } from "../../bindings/internal/kube/models";
 import { readRequest } from "../workloads/api";
@@ -22,6 +22,7 @@ export function destination(d: APIResourceDescriptor): Workflow {
   return "Operators";
 }
 export function WorkflowWorkspace(props: {
+  onVisibleResource?: (ref?: import("../../bindings/internal/kube/models").ResourceRef, plural?: string) => void;
   connection: ConnectionRef;
   namespace: string;
   projectUID: string;
@@ -38,6 +39,7 @@ export function WorkflowWorkspace(props: {
   return desc && <WorkflowBrowser key={desc.kind} {...props} desc={desc} choose={choose} />;
 }
 function WorkflowBrowser({
+  onVisibleResource,
   connection,
   namespace,
   projectUID,
@@ -51,6 +53,7 @@ function WorkflowBrowser({
   results,
   openGeneric,
 }: {
+  onVisibleResource?: (ref?: import("../../bindings/internal/kube/models").ResourceRef, plural?: string) => void;
   connection: ConnectionRef;
   namespace: string;
   projectUID: string;
@@ -141,6 +144,11 @@ function WorkflowBrowser({
     }
   }
   const [linked, setLinked] = useState<WorkflowItem>();
+  const selected = linked?.resource ?? service?.resource ?? item?.resource;
+  useLayoutEffect(() => {
+    onVisibleResource?.(selected);
+    return () => onVisibleResource?.();
+  }, [onVisibleResource, selected]);
   async function openLink(link: NonNullable<WorkflowItem["links"]>[number]) {
     if (!item) return;
     const n = ++serial.current;

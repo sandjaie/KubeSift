@@ -87,6 +87,9 @@ func TestHistoricalMetricsRead(t *testing.T) {
 			backend := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				i := calls.Add(1)
 				q := r.URL.Query()
+				if q.Get("end") != fmt.Sprint(now.Unix()/30*30) {
+					t.Error("shifted history interval")
+				}
 				if q.Get("limit") != "2" || q.Get("step") != "30" || r.URL.Path != "/api/v1/query_range" || r.Header.Get("Authorization") != "Bearer fixture" {
 					t.Error("incorrect provider request")
 				}
@@ -161,7 +164,7 @@ func TestHistoricalMetricsRead(t *testing.T) {
 				}
 				done := make(chan error, n)
 				for range n {
-					go func() { _, err := s.readHistoricalMetrics(context.Background(), r, now); done <- err }()
+					go func() { _, err := s.ReadHistoricalMetricsAt(context.Background(), r, now); done <- err }()
 					select {
 					case <-started:
 					case <-time.After(3 * time.Second):
@@ -169,7 +172,7 @@ func TestHistoricalMetricsRead(t *testing.T) {
 					}
 				}
 				if n == 2 {
-					if _, err := s.readHistoricalMetrics(context.Background(), r, now); err == nil {
+					if _, err := s.ReadHistoricalMetricsAt(context.Background(), r, now); err == nil {
 						t.Fatal("queued excess work")
 					}
 				}
@@ -191,7 +194,7 @@ func TestHistoricalMetricsRead(t *testing.T) {
 				}
 				return
 			}
-			out, err := s.readHistoricalMetrics(context.Background(), r, now)
+			out, err := s.ReadHistoricalMetricsAt(context.Background(), r, now)
 			switch scenario {
 			case "gone":
 				if err == nil || !strings.Contains(err.Error(), "stale_target") || calls.Load() != 0 {

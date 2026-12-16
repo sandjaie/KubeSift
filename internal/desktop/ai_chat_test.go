@@ -149,7 +149,7 @@ func TestAIChatInvalidationOnImplicitReload(t *testing.T) {
 				// The stale identity must stop approval before a trust store is needed.
 				s.explorer.core = &Service{auth: &lazyAuth{}}
 				s.explorer.core.auth.once.Do(func() {})
-				e = s.explorer.ApproveHelper(target.SourceID, target.SnapshotID, target.Context, "unused")
+				_, e = s.explorer.ApproveHelper(target.SourceID, target.SnapshotID, target.Context, "unused")
 			}
 			if e == nil || !strings.Contains(e.Error(), "changed") {
 				t.Fatalf("expected stale target, got %v", e)

@@ -18,7 +18,7 @@ Use the existing Settings page and cluster shortcuts with one source of assignme
 
 ## Approved interaction
 
-Keep the existing header, settings hierarchy, appearance controls, spacing, focus styles and light and dark tokens. Insert AI Providers and Cluster assignments before Appearance. Leave existing settings available. The preview's sample controls and conversation simulator are design aids only.
+Keep the existing header, settings hierarchy, appearance controls, spacing, focus styles and light and dark tokens. Place AI Providers before Appearance. The [cluster access update](2026-12-15-cluster-access-design.md) moves all cluster controls to View clusters. Leave existing settings available. The preview's sample controls and conversation simulator are design aids only.
 
 ### Add and edit
 
@@ -33,14 +33,14 @@ Keep the existing header, settings hierarchy, appearance controls, spacing, focu
 
 Show each current context, enough source information to distinguish duplicate names, its effective profile and model or reason unavailable, and one selector. The choices are **Application default**, a specific named profile, or **Disable AI**. A missing default means unavailable. With many contexts keep assignments searchable and bounded so later settings remain reachable.
 
-Applying the selector in Settings and saving **AI settings** on a cluster card update the same record. The shortcut must be a sibling control that does not connect, switch contexts or nest buttons. Show the effective selection in both places. A failed write retains the previous state and explains how to retry.
+Open **Manage** on the cluster card to save its assignment and optional profile-specific model. The shortcut must be a sibling control that does not connect, switch contexts or nest buttons. Show the effective selection on the card and in Manage. A failed write retains the previous state and explains how to retry.
 
 A disabled, unavailable or stale binding cannot use another credential. Display a review action for an identity change. Explicitly selecting a valid option against the current identity resolves it. No credentials, model requests or cluster calls are needed to display assignments.
 
 Two lifecycle rules keep the common setup short and preserve explicit restrictions.
 
 - Untouched contexts inherit without a stored assignment. Listing contexts and saving a first profile create no per-context records. Any deliberate selection, including returning to Application default, persists the reviewed fingerprint. A changed fingerprint on any recorded choice blocks routing until review. Use a separate Review action even when the desired choice is already selected. Later investigations must pin their actual target identity independently of these preferences.
-- Under Cluster assignments, show a compact **Unavailable contexts** group only when saved bindings lack a current source or context. Identify them by saved context name and a nonsecret source identifier. Permit changing an unavailable pinned binding to Disable AI with confirmation so its profile can be removed. Retain the restriction and original identity. Require the current source and a fresh identity review to enable AI or choose another profile. Include these bindings in affected-cluster lists.
+- On the Clusters page, show a compact **Unavailable clusters** group only when saved bindings lack a current source or context. Identify them by saved context name and a nonsecret source identifier. Permit changing an unavailable pinned binding to Disable AI with confirmation so its profile can be removed. Retain the restriction and original identity. Require the current source and a fresh identity review to enable AI or choose another profile. Include these bindings in affected-cluster lists.
 
 ### Ask AI boundary
 

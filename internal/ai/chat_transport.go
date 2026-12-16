@@ -34,6 +34,9 @@ func (a activityReader) Read(p []byte) (int, error) {
 	return n, e
 }
 func (s *Service) stream(parent context.Context, b binding, p prepared, key string, emit func(string) error) error {
+	return s.streamWith(parent, b, p, key, func(r io.Reader) error { return decodeChat(r, b.endpoint.Provider, emit) })
+}
+func (s *Service) streamWith(parent context.Context, b binding, p prepared, key string, decode func(io.Reader) error) error {
 	if !validKey(key) || strings.Contains(p.url, key) || bytes.Contains(p.body, []byte(key)) {
 		return unsafeText
 	}
@@ -80,6 +83,9 @@ func (s *Service) stream(parent context.Context, b binding, p prepared, key stri
 	case 401, 403:
 		return errors.New("Access denied. Review the profile key and model permissions.")
 	case 400, 404, 405, 422:
+		if rejected := rejectedFeature(res.Body); rejected != nil {
+			return rejected
+		}
 		return errors.New("Unsupported model or streaming endpoint. Check the model ID and gateway protocol.")
 	case 429:
 		return errors.New("Rate limited. Wait before retrying.")
@@ -93,7 +99,7 @@ func (s *Service) stream(parent context.Context, b binding, p prepared, key stri
 	if e != nil || media != "text/event-stream" {
 		return invalidStream
 	}
-	e = decodeChat(activityReader{res.Body, timer, idle}, b.endpoint.Provider, emit)
+	e = decode(activityReader{res.Body, timer, idle})
 	if ctx.Err() != nil {
 		return chatTimeout
 	}

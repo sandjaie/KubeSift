@@ -114,6 +114,8 @@ test("ignores late search and picker results", async () => {
         catalog = resolve;
       }),
   );
+  await click("Chat settings");
+  expect(api.discover).not.toHaveBeenCalled();
   await click("Refresh");
   api.ListChats.mockImplementationOnce(
     () =>
