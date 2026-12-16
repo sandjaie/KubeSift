@@ -8,7 +8,7 @@ package ai
 
 import (
 	_ "embed"
-	"encoding/json"
+
 	"errors"
 	"slices"
 	"strings"
@@ -77,15 +77,10 @@ type message struct {
 
 func buildRequest(b binding, model, question string, history []Turn, h Hints) (prepared, error) {
 	var p prepared
-	ep, err := canonical(b.endpoint)
+	a, err := adapterFor(b.endpoint.Provider)
 	if err != nil {
 		return p, err
 	}
-	suffix := "/v1/chat/completions"
-	if ep.Provider == "claude" {
-		suffix = "/v1/messages"
-	}
-	p.url = ep.BaseURL + suffix
 	if !modelOK(model) || strings.TrimSpace(question) == "" {
 		return p, errors.New("Enter a model ID and a question.")
 	}
@@ -94,19 +89,13 @@ func buildRequest(b binding, model, question string, history []Turn, h Hints) (p
 	}
 	system := guidance(b, question, h)
 	messages := []message{{"user", question}}
-	encode := func() []byte {
-		body := map[string]any{"model": model, "stream": true}
-		if b.endpoint.Provider == "claude" {
-			body["system"] = system
-			body["max_tokens"] = 2048
-			body["messages"] = messages
-		} else {
-			body["messages"] = append([]message{{"system", system}}, messages...)
-		}
-		data, _ := json.Marshal(body)
-		return data
+	encode := func() (prepared, error) {
+		return a.encode(b.endpoint, modelRound{Model: model, System: system, Messages: messages, Mode: roundText})
 	}
-	p.body = encode()
+	p, err = encode()
+	if err != nil {
+		return prepared{}, err
+	}
 	if len(p.body) > maxRequest {
 		return prepared{}, errors.New("Shorten the question to fit the 64 KiB request limit.")
 	}
@@ -122,8 +111,11 @@ func buildRequest(b binding, model, question string, history []Turn, h Hints) (p
 			continue
 		}
 		messages = append([]message{{"user", t.Question}, {"assistant", t.Answer}}, messages...)
-		next := encode()
-		if len(next) > maxRequest {
+		next, e := encode()
+		if e != nil {
+			return prepared{}, e
+		}
+		if len(next.body) > maxRequest {
 			p.omitted++
 			full = true
 			continue
@@ -131,7 +123,7 @@ func buildRequest(b binding, model, question string, history []Turn, h Hints) (p
 		if checkText(t.Answer) != nil || checkText(t.Question) != nil {
 			return prepared{}, unsafeText
 		}
-		p.body = next
+		p.body = next.body
 	}
 	return p, nil
 }

@@ -9,6 +9,7 @@ package ai
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"mime"
@@ -34,7 +35,45 @@ func (a activityReader) Read(p []byte) (int, error) {
 	return n, e
 }
 func (s *Service) stream(parent context.Context, b binding, p prepared, key string, emit func(string) error) error {
-	return s.streamWith(parent, b, p, key, func(r io.Reader) error { return decodeChat(r, b.endpoint.Provider, emit) })
+	_, err := s.round(parent, b, p, key, roundText, emit)
+	return err
+}
+
+func decodeResponse(src io.Reader, p Provider, mode roundMode, key string, emit func(string) error) (modelReply, error) {
+	a, err := adapterFor(p)
+	if err != nil {
+		return modelReply{}, err
+	}
+	gate := outputGate{key: key}
+	r, err := a.decode(src, mode, gate.push, emit)
+	if err != nil {
+		return modelReply{}, err
+	}
+	for _, c := range r.Calls {
+		if !json.Valid(c.Arguments) {
+			return modelReply{}, invalidCall
+		}
+		if checkText(c.ID) != nil || checkText(c.Name) != nil || key != "" && (strings.Contains(c.ID, key) || strings.Contains(c.Name, key)) || safeJSON(c.Arguments, key, true) != nil {
+			return modelReply{}, unsafeText
+		}
+	}
+	return r, nil
+}
+
+func (s *Service) round(ctx context.Context, b binding, p prepared, key string, mode roundMode, emit func(string) error) (modelReply, error) {
+	if len(p.body) > maxRequest || safeJSON(p.body, key, true) != nil {
+		return modelReply{}, unsafeText
+	}
+	var out modelReply
+	err := s.streamWith(ctx, b, p, key, func(r io.Reader) error {
+		var e error
+		out, e = decodeResponse(r, b.endpoint.Provider, mode, key, emit)
+		return e
+	})
+	if err != nil {
+		return modelReply{}, err
+	}
+	return out, nil
 }
 func (s *Service) streamWith(parent context.Context, b binding, p prepared, key string, decode func(io.Reader) error) error {
 	if !validKey(key) || strings.Contains(p.url, key) || bytes.Contains(p.body, []byte(key)) {

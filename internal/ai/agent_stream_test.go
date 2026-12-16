@@ -7,6 +7,8 @@ Important: Keep private data local and use explicit targets.
 package ai
 
 import (
+	inv "github.com/sandjaie/KubeSift/internal/investigation"
+	"io"
 	"strings"
 	"testing"
 )
@@ -124,4 +126,22 @@ func TestAgentClaudeStopReason(t *testing.T) {
 			t.Fatal(reason, err)
 		}
 	}
+}
+
+func decodeAgent(r io.Reader, p Provider, key string) (modelReply, error) {
+	reply, e := decodeResponse(r, p, roundTools, key, nil)
+	if e != nil {
+		return modelReply{}, e
+	}
+	seen := map[string]bool{}
+	for _, c := range reply.Calls {
+		if seen[c.ID] {
+			return modelReply{}, repeatedCall
+		}
+		seen[c.ID] = true
+		if _, err := inv.Parse(inv.Call(c)); err != nil {
+			return modelReply{}, invalidCall
+		}
+	}
+	return reply, nil
 }

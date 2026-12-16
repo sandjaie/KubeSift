@@ -125,7 +125,11 @@ func (w *agentWorker) loop(p prepared) error {
 		}); e != nil {
 			return e
 		}
-		reply, e := w.a.s.agentTurn(w.ctx, b, p, key)
+		mode := roundTools
+		if remaining == 0 {
+			mode = roundFinal
+		}
+		reply, e := w.a.s.round(w.ctx, b, p, key, mode, nil)
 		if err := w.update(func(_ *thread, _ *record, _ *Turn) { w.a.caps.observe(b, w.q.Model, len(reply.Calls), e) }); err != nil {
 			return err
 		}
@@ -156,7 +160,7 @@ func (w *agentWorker) loop(p prepared) error {
 				return repeatedCall
 			}
 			seen[c.ID] = true
-			reads[i], e = inv.Parse(c)
+			reads[i], e = inv.Parse(inv.Call(c))
 			if e != nil {
 				return invalidCall
 			}

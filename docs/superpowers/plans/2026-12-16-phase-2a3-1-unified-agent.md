@@ -79,7 +79,7 @@ if _, err := inv.Parse(unknownFieldCall); err == nil { t.Fatal("open input") }
 - `modelRound` holds model, system text, ordered `[]message`, checked `[]toolSpec` (name, description and closed JSON schema), `[]modelStep`, remaining calls and mode (`text`, `tools`, `final`). `modelReply` holds screened text, ordered calls, finish reason and optional usage. A `modelCall` holds `ID, Name string` and `Arguments json.RawMessage`. A step pairs each accepted call with a checked result body and the same ID. Do not pass a native snapshot, route credential or `inv.Run` to the adapter.
 - Use the Claude Messages and OpenAI-compatible Chat Completions implementations, with separate OpenAI and OpenRouter bindings. Reuse the current frame reader, output gate, limits and HTTP transport.
 
-- [ ] Write `TestProviderRound` across three profiles, both Claude auth methods and custom HTTPS endpoints. Reuse `agentPair` and `claudeCall`. Test direct answers, byte-split arguments, correlation, refusal, invalid ordering, usage when supplied, truncated streams, rejected controls and synthetic secrets split across chunks.
+- [x] Write `TestProviderRound` across three profiles, both Claude auth methods and custom HTTPS endpoints. Reuse `agentPair` and `claudeCall`. Test direct answers, byte-split arguments, correlation, refusal, invalid ordering, usage when supplied, truncated streams, rejected controls and synthetic secrets split across chunks.
 
 ```go
 if len(reply.Calls) != wantCalls || reply.Calls[0].ID != "first" { t.Fatal("lost call order") }
@@ -87,11 +87,11 @@ if bytes.Contains(body, []byte("local-only")) || !json.Valid(body) { t.Fatal("un
 if !errors.Is(err, incompleteAgent) || len(partial.Calls) != 0 { t.Fatal("partial dispatch") }
 ```
 
-- [ ] Run `go test ./internal/ai -run 'Test(ProviderRound|AgentStream|AgentWire|AgentLastRead|ChatStream|RejectedToolControls|ModelCapabilities)' -count=1`. Expect the missing adapter or new assertion to fail.
-- [ ] Implement the adapter contract. Keep plain text streaming through the output gate. Hold tool-round prose until completion. Preserve single-read controls for the official OpenAI route and final-answer controls per protocol. Treat missing usage as unknown. Translate safe failures without including raw provider bodies.
-- [ ] Adapt existing builders and workers to use these codecs. Keep argument validation and projection at the caller boundary during migration. Keep the unknown-tool regression at that boundary when moving semantic checks out of stream decoding. Charge no calls or new submissions for translation.
-- [ ] Rerun the focused command and `go test ./internal/ai -count=1`. Expect PASS for both ordinary chat and investigation.
-- [ ] Commit `refactor: phase2a3.1-task2 isolate provider request and response formats`.
+- [x] Run `go test ./internal/ai -run 'Test(ProviderRound|AgentStream|AgentWire|AgentLastRead|ChatStream|RejectedToolControls|ModelCapabilities)' -count=1`. Expect the missing adapter or new assertion to fail.
+- [x] Implement the adapter contract. Keep plain text streaming through the output gate. Hold tool-round prose until completion. Preserve single-read controls for the official OpenAI route and final-answer controls per protocol. Treat missing usage as unknown. Translate safe failures without including raw provider bodies.
+- [x] Adapt existing builders and workers to use these codecs. Keep argument validation and projection at the caller boundary during migration. Keep the unknown-tool regression at that boundary when moving semantic checks out of stream decoding. Charge no calls or new submissions for translation.
+- [x] Rerun the focused command and `go test ./internal/ai -count=1`. Expect PASS for both ordinary chat and investigation.
+- [x] Commit `refactor: phase2a3.1-task2 isolate provider request and response formats`.
 
 ### Task 3 · Bind the tool registry and exercise a second source
 

@@ -157,16 +157,12 @@ func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, 
 		return
 	}
 	a.emit(started)
-	gate := outputGate{key: key}
 	var last time.Time
-	publish := func(chunk string, final bool) error {
+	publish := func(text string) error {
 		if ctx.Err() != nil {
 			return chatTimeout
 		}
-		text, e := gate.push(chunk, final)
-		if e != nil || text == "" {
-			return e
-		}
+
 		a.mu.Lock()
 		t := a.threads[id]
 		if t == nil || t.ActiveRequestID != req {
@@ -183,10 +179,5 @@ func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, 
 		a.emit(ev)
 		return nil
 	}
-	err = a.s.stream(ctx, b, p, key, func(text string) error { return publish(text, false) })
-	if err == nil || err == invalidStream || err == chatTransport {
-		if e := publish("", true); e != nil {
-			err = e
-		}
-	}
+	err = a.s.stream(ctx, b, p, key, publish)
 }

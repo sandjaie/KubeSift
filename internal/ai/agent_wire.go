@@ -26,10 +26,7 @@ type Investigation struct {
 	Scope             inv.Scope `json:"scope"`
 	ConfirmedEndpoint *Endpoint `json:"confirmedEndpoint"`
 }
-type agentReply struct {
-	Text  string
-	Calls []inv.Call
-}
+type agentReply = modelReply
 type agentStep struct {
 	Reply   agentReply
 	Results []inv.Result
@@ -63,70 +60,33 @@ func agentRequest(b binding, q Investigation, steps []agentStep, remaining int) 
 	scope["remainingCalls"] = remaining
 	data, _ := json.Marshal(scope)
 	sys := agentInstruction + "\nReviewed scope " + string(data)
-	claude := b.endpoint.Provider == "claude"
-	body := wire{"model": q.Model, "stream": true}
-	var msgs, tools []wire
+	a, e := adapterFor(b.endpoint.Provider)
+	if e != nil {
+		return prepared{}, e
+	}
+	r := modelRound{Model: q.Model, System: sys, Messages: []message{{"user", q.Question}}, Mode: roundTools, Remaining: remaining}
 	if remaining == 0 {
-		sys += "\nNo further reads are allowed. Give a final answer from the evidence already collected. State which parts of the question remain unanswered."
-		if claude {
-			body["tool_choice"] = wire{"type": "none"}
-		} else {
-			body["tool_choice"] = "none"
-		}
-	} else if remaining == 1 && b.endpoint.Provider == "openai" && b.endpoint.BaseURL == providers["openai"].base {
-		body["parallel_tool_calls"] = false
+		r.Mode = roundFinal
+		r.System += "\nNo further reads are allowed. Give a final answer from the evidence already collected. State which parts of the question remain unanswered."
 	}
-	if claude {
-		body["system"] = sys
-		body["max_tokens"] = 2048
-	} else {
-		msgs = append(msgs, wire{"role": "system", "content": sys})
+	for _, d := range inv.Definitions() {
+		r.Tools = append(r.Tools, toolSpec(d))
 	}
-	msgs = append(msgs, wire{"role": "user", "content": q.Question})
-	for _, t := range inv.Definitions() {
-		schema := t.Schema
-		f := wire{"name": t.Name, "description": t.Description}
-		if claude {
-			f["input_schema"] = schema
-			tools = append(tools, f)
-		} else {
-			f["parameters"] = schema
-			tools = append(tools, wire{"type": "function", "function": f})
-		}
-	}
-	seen := map[string]bool{}
 	for _, step := range steps {
 		if len(step.Reply.Calls) == 0 || len(step.Results) != len(step.Reply.Calls) {
 			return prepared{}, unsupportedAgent
 		}
-		var calls, results []wire
+		var pairs modelStep
 		for i, c := range step.Reply.Calls {
-			if _, err := inv.Parse(c); err != nil || seen[c.ID] {
-				return prepared{}, unsupportedAgent
-			}
-			seen[c.ID] = true
 			out, err := inv.Project(inv.Snapshot{Result: step.Results[i]})
 			if err != nil {
 				return prepared{}, err
 			}
-			if claude {
-				calls = append(calls, wire{"type": "tool_use", "id": c.ID, "name": c.Name, "input": c.Arguments})
-				results = append(results, wire{"type": "tool_result", "tool_use_id": c.ID, "content": string(out)})
-			} else {
-				calls = append(calls, wire{"type": "function", "id": c.ID, "function": wire{"name": c.Name, "arguments": string(c.Arguments)}})
-				results = append(results, wire{"role": "tool", "tool_call_id": c.ID, "content": string(out)})
-			}
+			pairs = append(pairs, modelResult{c, out})
 		}
-		if claude {
-			msgs = append(msgs, wire{"role": "assistant", "content": calls}, wire{"role": "user", "content": results})
-		} else {
-			msgs = append(msgs, wire{"role": "assistant", "tool_calls": calls})
-			msgs = append(msgs, results...)
-		}
+		r.Steps = append(r.Steps, pairs)
 	}
-	body["messages"] = msgs
-	body["tools"] = tools
-	p.body, e = json.Marshal(body)
+	p, e = a.encode(b.endpoint, r)
 	if e != nil || len(p.body) > maxRequest {
 		return prepared{}, errors.New("Investigation reached the 64 KiB request limit. Coverage is incomplete.")
 	}

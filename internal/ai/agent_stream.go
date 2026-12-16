@@ -7,10 +7,9 @@ Important: Keep private data local and use explicit targets.
 package ai
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
-	inv "github.com/sandjaie/KubeSift/internal/investigation"
+
 	"io"
 	"strings"
 )
@@ -18,23 +17,10 @@ import (
 var incompleteAgent = errors.New("Investigation response was incomplete. Check the connection or gateway and retry.")
 var declinedAgent = errors.New("The provider declined the investigation. Rephrase the question.")
 
-func (s *Service) agentTurn(ctx context.Context, b binding, p prepared, key string) (out agentReply, err error) {
-	if len(p.body) > maxRequest || safeJSON(p.body, key, true) != nil {
-		return agentReply{}, unsafeText
-	}
-	err = s.streamWith(ctx, b, p, key, func(r io.Reader) error { var e error; out, e = decodeAgent(r, b.endpoint.Provider, key); return e })
-	if err == invalidStream {
-		return agentReply{}, unsupportedAgent
-	}
-	if err != nil {
-		return agentReply{}, err
-	}
-	return out, nil
-}
-
 type agentDecoder struct {
+	usage   *tokenUsage
 	text    strings.Builder
-	calls   [60]inv.Call
+	calls   [60]modelCall
 	count   int
 	finish  string
 	started bool
@@ -42,7 +28,7 @@ type agentDecoder struct {
 	index   int
 }
 
-func decodeAgent(r io.Reader, p Provider, key string) (agentReply, error) {
+func decodeTools(r io.Reader, p Provider, check func(string, bool) (string, error)) (modelReply, error) {
 	var d agentDecoder
 	e := frames(r, func(raw string) error {
 		if p != "claude" && raw == "[DONE]" {
@@ -57,33 +43,19 @@ func decodeAgent(r io.Reader, p Provider, key string) (agentReply, error) {
 		return d.completion(raw)
 	})
 	if e == invalidStream {
-		return agentReply{}, incompleteAgent
+		return modelReply{}, incompleteAgent
 	}
 	if e != nil {
-		return agentReply{}, e
+		return modelReply{}, e
 	}
 	if d.finish == "" || d.block != "" || (d.count == 0) != (d.finish == "stop") || d.count == 0 && strings.TrimSpace(d.text.String()) == "" {
-		return agentReply{}, incompleteAgent
+		return modelReply{}, incompleteAgent
 	}
-	gate := outputGate{key: key}
-	text, e := gate.push(d.text.String(), true)
+	text, e := check(d.text.String(), true)
 	if e != nil {
-		return agentReply{}, e
+		return modelReply{}, e
 	}
-	seen := map[string]bool{}
-	for _, c := range d.calls[:d.count] {
-		if seen[c.ID] {
-			return agentReply{}, repeatedCall
-		}
-		if _, e := inv.Parse(c); e != nil {
-			return agentReply{}, invalidCall
-		}
-		if checkText(c.ID) != nil || key != "" && strings.Contains(c.ID, key) || safeJSON(c.Arguments, key, false) != nil {
-			return agentReply{}, unsafeText
-		}
-		seen[c.ID] = true
-	}
-	return agentReply{text, d.calls[:d.count]}, nil
+	return modelReply{Text: text, Calls: d.calls[:d.count], Finish: d.finish, Usage: d.usage}, nil
 }
 func (d *agentDecoder) appendText(s string) error {
 	if d.text.Len()+len(s) > maxReply {
@@ -118,6 +90,7 @@ func (d *agentDecoder) completion(raw string) error {
 	if json.Unmarshal([]byte(raw), &f) != nil || f.Error != nil && string(f.Error) != "null" {
 		return unsupportedAgent
 	}
+	d.usage = usage(d.usage, f.Usage)
 	if len(f.Choices) == 0 && f.Usage != nil {
 		return nil
 	}
@@ -193,10 +166,12 @@ func (d *agentDecoder) completion(raw string) error {
 }
 func (d *agentDecoder) claude(raw string) error {
 	var f struct {
-		Type  string
-		Index *int
-		Error json.RawMessage
-		Block struct {
+		Usage   json.RawMessage
+		Message struct{ Usage json.RawMessage }
+		Type    string
+		Index   *int
+		Error   json.RawMessage
+		Block   struct {
 			Type, ID, Name, Text string
 			Input                json.RawMessage
 		} `json:"content_block"`
@@ -209,6 +184,7 @@ func (d *agentDecoder) claude(raw string) error {
 	if json.Unmarshal([]byte(raw), &f) != nil || f.Error != nil && string(f.Error) != "null" {
 		return unsupportedAgent
 	}
+	d.usage = usage(usage(d.usage, f.Message.Usage), f.Usage)
 	if f.Type == "ping" {
 		return nil
 	}
