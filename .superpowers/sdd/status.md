@@ -4,7 +4,7 @@ Updated 2026-12-16. Current integration branch is `develop`.
 
 ## Phase 2A.3 · Read-only AI agent
 
-- [Cluster access and compact chat](../../docs/superpowers/plans/2026-12-15-cluster-access.md) · [Validation](../../docs/superpowers/validation/phase-2a3.html#chat-settings) records automated, package and targeted review checks through aa0aa77 on develop base 7071470. Local build 0.5.0.207 opens an investigation review on Enter in a connected cluster chat. General remains text only.
+- [PR #46](https://github.com/sandjaie/KubeSift/pull/46) · [Direct read-only questions](../../docs/superpowers/validation/phase-2a3.html#direct-investigation) passed automated, package and targeted review checks through e2f5c46 on develop base 7071470. In local build 0.5.0.209 Enter and Investigate start scoped reads on enabled clusters. Preview is optional. General remains text only.
 - [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · The user requested a PR before live testing. Keep merge pending for the new unchecked plan items, desktop verification including truncation and complete payload inspection, and three user-deferred live OpenAI cases on synthetic local contexts. Live AKS remains unverified.
 
 - [Investigation design updated](../../docs/architecture/decisions.html#d15). The active plan covers reviewed context, model capability checks and depth limits. [2A.4](../../docs/roadmap/roadmap.html#phase-2a4) owns optional excerpt sharing. [2A.5](../../docs/roadmap/roadmap.html#ai-evaluation) evaluates diagnostic quality and cost.
