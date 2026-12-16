@@ -136,7 +136,9 @@ test("model settings are collapsed and preserve the draft without starting disco
   expect(host.textContent).toContain("Team · inherit");
   expect(host.textContent).toContain("https://api.openai.com");
   expect(host.textContent).toContain("Refresh");
-  await act(async () => toggle.click());
+  expect(host.querySelector('dialog[aria-label="Chat settings"] [aria-label="Model"]')).toBeTruthy();
+  await click("Done");
+  expect(host.querySelector("dialog")).toBeNull();
   expect(host.textContent).not.toContain("Refresh");
   expect(chat.current?.draft).toBe("why?");
   expect(settings.discover).not.toHaveBeenCalled();
@@ -185,6 +187,8 @@ const preview = async () => {
 test("optional preview makes no request and dismiss keeps draft", async () => {
   await preview();
   expect(api.StartInvestigation).not.toHaveBeenCalled();
+  expect(host.querySelectorAll("dialog")).toHaveLength(1);
+  expect(host.querySelector('[aria-label="Model"]')).toBeNull();
   expect(host.textContent).toContain("Investigate once");
   await click("Cancel");
   expect(chat.current?.draft).toBe("why?");
@@ -227,6 +231,8 @@ test("one decision per call and late citation stays with its turn", async () => 
   expect(host.querySelector("dialog")).toBeNull();
   await act(async () => root.render(<Harness generation={3} />));
   expect(host.textContent).toContain("Namespace shop · Pod web");
+  expect(host.querySelector(".run-activity details")?.textContent).not.toContain("Allow once");
+  expect(host.querySelector(".run-activity .ai-confirm")?.textContent).toContain("Allow once");
   await click("Decline");
   expect(api.DecideRead).toHaveBeenCalledWith("a", "run", "permit", false);
   expect(host.querySelectorAll(".chat-turn button")).toHaveLength(1);
@@ -369,8 +375,10 @@ test("depth and optional context are reviewed once and changing either invalidat
   await preview();
   expect(chat.review?.request).toMatchObject({ depth: "quick", hints: { view: "Overview" } });
   expect(host.textContent).toContain("Tools unknown");
-  await choose("Investigation depth", "deep");
+  act(() => chat.setDepth("standard"));
   expect(chat.review).toBeUndefined();
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
+  await choose("Investigation depth", "deep");
   expect(host.textContent).toContain("61 billable requests");
   await choose("Time window", "6h");
   await click("Preview investigation");
@@ -416,6 +424,7 @@ test("budget stops stay visible in the turn", async () => {
 test("successful new text submission clears expensive depth", async () => {
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
   await choose("Investigation depth", "deep");
+  await click("Done");
   await click("Text only");
   expect(chat.depth).toBe("quick");
 });
@@ -424,4 +433,45 @@ test("streaming rejection takes precedence over unsupported tools", async () => 
   await act(async () => chat.open());
   expect(host.textContent).toContain("does not support streaming");
   expect(host.textContent).not.toContain("Use Text only or");
+});
+
+test("keeps warnings visible and folds completed reads and sent steps away from the answer", async () => {
+  api.ViewChat.mockResolvedValue({
+    ...view,
+    version: 2,
+    turns: [
+      {
+        requestID: "completed",
+        question: "How many?",
+        answer: "Found **0 pods** [E1]. Unknown [E9].",
+        model: "m",
+        status: "complete",
+        investigation: true,
+        run: {
+          scopeLabel: "Namespace shop",
+          partial: true,
+          unverified: true,
+          depth: "quick",
+          stopReason: "Completed",
+          activity: ["discover · E1"],
+          steps: 2,
+          evidenceIDs: ["E1"],
+        },
+      },
+    ],
+  });
+  await act(async () => chat.open());
+  const details = host.querySelector<HTMLDetailsElement>(".run-activity details")!;
+  expect(details.open).toBe(false);
+  expect(details.textContent).toMatch(/discover · E1.*Evidence E1.*Sent 1.*Sent 2/);
+  expect(details.textContent).not.toMatch(/Partial coverage|Unverified answer/);
+  expect(host.textContent).toMatch(/Partial coverage.*Unverified answer/);
+  expect(host.querySelector(".chat-turn p strong")?.textContent).toBe("0 pods");
+  expect(host.querySelectorAll(".chat-turn button")).toHaveLength(1);
+  expect(host.textContent).not.toContain("65536 bytes");
+});
+
+test("shows the draft byte count near the limit", async () => {
+  await act(async () => chat.draft("😀".repeat(16000)));
+  expect(host.textContent).toContain("64000 / 65536 bytes");
 });

@@ -6,7 +6,17 @@ Important: Initial focus is cancel; opening a review never executes an action.
 */
 import { useEffect, useRef, type ReactNode } from "react";
 import { identity, type ActionReview } from "../workspace/model";
-export function Modal({ title, children, onCancel }: { title: string; children: ReactNode; onCancel: () => void }) {
+export function Modal({
+  title,
+  children,
+  onCancel,
+  closeLabel = "Cancel",
+}: {
+  title: string;
+  children: ReactNode;
+  onCancel: () => void;
+  closeLabel?: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -48,7 +58,7 @@ export function Modal({ title, children, onCancel }: { title: string; children: 
       <header className="modal-header">
         <h2>{title}</h2>
         <button ref={cancel} onClick={onCancel}>
-          Cancel
+          {closeLabel}
         </button>
       </header>
       {children}

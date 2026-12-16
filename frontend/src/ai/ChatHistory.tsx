@@ -69,11 +69,16 @@ export function ChatHistory({ chat }: { chat: ChatController }) {
             </form>
           ) : (
             <>
-              <button className="chat-link" aria-current={selected === row.threadID} onClick={() => void chat.select(row.threadID)}>
+              <button
+                className="chat-link"
+                title={row.title}
+                aria-current={selected === row.threadID}
+                onClick={() => void chat.select(row.threadID)}
+              >
                 {row.title}
               </button>
               {row.status !== "ready" && <small> · {row.status === "streaming" ? "Responding…" : "Read only"}</small>}
-              <div className="ai-line">
+              <div className="chat-row-actions">
                 <button
                   className="chat-link"
                   aria-label={"Rename " + row.title}

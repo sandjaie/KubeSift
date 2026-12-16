@@ -8,23 +8,27 @@ import { useState } from "react";
 import type { Turn } from "../../bindings/internal/ai/models";
 type Cite = (id: string) => void;
 function inline(s: string, turn: Turn, cite?: Cite) {
-  return s.split("`").map((v, i) =>
-    i % 2 ? (
-      <code key={i}>{v}</code>
-    ) : !cite || !turn.run ? (
-      v
-    ) : (
-      v.split(/(\[E\d+\])/).map((part, j) =>
-        j % 2 && turn.run?.evidenceIDs?.includes(part.slice(1, -1)) ? (
-          <button className="chat-link" key={j} onClick={() => cite(part.slice(1, -1))}>
-            {part}
-          </button>
-        ) : (
-          part
-        ),
-      )
-    ),
-  );
+  function references(text: string) {
+    if (!cite || !turn.run) return text;
+    return text.split(/(\[E\d+\])/).map((part, j) =>
+      j % 2 && turn.run?.evidenceIDs?.includes(part.slice(1, -1)) ? (
+        <button className="chat-link" key={j} onClick={() => cite(part.slice(1, -1))}>
+          {part}
+        </button>
+      ) : (
+        part
+      ),
+    );
+  }
+  return s
+    .split("`")
+    .map((v, i) =>
+      i % 2 ? (
+        <code key={i}>{v}</code>
+      ) : (
+        v.split(/(\*\*[^*]+\*\*)/).map((part, j) => (j % 2 ? <strong key={j}>{references(part.slice(2, -2))}</strong> : references(part)))
+      ),
+    );
 }
 function Code({ text }: { text: string }) {
   const [status, set] = useState("Copy");
@@ -76,9 +80,10 @@ function render(text: string, turn: Turn, cite?: Cite) {
 export function ChatMessage({ turn, cite }: { turn: Turn; cite?: Cite }) {
   return (
     <article className="chat-turn">
-      <strong>You</strong>
-      <p>{turn.question}</p>
-      <strong>{turn.model}</strong>
+      <p className="chat-question" aria-label="You">
+        {turn.question}
+      </p>
+      <strong className="chat-model">{turn.model}</strong>
       {turn.status !== "complete" && <small>{turn.status === "streaming" ? "Responding…" : "Incomplete · " + turn.status}</small>}
       {render(turn.answer, turn, cite)}
     </article>
