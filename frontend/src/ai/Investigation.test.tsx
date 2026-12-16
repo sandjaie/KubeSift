@@ -254,6 +254,7 @@ test("one decision per call and late citation stays with its turn", async () => 
   expect(host.querySelector("dialog")).toBeNull();
   await act(async () => root.render(<Harness generation={3} />));
   expect(host.textContent).toContain("Namespace shop · Pod web");
+  expect(host.querySelector(".chat-notice")?.textContent).toContain("Shares evidence with Team");
   expect(host.querySelector(".run-activity details")?.textContent).not.toContain("Allow once");
   expect(host.querySelector(".run-activity .ai-confirm")?.textContent).toContain("Allow once");
   await click("Decline");

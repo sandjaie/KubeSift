@@ -489,7 +489,7 @@ export function InvestigationPanel({
                   </div>
                 </div>
                 <small className="chat-notice">
-                  {chat.reads && profile && !active
+                  {chat.reads && profile
                     ? `Read-only · Shares evidence with ${profile.name}, including names in scope. Keep secrets out of chat.`
                     : `${profile ? profile.name + " · " : ""}No cluster reads. Keep secrets out of chat.`}
                 </small>
