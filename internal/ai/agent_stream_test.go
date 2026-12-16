@@ -7,7 +7,6 @@ Important: Keep private data local and use explicit targets.
 package ai
 
 import (
-	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"io"
 	"strings"
 	"testing"
@@ -133,15 +132,8 @@ func decodeAgent(r io.Reader, p Provider, key string) (modelReply, error) {
 	if e != nil {
 		return modelReply{}, e
 	}
-	seen := map[string]bool{}
-	for _, c := range reply.Calls {
-		if seen[c.ID] {
-			return modelReply{}, repeatedCall
-		}
-		seen[c.ID] = true
-		if _, err := inv.Parse(inv.Call(c)); err != nil {
-			return modelReply{}, invalidCall
-		}
+	if _, err := nativeRegistry(&agentFixtureAccess{}).validate(reply.Calls, 60); err != nil {
+		return modelReply{}, err
 	}
 	return reply, nil
 }

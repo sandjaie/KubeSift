@@ -16,12 +16,13 @@ import (
 )
 
 type agentWorker struct {
-	a   *Chats
-	ctx context.Context
-	q   Investigation
-	b   binding
-	id  string
-	run *inv.Run
+	registry *toolRegistry
+	a        *Chats
+	ctx      context.Context
+	q        Investigation
+	b        binding
+	id       string
+	run      *inv.Run
 }
 
 func (w *agentWorker) execute(first prepared) {
@@ -100,13 +101,12 @@ func (w *agentWorker) loop(p prepared) error {
 	if e != nil {
 		return e
 	}
-	seen := map[string]bool{}
-	var steps []agentStep
+	var steps []modelStep
 	l := depthLimits(w.q.Depth)
 	remaining := l.calls
 	for n := 0; n <= l.calls; n++ {
 		if n > 0 {
-			p, e = agentRequest(b, w.q, steps, remaining)
+			p, e = agentRequest(b, w.q, w.registry, steps, remaining)
 			if e != nil {
 				return e
 			}
@@ -154,18 +154,11 @@ func (w *agentWorker) loop(p prepared) error {
 		if remaining == 0 {
 			return agentLimit
 		}
-		reads := make([]inv.Read, len(reply.Calls))
-		for i, c := range reply.Calls {
-			if seen[c.ID] {
-				return repeatedCall
-			}
-			seen[c.ID] = true
-			reads[i], e = inv.Parse(inv.Call(c))
-			if e != nil {
-				return invalidCall
-			}
+		reads, e := w.registry.validate(reply.Calls, remaining)
+		if e != nil && e != agentLimit {
+			return e
 		}
-		if len(reads) > remaining {
+		if e == agentLimit {
 			// Do not run or replay any part of an oversized batch. Use one
 			// remaining submission for a summary only if prior results exist.
 			if len(steps) == 0 {
@@ -185,20 +178,20 @@ func (w *agentWorker) loop(p prepared) error {
 		if e = w.update(func(_ *thread, _ *record, v *Turn) { v.Run.RemainingCalls = remaining }); e != nil {
 			return e
 		}
-		step := agentStep{Reply: agentReply{Calls: reply.Calls}}
-		for _, read := range reads {
+		var step modelStep
+		for i, read := range reads {
 			res, e := w.read(read)
 			if e != nil {
 				return e
 			}
-			step.Results = append(step.Results, res)
+			step = append(step, modelResult{reply.Calls[i], res})
 		}
 		steps = append(steps, step)
 	}
 	return agentLimit
 }
-func (w *agentWorker) read(read inv.Read) (inv.Result, error) {
-	var none inv.Result
+func (w *agentWorker) read(read inv.Read) ([]byte, error) {
+	var none []byte
 	if e := w.update(nil); e != nil {
 		return none, e
 	}
@@ -227,7 +220,11 @@ func (w *agentWorker) read(read inv.Read) (inv.Result, error) {
 		if errors.Is(e, inv.ErrDeclined) {
 			reason = "Declined"
 		}
-		return inv.Result{Gap: reason, Partial: true}, w.update(func(_ *thread, _ *record, v *Turn) {
+		data, err := inv.Project(inv.Snapshot{Result: inv.Result{Gap: reason, Partial: true}})
+		if err != nil {
+			return nil, err
+		}
+		return data, w.update(func(_ *thread, _ *record, v *Turn) {
 			v.Run.Partial = true
 			v.Run.Activity = append(v.Run.Activity, read.Action+" · "+reason)
 		})
@@ -239,17 +236,17 @@ func (w *agentWorker) read(read inv.Read) (inv.Result, error) {
 	if e = w.validate(); e != nil {
 		return none, e
 	}
-	s, e := w.a.access.Read(w.ctx, w.run, r)
+	s, e := w.registry.execute(w.ctx, w.run, r)
 	if e != nil {
-		return none, inv.ErrStale
+		return none, e
 	}
 	data, e := inv.Project(s)
-	if e != nil || safeJSON(data, "", false) != nil || len(s.Local) > 16384 || len(s.Target) > 4096 {
+	if e != nil || safeJSON(data, "", false) != nil {
 		return none, unsafeText
 	}
 	x := s.Result
-	ev := EvidenceView{ID: x.ID, Source: x.Source, Target: s.Target, At: x.At.Format(time.RFC3339), Body: string(data), Local: s.Local, Partial: x.Partial}
-	return x, w.update(func(_ *thread, rec *record, v *Turn) {
+	ev := EvidenceView{ID: x.ID, Source: w.registry.sourceID(r.Action) + " · " + x.Source, Target: s.Target, At: x.At.Format(time.RFC3339), Body: string(data), Local: s.Local, Partial: x.Partial}
+	return data, w.update(func(_ *thread, rec *record, v *Turn) {
 		rec.evidence[x.ID] = ev
 		rec.bytes += len(data) + len(ev.Local) + len(ev.Target) + 256
 		u := v.Run

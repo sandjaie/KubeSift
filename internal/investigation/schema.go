@@ -47,3 +47,23 @@ func Definitions() []Definition {
 	}
 	return defs
 }
+
+// ValidAlternateResult accepts only the status subset reviewed for a second
+// source. It cannot supply handles, continuations, arbitrary messages or URLs.
+func ValidAlternateResult(action string, r Result) bool {
+	if r.Next != "" || r.Gap != "" && r.Gap != "unavailable" && r.Gap != "missing" && r.Gap != "forbidden" && r.Gap != "truncated" {
+		return false
+	}
+	for _, row := range r.Items {
+		if action != "inspect" && action != "list" || len(row) == 0 {
+			return false
+		}
+		for field, value := range row {
+			v, ok := value.(string)
+			if !ok || (field != "reason" && field != "phase" && field != "lastTermination") || code(v) == "" {
+				return false
+			}
+		}
+	}
+	return true
+}

@@ -26,11 +26,6 @@ type Investigation struct {
 	Scope             inv.Scope `json:"scope"`
 	ConfirmedEndpoint *Endpoint `json:"confirmedEndpoint"`
 }
-type agentReply = modelReply
-type agentStep struct {
-	Reply   agentReply
-	Results []inv.Result
-}
 type wire map[string]any
 
 var unsupportedAgent = errors.New("Unexpected investigation response format. Check the provider or gateway protocol.")
@@ -42,7 +37,7 @@ Use the fewest reads needed. Each tool call costs one read, including discovery,
 Use ref selected for a selection. For known API versions discover the version directly, without listing groups first. Use group "" and version "v1" for Pods and Namespaces, group "apps" and version "v1" for Deployments. For counts or health checks use list status before inspecting individual objects. Omit unused fields instead of sending empty strings or null. For cluster-wide questions, namespaced resources require one list per namespace. Use available reads for the most relevant evidence and state exactly what was checked.
 Cite observations with exact returned evidence IDs like [E1]. Distinguish observations from likely causes, gaps and suggested checks. Explain incomplete coverage, denials and insufficient evidence. Ask for clarification when the target is ambiguous. Do not ask for pasted kubectl output or credentials. Never claim to have changed anything or seen log text.`
 
-func agentRequest(b binding, q Investigation, steps []agentStep, remaining int) (prepared, error) {
+func agentRequest(b binding, q Investigation, reg *toolRegistry, steps []modelStep, remaining int) (prepared, error) {
 	if q.Scope.Validate() != nil || checkText(q.Model) != nil {
 		return prepared{}, inv.ErrInvalid
 	}
@@ -69,23 +64,10 @@ func agentRequest(b binding, q Investigation, steps []agentStep, remaining int) 
 		r.Mode = roundFinal
 		r.System += "\nNo further reads are allowed. Give a final answer from the evidence already collected. State which parts of the question remain unanswered."
 	}
-	for _, d := range inv.Definitions() {
+	for _, d := range reg.definitions() {
 		r.Tools = append(r.Tools, toolSpec(d))
 	}
-	for _, step := range steps {
-		if len(step.Reply.Calls) == 0 || len(step.Results) != len(step.Reply.Calls) {
-			return prepared{}, unsupportedAgent
-		}
-		var pairs modelStep
-		for i, c := range step.Reply.Calls {
-			out, err := inv.Project(inv.Snapshot{Result: step.Results[i]})
-			if err != nil {
-				return prepared{}, err
-			}
-			pairs = append(pairs, modelResult{c, out})
-		}
-		r.Steps = append(r.Steps, pairs)
-	}
+	r.Steps = steps
 	p, e = a.encode(b.endpoint, r)
 	if e != nil || len(p.body) > maxRequest {
 		return prepared{}, errors.New("Investigation reached the 64 KiB request limit. Coverage is incomplete.")
