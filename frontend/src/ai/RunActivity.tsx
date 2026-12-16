@@ -10,7 +10,8 @@ export function RunActivity({ turn, chat }: { turn: Turn; chat: ChatController }
   const r = turn.run;
   if (!r) return null;
   const d = r.pending;
-  const finished = turn.status === "complete" && !d;
+  const running = turn.status === "streaming" || !!d;
+  const reason = r.stopReason && r.stopReason !== "Completed" ? r.stopReason : "";
   const budget = (
     <small>
       Read-only · {r.depth} · {r.remainingCalls} {r.remainingCalls === 1 ? "read" : "reads"} left · {r.remainingSubmissions}{" "}
@@ -19,18 +20,24 @@ export function RunActivity({ turn, chat }: { turn: Turn; chat: ChatController }
   );
   return (
     <div className="run-activity">
+      {reason && <div role={turn.status === "cancelled" ? "status" : "alert"}>{reason}</div>}
+      {!reason && !running && turn.status !== "complete" && <small>Reply incomplete</small>}
       <div role="status">
-        {!finished && <strong>{r.scopeLabel}</strong>}
-        {!finished && budget}
-        {r.partial && <small>Partial coverage</small>}
+        {r.partial && !reason.includes("Coverage is incomplete") && <small>Partial coverage</small>}
         {r.unverified && <small>Unverified answer · Missing or unknown evidence reference</small>}
-        {r.stopReason && r.stopReason !== "Completed" && <small>{r.stopReason}</small>}
-        {!r.stopReason && r.deadline && <small>Deadline {new Date(r.deadline).toLocaleTimeString()}</small>}
-        {!finished && r.activity?.length ? <small>{r.activity[r.activity.length - 1]}</small> : null}
+        {running && (
+          <>
+            {budget}
+            {r.deadline && <small>Deadline {new Date(r.deadline).toLocaleTimeString()}</small>}
+            {!!r.activity?.length && <small>{r.activity[r.activity.length - 1]}</small>}
+          </>
+        )}
       </div>
       <details>
-        <summary>Investigation details{finished && " · " + r.scopeLabel}</summary>
-        {finished && budget}
+        <summary>Investigation details{!running && r.scopeLabel && " · " + r.scopeLabel}</summary>
+        {running && <small>{r.scopeLabel}</small>}
+        <small>{turn.model}</small>
+        {!running && budget}
         {r.activity?.map((a, i) => (
           <small key={i}>{a}</small>
         ))}

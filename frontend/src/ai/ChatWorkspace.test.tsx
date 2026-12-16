@@ -136,8 +136,21 @@ test("expansion preserves workspace identity", async () => {
   expect(fixture.save).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(expandButton);
 });
+test("history opens on demand without replacing the conversation or active controls", async () => {
+  const transcript = host.querySelector(".chat-history");
+  await click("Expand chat");
+  expect(button("History").getAttribute("aria-expanded")).toBe("false");
+  expect(host.querySelector<HTMLElement>(".chat-navigation")?.hidden).toBe(true);
+  await click("History");
+  expect(host.querySelector<HTMLElement>(".chat-navigation")?.hidden).toBe(false);
+  await click("History");
+  expect(host.querySelector(".chat-history")).toBe(transcript);
+  expect(button("Stop")).toBeTruthy();
+  expect(host.querySelector('header [aria-label="Chat target"]')).toBeTruthy();
+});
 test("nested Escape closes only the dialog", async () => {
   await click("Expand chat");
+  await click("History");
   await click("Delete Chat 1");
   const dialog = host.querySelector("dialog")!;
   esc();

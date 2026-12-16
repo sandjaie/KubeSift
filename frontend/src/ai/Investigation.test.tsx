@@ -264,6 +264,9 @@ test("multiline stays local and an explicit cluster scope is honored", async () 
   });
   expect(api.SendChat).not.toHaveBeenCalled();
   await act(async () => chat.toggleWide());
+  const scopeRow = host.querySelector(".chat-input .agent-scope");
+  expect(scopeRow?.textContent?.match(/Entire cluster/g)).toHaveLength(1);
+  expect(scopeRow?.textContent).toContain("Pod web");
   await click("Investigate");
   expect(api.ReviewInvestigation.mock.calls[0][0].scope).toMatchObject({ clusterWide: true, namespace: "" });
 });
@@ -418,7 +421,8 @@ test("tools rejected keeps Text only available and never switches models", async
   await click("Text only");
   expect(api.SendChat).toHaveBeenCalledWith(expect.objectContaining({ model: "m" }));
 });
-test("budget stops stay visible in the turn", async () => {
+test("a failed investigation shows one reason and retry beside the turn, with diagnostics folded", async () => {
+  const reason = "Investigation call limit reached. Coverage is incomplete.";
   const result = {
     ...view,
     version: 2,
@@ -429,15 +433,34 @@ test("budget stops stay visible in the turn", async () => {
         answer: "",
         status: "failed",
         investigation: true,
-        run: { depth: "standard", remainingCalls: 0, remainingSubmissions: 1, partial: true, steps: 25, stopReason: "Call limit reached" },
+        run: {
+          scopeLabel: "Entire cluster",
+          activity: ["discover · E5"],
+          depth: "standard",
+          remainingCalls: 0,
+          remainingSubmissions: 1,
+          partial: true,
+          steps: 25,
+          stopReason: reason,
+        },
       },
     ],
   };
-  api.StartInvestigation.mockResolvedValue(result);
-  api.ViewChat.mockResolvedValue(result);
+  api.StartInvestigation.mockResolvedValue({ ...result, problem: reason });
+  api.ViewChat.mockResolvedValue({ ...result, problem: reason });
   await enter();
-  expect(host.textContent).toMatch(/0 reads left.*1 request left/);
-  expect(host.textContent).toContain("Call limit reached");
+  const history = host.querySelector(".chat-history")!;
+  expect(host.textContent?.split(reason)).toHaveLength(2);
+  expect(history.querySelector('[role="alert"]')?.textContent).toContain(reason);
+  expect(history.textContent).not.toContain("Incomplete · failed");
+  const details = history.querySelector("details")!;
+  expect(details.open).toBe(false);
+  expect(details.textContent).toMatch(/Entire cluster.*0 reads left.*1 request left.*discover · E5/);
+  expect(history.textContent).toContain("Retry");
+  expect(host.querySelector(".chat-compose")?.textContent).not.toContain("Retry");
+  api.ViewChat.mockResolvedValue({ ...result, version: 3, problem: "Chat route changed" });
+  await act(async () => chat.open());
+  expect(host.textContent).toContain("Chat route changed");
 });
 test("successful new text submission clears expensive depth", async () => {
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());

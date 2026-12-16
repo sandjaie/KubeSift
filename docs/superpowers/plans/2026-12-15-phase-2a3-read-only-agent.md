@@ -178,6 +178,8 @@ expect(api.Evidence).not.toHaveBeenCalled() // forged citation
 
 - [x] Apply the [text entry rules](../../ux/workflows.html#text-entry) across the application and verify the Model field in an isolated macOS build.
 
+- [ ] Check the compact toolbar, on-demand history, growing question field and single failure notice with Retry in both layouts.
+
 ### Task 8 · Prove both launch paths and integrate
 
 **Files** · Create `docs/superpowers/validation/phase-2a3.html`. Update `docs/superpowers/validation/index.html`, `docs/product/feature-matrix.html`, this plan and `.superpowers/sdd/status.md`. Update owning UX references with verified behavior. Keep detailed test output and overlays local.

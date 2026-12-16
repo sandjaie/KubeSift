@@ -83,8 +83,14 @@ export function ChatMessage({ turn, cite }: { turn: Turn; cite?: Cite }) {
       <p className="chat-question" aria-label="You">
         {turn.question}
       </p>
-      <strong className="chat-model">{turn.model}</strong>
-      {turn.status !== "complete" && <small>{turn.status === "streaming" ? "Responding…" : "Incomplete · " + turn.status}</small>}
+      {!turn.run && (
+        <>
+          <strong className="chat-model">{turn.model}</strong>
+          {turn.status !== "complete" && (
+            <small>{turn.status === "streaming" ? "Responding…" : turn.status === "cancelled" ? "Stopped" : "Reply incomplete"}</small>
+          )}
+        </>
+      )}
       {render(turn.answer, turn, cite)}
     </article>
   );
