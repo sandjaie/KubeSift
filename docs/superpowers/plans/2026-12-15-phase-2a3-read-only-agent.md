@@ -178,7 +178,7 @@ expect(api.Evidence).not.toHaveBeenCalled() // forged citation
 
 - [x] Apply the [text entry rules](../../ux/workflows.html#text-entry) across the application and verify the Model field in an isolated macOS build.
 
-- [ ] Check the compact toolbar, on-demand history, growing question field and single failure notice with Retry in both layouts.
+- [x] Check the compact toolbar, on-demand history, growing question field and single failure notice with Retry in both layouts.
 
 ### Task 8 · Prove both launch paths and integrate
 

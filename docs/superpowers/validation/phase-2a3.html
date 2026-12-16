@@ -283,6 +283,33 @@
         <a href="../../ux/workflows.html#text-entry">global text entry rules</a>. Full desktop acceptance of both packages and live
         investigations remain open.
       </p>
+      <h2 id="conversation-space">Ask AI conversation space · 16 December 2026</h2>
+      <p>
+        At e4747ca, scripts/check.sh passed with 234 frontend tests across 51 files, lint, type checks, Go tests and vet. The production
+        build and local signature checks for both packages passed. The temporary sandbox package matched the expected entitlements. The
+        large JavaScript chunk and duplicate Objective-C library warnings remain.
+      </p>
+      <p>
+        An isolated copy of the direct macOS build 0.5.0.225 used empty settings and no cluster connections. Ask AI opened in the sidebar.
+        History started closed, opened with search in expanded view and closed again. Escape restored the sidebar and Close returned to the
+        cluster list.
+      </p>
+      <p>
+        A separate macOS WebKit window used the actual panel with synthetic replies. Multiline input, the checked scope and the open
+        investigation details survived toggling History and restoring the sidebar. A failed reply showed one warning and Retry. Opening its
+        details revealed the budget, activity, evidence and sent-step controls. A narrow snapshot caught Retry splitting across lines. After
+        the fix, light snapshots at 294, 510 and 1512 pixels and a dark snapshot at 1050 pixels showed the compact layout. The narrow case
+        included a long Pod name. No live requests ran. Full acceptance of both packages and the remaining investigation checks are still
+        open.
+      </p>
+      <p>
+        Reviewer agent_pr_review checked 0ef113e through e4747ca against develop and merge base 7071470. KSF-018 (P3) found that a second
+        request failing before its first turn could lose its error when the previous reply had the same message. The mounted regression
+        failed before the fix. At 8ac2a6b, the panel keeps the new error beside the draft while the submitted request ID has no matching
+        turn. The reviewer cleared KSF-018 at this revision. All 63 focused tests passed. The full checks passed with 235 frontend tests.
+        The production build, both signature checks and sandbox entitlement checks passed for build 0.5.0.226. The four WebKit snapshots
+        were checked again. Desktop interactions used the preceding build.
+      </p>
     </main>
   </body>
 </html>
