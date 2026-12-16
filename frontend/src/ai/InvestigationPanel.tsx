@@ -120,8 +120,10 @@ export function InvestigationPanel({
     history: ["History", () => setListing(true)],
     preview: ["Preview message", () => void chat.submit("preview")],
   };
-  const actions = chat.actions ?? issue?.actions ?? v?.failure?.actions ?? chat.setup?.actions;
-  const notice = chat.unavailable || issue?.message || v?.failure?.message || v?.problem;
+  const rejected = v?.failure?.code === "noTools" || v?.failure?.code === "noStream";
+  const resolved = rejected && (t?.model !== v?.model || (v?.failure?.code === "noTools" && !chat.reads));
+  const actions = chat.actions ?? issue?.actions ?? (resolved ? undefined : v?.failure?.actions) ?? chat.setup?.actions;
+  const notice = chat.unavailable || issue?.message || (!resolved && (v?.failure?.message || v?.problem));
   const controls = actions?.map((id) => {
     const item = recovery[id];
     return (
@@ -133,7 +135,8 @@ export function InvestigationPanel({
     );
   });
   // A submitted request keeps its ID until a matching turn arrives. It can fail before then.
-  const problemInTurn = !t?.submitted?.id && last?.run?.stopReason === v?.problem;
+  const rejectedHere = rejected && !resolved && !issue && chat.actions?.includes("model");
+  const problemInTurn = !t?.submitted?.id && !!v?.problem && last?.run?.stopReason === v.problem && (notice === v.problem || rejectedHere);
   const expandLabel = expanded ? "Restore sidebar" : "Expand chat";
   const pending = chat.sessions.filter((s) => s.view.activeRequestID).length;
   return (
@@ -370,7 +373,7 @@ export function InvestigationPanel({
                           </button>
                         </>
                       )}
-                      {!active && turn === last && turn.status !== "complete" && (
+                      {!active && turn === last && turn.status !== "complete" && !rejected && (
                         <button
                           className="chat-link chat-retry"
                           title={turn.investigation ? "Retry with the original question, scope and model" : "Retry this message"}
@@ -384,7 +387,7 @@ export function InvestigationPanel({
                   </div>
                 ))}
               </div>
-              {notice && !active && !t.error && !(problemInTurn && notice === v.problem) && <p role="alert">{notice}</p>}
+              {notice && !active && !t.error && !problemInTurn && <p role="alert">{notice}</p>}
               {!active && actions?.length ? <div className="chat-recovery">{controls}</div> : null}
               {chat.review && <InvestigationReview key={chat.review.review.id} chat={chat} profileName={profile?.name} />}
               {t.evidence && (

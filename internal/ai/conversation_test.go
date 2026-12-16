@@ -202,3 +202,14 @@ func TestTurnBudgetAndStopAfterEvidence(t *testing.T) {
 		t.Fatal("unexpected overflow outcome", sent, f.reads.Load(), v.Problem)
 	}
 }
+
+func TestTurnFailureIsSafeInActivity(t *testing.T) {
+	a, s, f, q := agentFixture(t)
+	a.SetAgentAccess(failedReader{f})
+	s.transport = transport(func(*http.Request) (*http.Response, error) { return sse(claudeCall), nil })
+	runTurn(t, a, turnInput(a, q))
+	v := settled(t, a, q.ThreadID)
+	if v.Failure == nil || v.Problem != v.Turns[0].Run.StopReason {
+		t.Fatal("inconsistent failure", v.Problem, v.Turns[0].Run.StopReason)
+	}
+}

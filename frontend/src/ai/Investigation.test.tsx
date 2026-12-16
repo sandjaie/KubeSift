@@ -650,3 +650,31 @@ test("late E1 opens only the original snapshot", async () => {
   expect(host.textContent).toContain("current snapshot");
   expect(host.textContent).not.toContain("old snapshot");
 });
+
+test("tool rejection is explained once and recovery cannot turn reads back on", async () => {
+  const message = "This model rejected tool calls. Turn off cluster reads or choose a tool-capable model.";
+  api.ViewChat.mockResolvedValue({
+    ...view,
+    version: 2,
+    problem: message,
+    failure: { code: "noTools", message, actions: ["model", "readsOff"] },
+    capabilities: { tools: "unsupported", streaming: "supported" },
+    turns: [
+      {
+        requestID: "r",
+        model: "m",
+        status: "failed",
+        question: "read",
+        answer: "",
+        investigation: true,
+        run: { stopReason: message, steps: 1 },
+      },
+    ],
+  });
+  await act(async () => chat.open());
+  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  await click("Turn off cluster reads");
+  expect(chat.reads).toBe(false);
+  expect(host.querySelector(".chat-recovery")).toBeNull();
+  expect(host.textContent).toContain("No cluster reads.");
+});

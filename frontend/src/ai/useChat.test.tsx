@@ -274,3 +274,12 @@ test("late readiness cannot enable another chat", async () => {
     vi.useRealTimers();
   }
 });
+
+test("retrying New chat after restoring access starts a separate thread", async () => {
+  await act(async () => chat.open());
+  api.CheckChatTarget.mockResolvedValueOnce({ code: "disabled", message: "Disabled" } as { code: string });
+  await act(async () => chat.newChat());
+  expect(chat.setup?.code).toBe("disabled");
+  await act(async () => chat.retryOpen());
+  expect(chat.current?.view.threadID).toBe("new");
+});

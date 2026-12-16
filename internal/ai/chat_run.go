@@ -18,6 +18,11 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 	t.cancel()
 	t.cancel = nil
 	t.ActiveRequestID = ""
+	if err != nil {
+		state := turnFailure(err, t.caps.lookup(t.bound, t.Model))
+		t.Failure = &state
+		t.Problem = state.Message
+	}
 	unused := t.reserved
 	r := t.records[id]
 	if _, sent := t.sent[id]; sent || r != nil {
@@ -31,7 +36,7 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 			turn.Run.Pending = nil
 			switch {
 			case err != nil:
-				turn.Run.StopReason = err.Error()
+				turn.Run.StopReason = t.Problem
 			case cancelled:
 				turn.Run.StopReason = "Stopped"
 			default:
@@ -52,11 +57,6 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 		}
 	} else {
 		delete(t.memory.ids, id)
-	}
-	if err != nil {
-		state := turnFailure(err, t.caps.lookup(t.bound, t.Model))
-		t.Failure = &state
-		t.Problem = state.Message
 	}
 	a.used -= unused
 	t.charge -= unused

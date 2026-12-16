@@ -83,6 +83,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     listAgain: false,
     empty: false,
     creating: false,
+    retryCreate: false,
     error: "",
     reads: new Map<string, boolean>(),
     wanted: target,
@@ -498,6 +499,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     );
     const epoch = leave();
     s.wanted = desired;
+    s.retryCreate = create;
     s.query = "";
     s.results = [];
     s.empty = false;
@@ -702,7 +704,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     modelError: current?.error === modelLengthError ? modelLengthError : "",
     model: (model: string) => edit(model.length > 512 ? { error: modelLengthError } : { model }),
     dismiss: () => edit({}),
-    retryOpen: () => open(s.wanted),
+    retryOpen: () => (s.retryCreate ? newChat() : open(s.wanted)),
   };
 }
 export type ChatController = ReturnType<typeof useChat>;
