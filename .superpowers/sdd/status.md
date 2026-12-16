@@ -5,7 +5,7 @@ Updated 2026-12-16. Current integration branch is `develop`.
 ## Phase 2A.3.1 · Sift in Ask AI
 
 - [Approved design](../../docs/superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md) · [AI architecture and diagrams](../../docs/architecture/ai/index.html) · One Send action and automatic memory per thread. [Sift Investigator](../../docs/architecture/ai/index.html#roles) is Sift’s read-only role. Only these two labels belong in this phase. Direct macOS is the primary target. App Store acceptance does not block this phase.
-- [Implementation plan](../../docs/superpowers/plans/2026-12-16-phase-2a3-1-unified-agent.md) · Tasks 1–3 passed [contract validation](../../docs/superpowers/validation/phase-2a3-1.html). PR 1 awaits review. After its verified merge, continue with 2A.3.1-2 for unified conversations, recovery and memory. Use the existing checkout.
+- [Implementation plan](../../docs/superpowers/plans/2026-12-16-phase-2a3-1-unified-agent.md) · Tasks 1–3 passed [contract validation](../../docs/superpowers/validation/phase-2a3-1.html). [PR #47](https://github.com/sandjaie/KubeSift/pull/47) squash-merged at `37b06092d269ccadb74eca6ae57923fc69c58c91` with the reviewed tree of `f771c6fa4445ea182c4be8948fc562ab0704b85a`. Next is Task 4 on the conversation branch.
 - [Sequence](../../docs/roadmap/roadmap.html#phase-2a3-1) · Read-only in this increment. Preserve the 2A.3 acceptance gaps below. Real MCP servers start in 2B. Reviewed CLIs and time-limited watches are [future options](../../docs/roadmap/roadmap.html#ai-follow-ups).
 
 ## Phase 2A.3 · Read-only AI agent

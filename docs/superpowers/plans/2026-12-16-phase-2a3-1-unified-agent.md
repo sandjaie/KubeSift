@@ -111,7 +111,7 @@ if bytes.Contains(projected, []byte("local-only")) || len(projected) > 8192 { t.
 - [x] Bind once per worker. Map definitions to `[]toolSpec` before encoding. Keep `inv` out of the provider interface. Validate the entire batch before dispatch, convert each proposed call to `inv.Call` and call `inv.Parse` once. Enforce ID uniqueness and the remaining allowance. Separate a budget overshoot from malformed input. Remove duplicate semantic parsing in decoding and subsequent encoding.
 - [x] Keep `Run.Check` and `Run.Decide` in the serial execution path. Resolve references and one-use grants before calling the bound reader. Accept only the reviewed shape for that capability. Reject extra fields from the alternate fixture before projection. Issue local evidence IDs for this run and preserve source attribution, capture time, gaps and size checks. Ignore external evidence IDs. Keep the 16 KiB local excerpt and 4 KiB target ceilings. Run `inv.Project` and content checks once per result, then reuse the checked bytes with the correct call ID. Preserve validation of each final request. Never accept a source-supplied command, destination or approval.
 - [x] Verify a denial costs one call without repeating the prompt. After seven Quick reads, skip a batch of two and allow only the bounded final summary. Run `go test -race ./internal/ai ./internal/investigation ./internal/desktop -count=1` for PASS. Update package descriptions and commit `refactor: phase2a3.1-task3 bind a checked read source per tool`.
-- [ ] Complete the **PR 1** checklist in the [integration gate](#integration-gate) and verify its merge before starting Task 4.
+- [x] Complete the **PR 1** checklist in the [integration gate](#integration-gate) and verify its merge before starting Task 4.
 
 ## PR 2A.3.1-2 · Unify turns, memory and recovery
 
@@ -267,7 +267,7 @@ Run the following gate on each complete PR candidate. Check each item only after
 - [x] Full automated checks and stable bindings.
 - [x] Direct package smoke, controlled journeys and sandbox compatibility result or gap.
 - [x] Whole-PR review and targeted follow-ups.
-- [ ] Ready PR, verified squash merge and checkpoint.
+- [x] Ready PR, verified squash merge and checkpoint.
 
 ### PR 2 · Conversation
 
