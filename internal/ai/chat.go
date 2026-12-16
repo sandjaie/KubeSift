@@ -52,6 +52,7 @@ type Payload struct {
 	Destination string `json:"destination"`
 }
 type thread struct {
+	memory   memorySegment
 	caps     capabilityCache
 	records  map[string]*record
 	decision chan bool
