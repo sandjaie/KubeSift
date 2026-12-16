@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent and memory · AI architecture · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <link rel="stylesheet" href="diagrams.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a>
+      <a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>AI architecture</h2>
+      <a href="index.html">System map</a>
+      <a href="agent.html" aria-current="page">Agent and memory</a>
+      <a href="providers.html">Model providers</a>
+      <a href="tools.html">Tools and evidence</a>
+      <a href="mcp.html">MCP integrations</a>
+      <h2>Project</h2>
+      <a href="../../index.html">Planning index</a>
+      <a href="../overview.html">App architecture</a>
+      <a href="../decisions.html#d14">Decisions</a>
+      <a href="../../security/security-model.html#ai-provider-routing">Security and AI</a>
+      <a href="../../ux/workflows.html#ai-unified">Chat workflow</a>
+      <a href="../../roadmap/roadmap.html#phase-2a">Roadmap</a>
+      <a href="../../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">2A.3.1 design</a>
+      <a href="../../status.md">Status and evidence</a>
+    </aside>
+    <header>
+      <a href="index.html">AI architecture / 02 of 05</a>
+      <h1>Agent and memory</h1>
+      <p>The model decides what to ask next. KubeSift decides what can run and what the next question can remember.</p>
+    </header>
+    <main id="content">
+      <figure>
+        <figcaption>02 · From Send to a reply · Phase 2A.3.1</figcaption>
+        <div class="chain">
+          <div class="node"><strong>Send</strong><small>Question and thread</small></div>
+          <div class="edge"><b aria-hidden="true"></b></div>
+          <div class="node"><strong>Check locally</strong><small>Route, scope, memory</small></div>
+          <div class="edge"><b aria-hidden="true"></b></div>
+          <a class="node core" href="providers.html"><strong>Ask the model</strong><small>One provider request</small></a>
+        </div>
+        <div class="edge"><b>↓</b> The model can respond in two ways</div>
+        <div class="pair">
+          <div class="node">
+            <strong>Answer or clarify</strong><small>Show the reply and any gaps. Wait for the next user message.</small>
+          </div>
+          <a class="node" href="tools.html"
+            ><strong>Ask for a read</strong><small>Check the call, decision and limits. Return evidence or a gap.</small></a
+          >
+        </div>
+        <div class="edge"><b>↺</b> Only a tool result returns to the model within this turn.</div>
+        <p class="note">
+          Stop, a lost binding or an exhausted limit ends work. No extra model request classifies the question before the first turn.
+        </p>
+      </figure>
+      <h2 id="scope">What Send captures</h2>
+      <p>
+        Each chat belongs to General or one cluster identity. A live turn freezes its provider, model, connection generation, scope,
+        optional resource, tool routes and depth. The controller rechecks the selected object and project identities after confirmation and
+        before sharing them. A replacement Pod with the same name cannot inherit the old Pod’s context.
+      </p>
+      <p>
+        With reads enabled, the first request may contain the visible namespace and resource name even if the model answers immediately.
+        Preview is local. General and chats with reads off send no named cluster context, live history or tools. See the
+        <a href="../../ux/workflows.html#ai-unified">composer rules</a>.
+      </p>
+      <h2 id="memory">What travels with a follow-up?</h2>
+      <figure>
+        <figcaption>Same cluster · Two separate session threads</figcaption>
+        <div class="pair">
+          <div class="node core">
+            <strong>Thread A · Pod restart</strong><small>“Why did it restart?”<br />“The last termination was OOMKilled.”</small>
+          </div>
+          <div class="node">
+            <strong>Thread B · Ingress</strong><small>“Why is the service returning 503?”<br />Separate draft and transcript</small>
+          </div>
+        </div>
+        <div class="edge"><b>↓</b> Only eligible exchanges from A</div>
+        <div class="node">
+          <strong>A · “How do I fix it?”</strong><small>Prior diagnosis as history + new question + current permissions</small>
+        </div>
+        <p class="note">
+          The request carries no snapshots, tool transcripts or old citation IDs. A previous answer cannot authorize another read.
+        </p>
+      </figure>
+      <p>
+        The transcript lives in session memory. The provider receives up to six recent eligible exchanges, in order. The controller makes
+        space for current tool results by omitting the oldest whole pairs. The user can preview the first request or exclude earlier
+        messages. Deleting a chat clears that chat locally. Quitting clears the session.
+      </p>
+      <details open>
+        <summary>What if metrics were denied?</summary>
+        <p>
+          A complete answer can travel with its warning about missing data. An interrupted reply is skipped. A turn using a one-time grant
+          or separately consented excerpt breaks replay, including its final answer.
+        </p>
+      </details>
+      <details>
+        <summary>What if I switch models or namespaces?</summary>
+        <p>
+          The next turn begins a fresh context when its binding differs. Old messages remain readable. Once sent on the new binding,
+          switching back cannot silently restore the old segment. Merely browsing or opening another chat does not erase memory. See the
+          <a href="../../security/security-model.html#ai-memory">exact binding checks</a>.
+        </p>
+      </details>
+      <details>
+        <summary>What if I navigate while a request is running?</summary>
+        <p>
+          Work stays with the original target. A different workspace supplies no hints to that run. If the original connection is lost, live
+          work stops. A valid text-only reply can continue. A draft on a changed selection waits for a deliberate choice.
+        </p>
+      </details>
+      <h2 id="limits">One budget per turn</h2>
+      <p>
+        Quick starts with eight tool calls, nine provider submissions and two minutes including decision time. Standard and Deep increase
+        the limits only when chosen. Check the
+        <a href="../../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md#investigation-depth">full budget table</a>. A
+        text-only turn has one submission.
+      </p>
+      <p>
+        With one read left and a batch of two, skip both. If prior results and a submission remain, ask for a partial answer with tools
+        disabled. Record what remains unresolved. Stop cancels the current work and discards late events by thread and request ID.
+      </p>
+      <h2 id="recovery">When Send is blocked</h2>
+      <p>
+        The native service reports the reason and available recovery actions. A chat pinned to another connected workspace offers a return
+        path. A missing credential goes to provider settings. A rejected capability goes to model choice. The draft survives in its thread.
+        A manual retry checks everything again.
+      </p>
+
+      <footer><a href="providers.html">Next · Model providers →</a></footer>
+    </main>
+  </body>
+</html>

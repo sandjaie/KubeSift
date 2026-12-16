@@ -1,6 +1,6 @@
 # Phase 2A.3.1 · One conversational agent for Ask AI
 
-16 December 2026 · Design for review · [Roadmap](../../roadmap/roadmap.html#phase-2a3-1) · [Decision D16](../../architecture/decisions.html#d16)
+16 December 2026 · Approved design · [AI architecture](../../architecture/ai/index.html) · [Roadmap](../../roadmap/roadmap.html#phase-2a3-1) · [Decision D16](../../architecture/decisions.html#d16)
 
 ## What changes for the engineer
 
@@ -29,7 +29,7 @@ The same provider code currently builds Kubernetes schemas and projects evidence
 - **B · One turn with three responsibilities. Selected.** Reuse the Go services, React panel, settings, Keychain and readers. Move provider translation, conversation decisions and tool handling behind narrow interfaces. More migration work now, one place to enforce each policy later.
 - **C · Adopt an agent framework.** A framework could manage an execution loop, but would still need adapters for KubeSift's credentials, connection lifetimes, approvals, evidence and both desktop packages. No dependency change is justified for this scope.
 
-The selected design combines approach B with automatic memory isolated to each thread. The remaining interaction details and limits are proposed defaults.
+The selected design combines approach B with automatic memory isolated to each thread.
 
 ## One composer
 

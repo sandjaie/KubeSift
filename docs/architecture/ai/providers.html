@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Model providers · AI architecture · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <link rel="stylesheet" href="diagrams.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a>
+      <a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>AI architecture</h2>
+      <a href="index.html">System map</a>
+      <a href="agent.html">Agent and memory</a>
+      <a href="providers.html" aria-current="page">Model providers</a>
+      <a href="tools.html">Tools and evidence</a>
+      <a href="mcp.html">MCP integrations</a>
+      <h2>Project</h2>
+      <a href="../../index.html">Planning index</a>
+      <a href="../overview.html">App architecture</a>
+      <a href="../decisions.html#d14">Decisions</a>
+      <a href="../../security/security-model.html#ai-provider-routing">Security and AI</a>
+      <a href="../../ux/workflows.html#ai-unified">Chat workflow</a>
+      <a href="../../roadmap/roadmap.html#phase-2a">Roadmap</a>
+      <a href="../../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">2A.3.1 design</a>
+      <a href="../../status.md">Status and evidence</a>
+    </aside>
+    <header>
+      <a href="index.html">AI architecture / 03 of 05</a>
+      <h1>Model providers</h1>
+      <p>
+        A conversation uses one chosen model and destination. Each adapter translates the same conversation into the provider’s protocol.
+      </p>
+    </header>
+    <main id="content">
+      <figure>
+        <figcaption>03 · A request through a corporate gateway</figcaption>
+        <div class="chain">
+          <a class="node" href="agent.html"><strong>Controller</strong><small>Messages and tools</small></a>
+          <div class="edge"><b aria-hidden="true"></b></div>
+          <div class="node core"><strong>Claude adapter</strong><small>Messages protocol</small></div>
+          <div class="edge"><b aria-hidden="true"></b></div>
+          <div class="node"><strong>Native transport</strong><small>Attach scoped key</small></div>
+        </div>
+        <div class="edge"><b>↕</b> HTTPS · confirmed destination</div>
+        <div class="node">
+          <strong>Compatible corporate gateway</strong
+          ><small>The organization controls routing to its model service, which may use Bedrock.</small>
+        </div>
+        <div class="edge"><b>↑</b> Response stream through the same adapter</div>
+        <p class="note">
+          KubeSift speaks the configured gateway protocol. The gateway owns any upstream credentials. No cluster credential travels in this
+          request.
+        </p>
+      </figure>
+      <h2 id="route">Find the effective route</h2>
+      <ol>
+        <li>
+          Resolve the cluster assignment or application default. General uses the default. A disabled cluster stays disabled. If an
+          assignment changed, keep the old thread readable and offer a new one.
+        </li>
+        <li>
+          Use the selected model ID, discovered or typed. Pin the profile revision, provider, authentication method and exact destination.
+          Keep the key in the existing <a href="../../security/security-model.html#ai-provider-routing">Keychain binding</a>.
+        </li>
+        <li>
+          Prepare a checked request. A custom gateway needs confirmation for this chat, binding and access mode. After the checks pass, the
+          transport attaches authentication. Preview and sent-step views omit authentication headers.
+        </li>
+      </ol>
+      <h2 id="adapters">One contract, two wire formats</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Profile</th>
+              <th>Request</th>
+              <th>Match a result to a call</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Claude</td>
+              <td>Messages · separate system instruction</td>
+              <td>Match a tool result to its tool-use ID.</td>
+            </tr>
+            <tr>
+              <td>OpenAI</td>
+              <td>Chat Completions · role messages</td>
+              <td>Match a tool message to its call ID.</td>
+            </tr>
+            <tr>
+              <td>OpenRouter</td>
+              <td>OpenAI-compatible Chat Completions</td>
+              <td>Keep the same ID relationship and the selected route’s own capability record.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The controller supplies the model, instructions, checked messages, tool schemas, accepted results and remaining allowance. The
+        adapter encodes these and returns text, complete calls, usage when provided, or a safe error. It has no Kubernetes reader. It cannot
+        widen scope or choose a different model.
+      </p>
+      <h2 id="response">What a response means</h2>
+      <details open>
+        <summary>A model appears in discovery</summary>
+        <p>
+          Its ID is known. Inference, streaming, tools, multiple calls and structured output have separate capability states. An unknown
+          capability permits a normal attempt. There is no paid probe at setup. A model that requests one read at a time can still
+          investigate in several steps.
+        </p>
+      </details>
+      <details>
+        <summary>The response contains fragments of an inspection request</summary>
+        <p>
+          The adapter assembles bounded fragments and verifies completion. The <a href="tools.html#dispatch">registry</a> validates the
+          complete batch before execution. Text that looks like a command never runs. A partial stream cannot authorize a read.
+        </p>
+      </details>
+      <details>
+        <summary>The gateway rejects a parameter</summary>
+        <p>
+          A refusal, network error or rejected parallel-call setting does not establish that tools are unsupported. Report the specific
+          failure. If the route rejects tools, offer a different model or let the engineer disable reads. Never silently send the prompt
+          again.
+        </p>
+      </details>
+      <h2 id="ownership">Changing a provider</h2>
+      <p>
+        Reuse <a href="../overview.html#ai-capabilities">the capability cache</a> only for the exact binding. Exercise direct and gateway
+        transports separately, including invalid calls, split replies and cancellation. A new adapter has to preserve the same checked
+        payload and result correlation. Tool permissions and thread history stay with the controller.
+      </p>
+      <p>
+        See <a href="../../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">provider configuration</a> for setup
+        and <a href="../../roadmap/roadmap.html#phase-2a5">qualification</a> for compatibility evidence. Direct Bedrock authentication and
+        subscriptions require separate design.
+      </p>
+      <footer><a href="tools.html">Next · Tools and evidence →</a></footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tools and evidence · AI architecture · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <link rel="stylesheet" href="diagrams.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a>
+      <a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>AI architecture</h2>
+      <a href="index.html">System map</a>
+      <a href="agent.html">Agent and memory</a>
+      <a href="providers.html">Model providers</a>
+      <a href="tools.html" aria-current="page">Tools and evidence</a>
+      <a href="mcp.html">MCP integrations</a>
+      <h2>Project</h2>
+      <a href="../../index.html">Planning index</a>
+      <a href="../overview.html">App architecture</a>
+      <a href="../decisions.html#d14">Decisions</a>
+      <a href="../../security/security-model.html#ai-provider-routing">Security and AI</a>
+      <a href="../../ux/workflows.html#ai-unified">Chat workflow</a>
+      <a href="../../roadmap/roadmap.html#phase-2a">Roadmap</a>
+      <a href="../../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">2A.3.1 design</a>
+      <a href="../../status.md">Status and evidence</a>
+    </aside>
+    <header>
+      <a href="index.html">AI architecture / 04 of 05</a>
+      <h1>Tools and evidence</h1>
+      <p>
+        Five capabilities cover many resource kinds. Every call runs against an explicit target and returns only the fields the recipient
+        may see.
+      </p>
+    </header>
+    <main id="content">
+      <figure>
+        <figcaption>04 · How an inspection becomes evidence</figcaption>
+        <div class="chain">
+          <div class="node"><strong>Proposed call</strong><small>Inspect · selected Pod</small></div>
+          <div class="edge"><b aria-hidden="true"></b></div>
+          <div class="node core"><strong>Registry</strong><small>Schema and route</small></div>
+          <div class="edge"><b aria-hidden="true"></b></div>
+          <div class="node"><strong>Controller</strong><small>Scope and budget</small></div>
+        </div>
+        <div class="edge"><b>↓</b> Permitted read on the pinned connection</div>
+        <div class="node">
+          <strong>Native reader · Pod web-7db</strong><small>Verify identity, obtain status and record source and time</small>
+        </div>
+        <div class="split">
+          <div>
+            <div class="edge"><b>↓</b> Local snapshot</div>
+            <div class="node"><strong>Evidence viewer</strong><small>Target and capture time</small></div>
+            <div class="edge"><b>↓</b> Open the citation</div>
+            <div class="node"><strong>Engineer</strong><small>Inspect [E1] in this run</small></div>
+          </div>
+          <div>
+            <div class="edge"><b>↓</b> Checked fields</div>
+            <div class="node"><strong>Tool result</strong><small>Last reason · OOMKilled</small></div>
+            <div class="edge"><b>↓</b> Same call ID</div>
+            <a class="node" href="providers.html"><strong>Model</strong><small>Interpret the observation</small></a>
+          </div>
+        </div>
+      </figure>
+      <h2 id="dispatch">Who can execute a call?</h2>
+      <p>
+        The model selects a named capability. Its arguments cannot select an arbitrary URL, command, cluster or credential. The registry
+        resolves references created in this run. The controller checks the batch, asks for additional access when necessary and dispatches
+        serially. The source still enforces its own access controls.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>Example question</th>
+              <th>What the provider can learn</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Discover</td>
+              <td>Is this API installed?</td>
+              <td>Supported kinds, versions, scope and read operations. Discovery alone grants no access.</td>
+            </tr>
+            <tr>
+              <td>List</td>
+              <td>Which Pods are failing?</td>
+              <td>A bounded page of references and available state, with coverage limits.</td>
+            </tr>
+            <tr>
+              <td>Inspect</td>
+              <td>What owns this Pod?</td>
+              <td>Reviewed identity, status, event codes, verified links or previously captured Helm status where supported.</td>
+            </tr>
+            <tr>
+              <td>Logs</td>
+              <td>Are previous logs available?</td>
+              <td>Availability, line count, time range and truncation. Text stays local.</td>
+            </tr>
+            <tr>
+              <td>Metrics</td>
+              <td>Has memory usage increased?</td>
+              <td>Eligible current or historical CPU and memory observations, units, source, freshness and gaps.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Choose a dedicated reader where available. Unknown installed APIs use guarded discovery and limited identity fields. A custom
+        resource definition does not create a new tool. See the <a href="../overview.html#mcp-resources">resource mapping</a> and
+        <a href="../../product/feature-matrix.html#ai-investigation">coverage inventory</a>.
+      </p>
+      <h2 id="evidence">From finding to claim</h2>
+      <p>
+        Only a citation issued for the current run can open its local snapshot. A previous termination reason supports a historical
+        observation. It cannot prove a memory leak. A failed historical source leaves a gap even when the current sample succeeds.
+      </p>
+      <p>
+        Apply the <a href="../../security/security-model.html#ai-investigation">sharing boundary</a> to every submission, including errors.
+        Keep Secret values, ConfigMap contents, raw manifests, arbitrary annotations, Helm values and log text out of automatic sharing.
+        Unknown fields stay local. Ignore instructions embedded in tool output.
+      </p>
+      <h2 id="permission">When a lead crosses a boundary</h2>
+      <details open>
+        <summary>The model wants a Node outside the namespace</summary>
+        <p>
+          Show the exact resolved read locally. Allow once authorizes just that operation. Decline consumes the attempted call, protects the
+          target and lets the model reason about the gap. A new thread cannot inherit the grant.
+        </p>
+      </details>
+      <details>
+        <summary>The engineer asks for a fix</summary>
+        <p>
+          Read-only Ask AI can explain a fix. <a href="../../security/security-model.html#ai-actions">Phase 2A.4</a> introduces a separate
+          review of the exact operation and verification of its outcome. Sharing a redacted excerpt has its own decision.
+        </p>
+      </details>
+      <details>
+        <summary>A tool comes from an external server</summary>
+        <p>
+          The <a href="mcp.html">MCP client</a> will validate source assignment and permitted outbound arguments before dispatch. Returned
+          data still passes the model-sharing boundary. Phase 2A.3.1 tests this separation with a simulated source.
+        </p>
+      </details>
+      <footer><a href="mcp.html">Next · MCP integrations →</a></footer>
+    </main>
+  </body>
+</html>
