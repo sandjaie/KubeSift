@@ -103,6 +103,8 @@ export function InvestigationPanel({
   const canInvestigate =
     !chat.unavailable && v?.route.status === "configured" && !!scope && (!!scope.namespace || !!scope.selection || scope.clusterWide);
   const ready = chat.caps?.streaming !== "unsupported" && !disabled && !!t?.draft.trim() && !!t.model && !t.waiting && !chat.review;
+  // A submitted request keeps its ID until a matching turn arrives. It can fail before then.
+  const problemInTurn = !t?.submitted?.id && last?.run?.stopReason === v?.problem;
   const expandLabel = expanded ? "Restore sidebar" : "Expand chat";
   const pending = chat.sessions.filter((s) => s.view.activeRequestID).length;
   return (
@@ -344,7 +346,7 @@ export function InvestigationPanel({
                   </div>
                 ))}
               </div>
-              {v.problem && v.problem !== last?.run?.stopReason && <p role="alert">{v.problem}</p>}
+              {v.problem && !problemInTurn && <p role="alert">{v.problem}</p>}
               {v.status === "blocked" && <p>Start a new chat after reviewing the assignment.</p>}
               {chat.review && <InvestigationReview key={chat.review.review.id} chat={chat} profileName={profile?.name} />}
               {t.evidence && (

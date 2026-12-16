@@ -446,7 +446,7 @@ test("a failed investigation shows one reason and retry beside the turn, with di
       },
     ],
   };
-  api.StartInvestigation.mockResolvedValue({ ...result, problem: reason });
+  api.StartInvestigation.mockResolvedValue({ ...view, activeRequestID: "r" });
   api.ViewChat.mockResolvedValue({ ...result, problem: reason });
   await enter();
   const history = host.querySelector(".chat-history")!;
@@ -461,6 +461,33 @@ test("a failed investigation shows one reason and retry beside the turn, with di
   api.ViewChat.mockResolvedValue({ ...result, version: 3, problem: "Chat route changed" });
   await act(async () => chat.open());
   expect(host.textContent).toContain("Chat route changed");
+});
+test("a new request failing before its first turn keeps its own error beside the draft", async () => {
+  const reason = "Target changed. Select it again.";
+  const prior = {
+    ...view,
+    version: 2,
+    problem: reason,
+    turns: [
+      {
+        requestID: "previous",
+        question: "old",
+        answer: "",
+        status: "failed",
+        investigation: true,
+        run: { scopeLabel: "Namespace shop", partial: true, steps: 1, stopReason: reason },
+      },
+    ],
+  };
+  api.ViewChat.mockResolvedValue(prior);
+  await act(async () => chat.open());
+  expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  api.StartInvestigation.mockResolvedValue({ ...prior, version: 3, problem: "", activeRequestID: "next" });
+  api.ViewChat.mockResolvedValue({ ...prior, version: 4 });
+  await enter();
+  expect(chat.current?.draft).toBe("why?");
+  expect(host.querySelector('.chat-body > [role="alert"]')?.textContent).toBe(reason);
+  expect(host.querySelector('.chat-history [role="alert"]')?.textContent).toBe(reason);
 });
 test("successful new text submission clears expensive depth", async () => {
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
