@@ -201,6 +201,44 @@
         question or private markers. The listener stopped and the test copies, isolated test home, trust certificate and private key were
         removed.
       </p>
+      <h3>Independent review of the conversation</h3>
+      <p>
+        Reviewer <code>conversation_review</code> reviewed all 59 files from develop and merge base
+        <code>a3ecaae02eb9f46e513888b5ed967a07de6daee7</code> to <code>0a29a1aa0bff86aac9d60ada128ffa2a17ae31ab</code>. Six findings blocked
+        that candidate.
+      </p>
+      <ul>
+        <li>
+          KSF-001 (P1). Renaming the selected chat left a stale version. The UI now refreshes it before the next Send. The mounted
+          regression sends the retained draft on the updated version.
+        </li>
+        <li>
+          KSF-002 (P2). A model could echo a read handle in its answer. Live exchanges containing a standalone 32-digit hexadecimal handle
+          stay local. A synthetic page token reached the original answer and was absent from the follow-up.
+        </li>
+        <li>
+          KSF-003 (P2). Sent-step inspection now reports omitted exchanges. With a near-limit question, the first request kept history and
+          the second omitted one pair after the read.
+        </li>
+        <li>
+          KSF-004 (P2). Changed identities and invalid assignments now offer Manage cluster before a thread exists. The fingerprint and
+          mounted recovery tests cover this path.
+        </li>
+        <li>
+          KSF-005 (P2). Native turn policy permits Retry after a manual Stop or an eligible failure such as rate limiting. Refusal and hard
+          limits require changing the request. Both the bridge path and UI honor that distinction.
+        </li>
+        <li>
+          KSF-006 (P2). The mounted OpenShift case distinguishes project loss from disconnection. Select another project and Turn off
+          cluster reads avoid closing a healthy workspace.
+        </li>
+      </ul>
+      <p>
+        The six corrections passed the full repository check including 253 frontend tests, production build, two matching binding
+        generations and race and macappstore tests for AI, investigation and desktop. The credential rollback test passed for missing and
+        locked storage and cancelled Save. The desktop journeys above predate this review delta. The targeted UI regressions used mounted
+        controls.
+      </p>
     </main>
   </body>
 </html>

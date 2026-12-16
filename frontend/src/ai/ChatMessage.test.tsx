@@ -18,6 +18,7 @@ test("renders inert YAML", async () => {
     root.render(
       <ChatMessage
         turn={{
+          retryable: false,
           requestID: "r",
           investigation: false,
           run: null,
@@ -51,6 +52,7 @@ test("Sift labels reflect actual reads", async () => {
       root.render(
         <ChatMessage
           turn={{
+            retryable: false,
             requestID: "one",
             status,
             model: "original",

@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
+	"regexp"
 	"slices"
 )
 
@@ -48,6 +49,12 @@ type replayWindow struct {
 	Reason  string
 }
 
+// Native resource, container and page references are 16 random bytes in hex.
+// Omit a whole live exchange if either side echoes a handle. Keep the local
+// transcript intact, including its links to the original evidence.
+var replayHandle = regexp.MustCompile(`(?i)\b[0-9a-f]{32}\b`)
+var replayCitation = regexp.MustCompile(`\[E[0-9]+\]|\bE[0-9]+\b`)
+
 func (t *thread) replay(key memoryKey, reset bool) replayWindow {
 	var w replayWindow
 	for i := len(t.Turns) - 1; i >= 0; i-- {
@@ -61,9 +68,13 @@ func (t *thread) replay(key memoryKey, reset bool) replayWindow {
 			w.Reason = "Incomplete reply"
 		case len(w.Pairs) >= 6:
 			w.Reason = "Six recent exchanges"
+		case v.Run != nil && (replayHandle.MatchString(v.Question) || replayHandle.MatchString(v.Answer)):
+			w.Reason = "Earlier exchange contained a read reference"
 		default:
 			label := "Historical answer"
+			markers := citation
 			if r := v.Run; r != nil {
+				markers = replayCitation
 				if r.Partial {
 					label += " (incomplete coverage)"
 				}
@@ -71,7 +82,7 @@ func (t *thread) replay(key memoryKey, reset bool) replayWindow {
 					label += " (unverified)"
 				}
 			}
-			w.Pairs = append(w.Pairs, [2]message{{"user", citation.ReplaceAllString(v.Question, "")}, {"assistant", label + "\n" + citation.ReplaceAllString(v.Answer, "")}})
+			w.Pairs = append(w.Pairs, [2]message{{"user", markers.ReplaceAllString(v.Question, "")}, {"assistant", label + "\n" + markers.ReplaceAllString(v.Answer, "")}})
 			continue
 		}
 		w.Omitted++

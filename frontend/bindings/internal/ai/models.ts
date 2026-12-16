@@ -170,6 +170,7 @@ export interface ThreadSummary {
 }
 
 export interface Turn {
+  retryable: boolean;
   investigation: boolean;
   run: RunView | null;
   requestID: string;

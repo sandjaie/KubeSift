@@ -18,6 +18,7 @@ import (
 
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"github.com/sandjaie/KubeSift/internal/kube"
+	"github.com/sandjaie/KubeSift/internal/model"
 )
 
 type restartReader struct {
@@ -174,7 +175,7 @@ func TestTurnBudgetAndStop(t *testing.T) {
 	}
 	a.workers.Wait()
 	v = settled(t, a, q.ThreadID)
-	if v.ActiveRequestID != "" || v.Turns[0].Run.Pending != nil || v.Turns[0].Status != "cancelled" || a.threads[q.ThreadID].reserved != 0 || f.reads.Load() != 1 {
+	if v.ActiveRequestID != "" || v.Turns[0].Run.Pending != nil || v.Turns[0].Status != "cancelled" || !v.Turns[0].Retryable || a.threads[q.ThreadID].reserved != 0 || f.reads.Load() != 1 {
 		t.Fatal("late completion")
 	}
 }
@@ -211,5 +212,104 @@ func TestTurnFailureIsSafeInActivity(t *testing.T) {
 	v := settled(t, a, q.ThreadID)
 	if v.Failure == nil || v.Problem != v.Turns[0].Run.StopReason {
 		t.Fatal("inconsistent failure", v.Problem, v.Turns[0].Run.StopReason)
+	}
+}
+
+type pagingReader struct {
+	*agentFixtureAccess
+	next string
+}
+
+func (f pagingReader) Read(context.Context, *inv.Run, inv.Read) (inv.Snapshot, error) {
+	return inv.Snapshot{Result: inv.Result{Next: f.next, Partial: true}}, nil
+}
+
+func TestConversationExcludesEchoedHandle(t *testing.T) {
+	a, s, f, q := agentFixture(t)
+	token := model.ID()
+	a.SetAgentAccess(pagingReader{f, token})
+	var requests []string
+	s.transport = transport(func(req *http.Request) (*http.Response, error) {
+		body, _ := io.ReadAll(req.Body)
+		requests = append(requests, string(body))
+		switch len(requests) {
+		case 1:
+			return sse(claudeCall), nil
+		case 2:
+			return sse(restartReply(claude, "Page "+token+" [E1]")), nil
+		default:
+			return sse(claudeSuccess), nil
+		}
+	})
+	runTurn(t, a, turnInput(a, q))
+	a.workers.Wait()
+	v := settled(t, a, q.ThreadID)
+	if len(requests) != 2 || !strings.Contains(requests[1], token) || !strings.Contains(v.Turns[0].Answer, token) {
+		t.Fatal("fixture did not echo page handle")
+	}
+	q.Question = "What else?"
+	runTurn(t, a, turnInput(a, q))
+	a.workers.Wait()
+	if len(requests) != 3 || strings.Contains(requests[2], token) {
+		t.Fatal("replayed an old page handle")
+	}
+}
+
+func TestConversationLaterStepOmitsEarlierExchange(t *testing.T) {
+	a, s, _, q := agentFixture(t)
+	q.Question = strings.Repeat("a", 1024)
+	n := 0
+	s.transport = transport(func(*http.Request) (*http.Response, error) {
+		n++
+		if n == 2 {
+			return sse(claudeCall), nil
+		}
+		return sse(agentText), nil
+	})
+	runTurn(t, a, turnInput(a, q))
+	a.workers.Wait()
+	q.Question = "Next?"
+	in := turnInput(a, q)
+	preview, _ := a.PrepareTurn(in)
+	if preview.State.Included != 1 {
+		t.Fatal("expected replay")
+	}
+	in.Question += strings.Repeat("a", maxRequest-len(preview.Payload.Body)-1)
+	start := runTurn(t, a, in)
+	a.workers.Wait()
+	first, e := a.SentStep(q.ThreadID, start.ActiveRequestID, 0)
+	last, err := a.SentStep(q.ThreadID, start.ActiveRequestID, 1)
+	if e != nil || err != nil || first.Omitted != 0 || last.Omitted != 1 {
+		t.Fatal(e, err, first.Omitted, last.Omitted)
+	}
+}
+
+func TestTurnRetryActions(t *testing.T) {
+	for _, tc := range []struct {
+		stop, code string
+		retry      bool
+	}{{"refusal", "refused", false}, {"max_tokens", "limit", false}, {"rate", "rateLimit", true}} {
+		t.Run(tc.code, func(t *testing.T) {
+			a, s, _, q := agentFixture(t)
+			s.transport = transport(func(*http.Request) (*http.Response, error) {
+				if tc.stop == "rate" {
+					resp := sse("")
+					resp.StatusCode = 429
+					return resp, nil
+				}
+				return sse(strings.Replace(agentText, "end_turn", tc.stop, 1)), nil
+			})
+			runTurn(t, a, turnInput(a, q))
+			v := settled(t, a, q.ThreadID)
+			if v.Failure == nil || v.Failure.Code != tc.code {
+				t.Fatal(v.Failure)
+			}
+			in := turnInput(a, q)
+			in.RetryID = v.Turns[0].RequestID
+			state, _ := a.CheckTurn(in)
+			if (state.Code == "ready") != tc.retry {
+				t.Fatal("unexpected retry policy", state.Code)
+			}
+		})
 	}
 }

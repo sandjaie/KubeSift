@@ -29,6 +29,8 @@ func turnFailure(e error, c Capabilities) TurnState {
 		return TurnState{Code: code, Message: msg, Actions: actions, Capabilities: c}
 	}
 	switch e {
+	case assignmentReview:
+		return state("assignmentReview", e.Error(), "manage")
 	case disabled:
 		return state("disabled", e.Error(), "manage")
 	case missingProfile:

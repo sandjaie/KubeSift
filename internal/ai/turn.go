@@ -158,7 +158,7 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 				return reviewAgain
 			}
 			last := t.Turns[len(t.Turns)-1]
-			if last.RequestID != q.RetryID || last.Status == "complete" || last.Investigation != q.AllowReads || q.Question != "" && q.Question != last.Question || memoryKeyFor(b, last.Model, q.Scope, routes) != t.memory.key {
+			if last.RequestID != q.RetryID || !last.Retryable || last.Investigation != q.AllowReads || q.Question != "" && q.Question != last.Question || memoryKeyFor(b, last.Model, q.Scope, routes) != t.memory.key {
 				return reviewAgain
 			}
 			q.Question, q.Model = last.Question, last.Model

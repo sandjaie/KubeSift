@@ -8,6 +8,7 @@ package ai
 
 import (
 	"context"
+	"slices"
 	"time"
 )
 
@@ -27,6 +28,7 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 	r := t.records[id]
 	if _, sent := t.sent[id]; sent || r != nil {
 		turn := &t.Turns[len(t.Turns)-1]
+		turn.Retryable = (cancelled && err == nil) || (err != nil && slices.Contains(t.Failure.Actions, "retry"))
 		if !cancelled && r == nil {
 			a.caps.observe(t.bound, turn.Model, 0, err)
 		}

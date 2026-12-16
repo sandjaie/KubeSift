@@ -271,6 +271,7 @@ export default function App() {
     investigationScope,
     matchedHint?.name,
     matchedHint && matchedHint === historyHint ? historyHint.window : "",
+    !!helmConnection && !!active?.projectUnavailable,
   );
   const clusterScoped = showingProjects || (!workflow && !showingHelm && workloads.clusterScoped);
   function leaveHelm(tab: string) {

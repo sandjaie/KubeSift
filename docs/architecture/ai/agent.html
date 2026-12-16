@@ -96,8 +96,9 @@
       </figure>
       <p>
         The transcript lives in session memory. The provider receives up to six recent eligible exchanges, in order. The controller makes
-        space for current tool results by omitting the oldest whole pairs. The user can preview the first request or exclude earlier
-        messages. Deleting a chat clears that chat locally. Quitting clears the session.
+        space for current tool results by omitting the oldest whole pairs. A live exchange containing an opaque read reference stays local.
+        The user can preview the first request or exclude earlier messages. Deleting a chat clears that chat locally. Quitting clears the
+        session.
       </p>
       <details open>
         <summary>What if metrics were denied?</summary>

@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   OpenChat: vi.fn(),
   ViewChat: vi.fn(),
   ListChats: vi.fn(),
+  RenameChat: vi.fn(),
   NewChat: vi.fn(),
   CheckChatTarget: vi.fn(async () => ({ code: "ready" })),
   CheckTurn: vi.fn(async () => ({ code: "ready" })),
@@ -24,6 +25,7 @@ const api = vi.hoisted(() => ({
 
   DecideRead: vi.fn(),
   Evidence: vi.fn(),
+  SentStep: vi.fn(),
 }));
 vi.mock("./api", () => ({ api }));
 vi.mock("@wailsio/runtime", () => ({ Events: { On: vi.fn() } }));
@@ -61,12 +63,17 @@ const view = {
   turns: [],
 };
 let root: ReturnType<typeof createRoot>, chat: ChatController, host: HTMLDivElement;
-function Harness({ generation = 1, workspace = target, namespace = "shop" }) {
+function Harness({ generation = 1, workspace = target, namespace = "shop", projectUnavailable = false }) {
   chat = useChat(
     settings,
     workspace,
     { target: workspace, kind: "Pod", screen: "Overview" },
-    { ...scope, namespace, selection: namespace === "shop" ? scope.selection : null, connection: { id: "one", generation } },
+    projectUnavailable
+      ? undefined
+      : { ...scope, namespace, selection: namespace === "shop" ? scope.selection : null, connection: { id: "one", generation } },
+    "",
+    "",
+    projectUnavailable,
   );
   return <InvestigationPanel chat={chat} settings={settings} onClose={vi.fn()} onSettings={vi.fn()} />;
 }
@@ -383,7 +390,7 @@ test("retry investigates the failed question and preserves an unrelated draft", 
   const failed = {
     ...view,
     version: 2,
-    turns: [{ requestID: "old", status: "failed", investigation: true, question: "previous question", answer: "" }],
+    turns: [{ requestID: "old", status: "failed", retryable: true, investigation: true, question: "previous question", answer: "" }],
   };
   api.ViewChat.mockResolvedValue(failed);
   await act(async () => chat.open());
@@ -429,7 +436,7 @@ test("tools rejected keeps reads off available and never switches models", async
   await click("Send");
   expect(api.StartTurn).toHaveBeenCalledWith(expect.objectContaining({ model: "m", allowReads: false }), "review", false);
 });
-test("a failed investigation shows one reason and retry beside the turn, with diagnostics folded", async () => {
+test("a hard limit shows one reason without a redundant retry, with diagnostics folded", async () => {
   const reason = "Investigation call limit reached. Coverage is incomplete.";
   const result = {
     ...view,
@@ -464,7 +471,7 @@ test("a failed investigation shows one reason and retry beside the turn, with di
   const details = history.querySelector("details")!;
   expect(details.open).toBe(false);
   expect(details.textContent).toMatch(/Entire cluster.*0 reads left.*1 request left.*discover · E5/);
-  expect(history.textContent).toContain("Retry");
+  expect(history.textContent).not.toContain("Retry");
   expect(host.querySelector(".chat-compose")?.textContent).not.toContain("Retry");
   api.ViewChat.mockResolvedValue({ ...result, version: 3, problem: "Chat route changed" });
   await act(async () => chat.open());
@@ -546,6 +553,15 @@ test("keeps warnings visible and folds completed reads and sent steps away from 
   expect(host.querySelector(".chat-turn p strong")?.textContent).toBe("0 pods");
   expect(host.querySelectorAll(".chat-turn button")).toHaveLength(1);
   expect(host.textContent).not.toContain("65536 bytes");
+  api.SentStep.mockResolvedValueOnce({ body: "first", omitted: 0 }).mockResolvedValueOnce({ body: "second", omitted: 2 });
+  await click("Sent 1");
+  expect(host.querySelector(".chat-payload")?.textContent).not.toContain("omitted");
+  await click("Sent 2");
+  expect(host.querySelector(".chat-payload")?.textContent).toContain("2 earlier exchanges omitted");
+  expect(api.SentStep.mock.calls).toEqual([
+    ["a", "completed", 0],
+    ["a", "completed", 1],
+  ]);
 });
 
 test("shows the draft byte count near the limit", async () => {
@@ -677,4 +693,46 @@ test("tool rejection is explained once and recovery cannot turn reads back on", 
   expect(chat.reads).toBe(false);
   expect(host.querySelector(".chat-recovery")).toBeNull();
   expect(host.textContent).toContain("No cluster reads.");
+});
+
+test("renaming the selected thread refreshes the version before Send", async () => {
+  api.RenameChat.mockResolvedValue({ threadID: "a", version: 2, title: "New title" });
+  api.ViewChat.mockResolvedValue({ ...view, version: 2 });
+  await act(async () => chat.rename("a", "New title"));
+  await enter();
+  expect(api.StartTurn).toHaveBeenCalledWith(expect.objectContaining({ threadID: "a", question: "why?", version: 2 }), "review", false);
+});
+
+test.each([
+  ["refused", false],
+  ["rateLimit", true],
+  ["stopped", true],
+] as const)("Retry follows turn policy for %s", async (code, retryable) => {
+  api.ViewChat.mockResolvedValue({
+    ...view,
+    version: 2,
+    failure: code === "stopped" ? null : { code, actions: retryable ? ["retry"] : ["edit"] },
+    turns: [
+      {
+        requestID: "failed",
+        status: code === "stopped" ? "cancelled" : "failed",
+        retryable,
+        question: "why",
+        investigation: true,
+        answer: "",
+      },
+    ],
+  });
+  await act(async () => chat.open());
+  expect(!!host.querySelector(".chat-retry")).toBe(retryable);
+});
+
+test("an unavailable project offers reselection without reconnecting the workspace", async () => {
+  await act(async () => root.render(<Harness projectUnavailable />));
+  expect(host.textContent).not.toContain("Reconnect");
+  expect(host.textContent).toContain("Select another project");
+  await enter();
+  expect(api.PrepareTurn).not.toHaveBeenCalled();
+  await click("Turn off cluster reads");
+  expect(chat.reads).toBe(false);
 });

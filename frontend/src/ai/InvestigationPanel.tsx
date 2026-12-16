@@ -112,6 +112,7 @@ export function InvestigationPanel({
     useScope: ["Use current scope", chat.useScope],
     providers: ["AI Providers", onSettings],
     manage: ["Manage cluster", () => onRecover?.("manage")],
+    project: ["Select another project", () => onRecover?.("reselect")],
     reconnect: ["Reconnect", () => onRecover?.("reconnect")],
     reselect: ["Review selection", () => onRecover?.("reselect")],
     newChat: ["New chat", () => void chat.newChat()],
@@ -211,7 +212,8 @@ export function InvestigationPanel({
           {!v || v.target.general ? <small>No live cluster access</small> : null}
           {chat.error && (
             <div role="alert">
-              {chat.error} {chat.setup?.code === "disabled" && controls} <button onClick={() => void chat.retryOpen()}>Try again</button>
+              {chat.error} {chat.setup?.actions?.includes("manage") && controls}{" "}
+              <button onClick={() => void chat.retryOpen()}>Try again</button>
             </div>
           )}
           {(!profile || v?.status === "blocked") && (
@@ -373,7 +375,7 @@ export function InvestigationPanel({
                           </button>
                         </>
                       )}
-                      {!active && turn === last && turn.status !== "complete" && !rejected && (
+                      {!active && turn === last && turn.retryable && v.status !== "blocked" && (
                         <button
                           className="chat-link chat-retry"
                           title={turn.investigation ? "Retry with the original question, scope and model" : "Retry this message"}
@@ -413,6 +415,11 @@ export function InvestigationPanel({
                 <div className="chat-payload">
                   <strong>{t.sent ? "Sent payload" : "Redacted payload"}</strong>
                   <small>{t.payload.destination}</small>
+                  {t.payload.omitted > 0 && (
+                    <small>
+                      {t.payload.omitted} earlier {t.payload.omitted === 1 ? "exchange" : "exchanges"} omitted
+                    </small>
+                  )}
                   <pre>{t.payload.body}</pre>
                   <button onClick={chat.dismiss}>Close payload</button>
                 </div>

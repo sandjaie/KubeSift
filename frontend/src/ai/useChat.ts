@@ -66,7 +66,15 @@ type Session = {
 function problem() {
   return "Chat interrupted. Try again.";
 }
-export function useChat(settings: AIController, target: ChatTarget, hints: Hints, scope?: Scope, container = "", historyRange = "") {
+export function useChat(
+  settings: AIController,
+  target: ChatTarget,
+  hints: Hints,
+  scope?: Scope,
+  container = "",
+  historyRange = "",
+  projectUnavailable = false,
+) {
   const [, draw] = useReducer((x) => x + 1, 0);
   const store = useRef({
     sessions: new Map<string, Session>(),
@@ -145,17 +153,22 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     current.origin.connection.id === available.connection.id &&
     current.origin.connection.generation === available.connection.generation
   );
-  const unavailable = elsewhere
-    ? "Return to " + bound.cluster.context + " or start a new chat here."
-    : reads && !available
-      ? "Reconnect and select a scope to allow cluster reads."
-      : changed
-        ? "The scope changed. Choose where to send this draft."
-        : caps?.streaming === "unsupported"
-          ? "This model does not support streaming. Choose another model."
-          : reads && caps?.tools === "unsupported"
-            ? "This model does not support tools. Turn off cluster reads or change models."
-            : "";
+  function localBlock(): [string, string[]?] {
+    if (elsewhere)
+      return [
+        "Return to " + bound.cluster.context + " or start a new chat here.",
+        ["returnToChat", ...(!target.general ? ["newHere"] : [])],
+      ];
+    if (reads && projectUnavailable)
+      return ["This project is unavailable. Select another project or turn off cluster reads.", ["project", "readsOff"]];
+    if (reads && !available) return ["Reconnect and select a scope to allow cluster reads.", ["reconnect", "readsOff"]];
+    if (changed) return ["The scope changed. Choose where to send this draft.", [...(canReturn ? ["originalScope"] : []), "useScope"]];
+    if (caps?.streaming === "unsupported") return ["This model does not support streaming. Choose another model.", ["model"]];
+    if (reads && caps?.tools === "unsupported")
+      return ["This model does not support tools. Turn off cluster reads or change models.", ["model", "readsOff"]];
+    return [""];
+  }
+  const [unavailable, actions] = localBlock();
   const canSetWindow = selection?.apiVersion === "v1" && (selection.kind === "Pod" || selection.kind === "Node");
   const includeHints = !current?.omitHints && !pinned;
   const hintView =
@@ -181,6 +194,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
   // A local edit counter invalidates in-flight work without putting draft text in a key.
   const key = JSON.stringify([
     sourceKey,
+    projectUnavailable,
     effective,
     depth,
     context,
@@ -560,7 +574,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
       await api.RenameChat(id, title);
       if (group === s.group) {
         s.error = "";
-        await search(s.query);
+        if (s.selected === id) await refresh(id);
+        else await search(s.query);
       }
     } catch {
       if (group === s.group) s.error = problem();
@@ -633,17 +648,7 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
     reads,
     state,
     setup: s.setup,
-    actions: elsewhere
-      ? ["returnToChat", ...(!target.general ? ["newHere"] : [])]
-      : reads && !available
-        ? ["reconnect", "readsOff"]
-        : changed
-          ? [...(canReturn ? ["originalScope"] : []), "useScope"]
-          : caps?.streaming === "unsupported"
-            ? ["model"]
-            : reads && caps?.tools === "unsupported"
-              ? ["model", "readsOff"]
-              : undefined,
+    actions,
     toggleReads: () =>
       edit({
         allowReads: !reads,

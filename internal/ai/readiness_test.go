@@ -78,26 +78,39 @@ func TestReadinessMatrix(t *testing.T) {
 type unavailableVault struct {
 	Vault
 	puts, gets int
+	failure    error
 }
 
-func (v *unavailableVault) Put(string, Credential) error      { v.puts++; return noDefaultKeychain }
+func (v *unavailableVault) Put(string, Credential) error      { v.puts++; return v.failure }
 func (v *unavailableVault) Get(id string) (Credential, error) { v.gets++; return v.Vault.Get(id) }
 func TestMissingDefaultKeychain(t *testing.T) {
-	s, v, c := fixture(t)
-	c = apply(t, s, save(c, "prior-fixture"))
-	vault := &unavailableVault{Vault: v}
-	s.vault = vault
-	x := save(c, "new-fixture")
-	x.ProfileID = c.DefaultID
-	if _, e := s.Apply(x, guard); e != noDefaultKeychain || !strings.Contains(e.Error(), "Keychain Access") {
-		t.Fatal(e)
+	for _, tc := range []struct {
+		name     string
+		failure  error
+		guidance string
+	}{
+		{"missing", noDefaultKeychain, "Keychain Access"},
+		{"locked", lockedKeychain, "Unlock"},
+		{"cancelled", cancelledSave, "cancelled"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, v, c := fixture(t)
+			c = apply(t, s, save(c, "prior-fixture"))
+			vault := &unavailableVault{Vault: v, failure: tc.failure}
+			s.vault = vault
+			x := save(c, "new-fixture")
+			x.ProfileID = c.DefaultID
+			if _, e := s.Apply(x, guard); e != tc.failure || !strings.Contains(e.Error(), tc.guidance) {
+				t.Fatal(e)
+			}
+			current, e := s.Snapshot()
+			if e != nil || current.Revision != c.Revision || vault.puts != 1 || vault.gets != 0 || len(current.Warnings) > 0 || len(v.items) != 1 {
+				t.Fatal("unexpected retry or change")
+			}
+			s.vault = v
+			apply(t, s, x)
+		})
 	}
-	current, e := s.Snapshot()
-	if e != nil || current.Revision != c.Revision || vault.puts != 1 || vault.gets != 0 || len(current.Warnings) > 0 || len(v.items) != 1 {
-		t.Fatal("unexpected retry or change")
-	}
-	s.vault = v
-	apply(t, s, x)
 }
 
 func TestReadinessMatrixDisabledAndMissingKey(t *testing.T) {
@@ -113,5 +126,17 @@ func TestReadinessMatrixDisabledAndMissingKey(t *testing.T) {
 	v := settled(t, a, q.ThreadID)
 	if v.Failure == nil || v.Failure.Code != "missingCredential" || len(v.Turns) != 0 {
 		t.Fatal("missing key", v.Failure)
+	}
+}
+
+func TestAssignmentReviewBeforeThread(t *testing.T) {
+	a, _, s, c := chatFixture(t)
+	apply(t, s, Change{ExpectedRevision: c.Revision, SourceRevision: SourceRevision([]Identity{identity}), Action: "assign", Target: identity.Target, Mode: "disabled"})
+	changed := identity
+	changed.Fingerprint = "replaced"
+	a.guard = func(f func([]Identity) error) error { return f([]Identity{changed}) }
+	state, e := a.CheckChatTarget(ChatTarget{Cluster: changed.Target})
+	if e != nil || state.Code != "assignmentReview" || !slices.Contains(state.Actions, "manage") || !strings.Contains(state.Message, "assignment") {
+		t.Fatal(state, e)
 	}
 }

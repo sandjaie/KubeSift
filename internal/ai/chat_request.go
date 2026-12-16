@@ -19,6 +19,7 @@ type Hints struct {
 	Kind   string     `json:"kind"`
 }
 type Turn struct {
+	Retryable     bool     `json:"retryable"`
 	Investigation bool     `json:"investigation"`
 	Run           *RunView `json:"run"`
 	RequestID     string   `json:"requestID"`
