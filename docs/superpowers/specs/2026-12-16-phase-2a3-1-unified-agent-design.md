@@ -1,6 +1,6 @@
 # Phase 2A.3.1 · One conversational agent for Ask AI
 
-16 December 2026 · Approved design · [AI architecture](../../architecture/ai/index.html) · [Roadmap](../../roadmap/roadmap.html#phase-2a3-1) · [Decision D16](../../architecture/decisions.html#d16)
+16 December 2026 · Approved design · [Implementation plan](../plans/2026-12-16-phase-2a3-1-unified-agent.md) · [AI architecture](../../architecture/ai/index.html) · [Roadmap](../../roadmap/roadmap.html#phase-2a3-1) · [Decision D16](../../architecture/decisions.html#d16)
 
 ## What changes for the engineer
 

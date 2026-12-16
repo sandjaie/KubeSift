@@ -5,6 +5,7 @@ Updated 2026-12-16. Current integration branch is `develop`.
 ## Phase 2A.3.1 · Unified conversational agent
 
 - [Approved design](../../docs/superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md) · [AI architecture and diagrams](../../docs/architecture/ai/index.html) · One Send action and automatic memory per thread. Direct macOS is the primary target. App Store acceptance does not block this phase. No implementation started.
+- [Implementation plan](../../docs/superpowers/plans/2026-12-16-phase-2a3-1-unified-agent.md) · Begin with 2A.3.1-1 provider and tool contracts. After its verified merge, continue with 2A.3.1-2 for unified conversations, recovery and memory. Use the existing checkout.
 - [Sequence](../../docs/roadmap/roadmap.html#phase-2a3-1) · Read-only in this increment. Preserve the 2A.3 acceptance gaps below. Real MCP servers start in 2B. Reviewed CLIs and time-limited watches are [future options](../../docs/roadmap/roadmap.html#ai-follow-ups).
 
 ## Phase 2A.3 · Read-only AI agent
