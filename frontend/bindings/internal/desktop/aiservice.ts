@@ -71,20 +71,8 @@ export function PrepareTurn(q: ai$0.TurnInput): $CancellablePromise<ai$0.TurnRev
   return $Call.ByID(994260479, q);
 }
 
-export function PreviewChat(q: ai$0.Submission): $CancellablePromise<ai$0.Payload> {
-  return $Call.ByID(565989509, q);
-}
-
 export function RenameChat(id: string, title: string): $CancellablePromise<ai$0.ThreadSummary> {
   return $Call.ByID(664417793, id, title);
-}
-
-export function ReviewInvestigation(q: ai$0.Investigation): $CancellablePromise<ai$0.Review> {
-  return $Call.ByID(3660077313, q);
-}
-
-export function SendChat(q: ai$0.Submission): $CancellablePromise<ai$0.ChatView> {
-  return $Call.ByID(3925200461, q);
 }
 
 export function SentChat(id: string, req: string): $CancellablePromise<ai$0.Payload> {
@@ -93,10 +81,6 @@ export function SentChat(id: string, req: string): $CancellablePromise<ai$0.Payl
 
 export function SentStep(id: string, req: string, index: number): $CancellablePromise<ai$0.Payload> {
   return $Call.ByID(2904292289, id, req, index);
-}
-
-export function StartInvestigation(q: ai$0.Investigation, id: string): $CancellablePromise<ai$0.ChatView> {
-  return $Call.ByID(4109468147, q, id);
 }
 
 export function StartTurn(q: ai$0.TurnInput, id: string, confirm: boolean): $CancellablePromise<ai$0.TurnStart> {

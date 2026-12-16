@@ -101,7 +101,7 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 	if e != nil || prior.Status == "blocked" {
 		return r, v, routeChanged
 	}
-	if !prior.Target.General && (q.Workspace.General || q.Workspace.Cluster.Context != prior.Target.Cluster.Context || q.Workspace.Cluster.SourceID != prior.Target.Cluster.SourceID) {
+	if q.AllowReads && !prior.Target.General && (q.Workspace.General || q.Workspace.Cluster.Context != prior.Target.Cluster.Context || q.Workspace.Cluster.SourceID != prior.Target.Cluster.SourceID) {
 		return r, v, wrongWorkspace
 	}
 	life := context.Background()
@@ -196,6 +196,9 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 		key := memoryKeyFor(b, q.Model, q.Scope, routes)
 		w := t.replay(key, q.ExcludeEarlier)
 		agent := Investigation{ThreadID: q.ThreadID, Question: q.Question, Model: q.Model, Scope: scope, Depth: l.depth, Hints: q.Context, reviewedAt: now}
+		if !q.AllowReads && (q.Workspace != b.target() || q.Hints.Target != b.target()) {
+			q.Hints = Hints{}
+		}
 		round := modelRound{Model: q.Model, System: guidance(b, q.Question, q.Hints), Messages: []message{{"user", q.Question}}, Mode: roundText}
 		r.Sharing = "Only checked messages and navigation hints are shared. No cluster reads."
 		if q.AllowReads {

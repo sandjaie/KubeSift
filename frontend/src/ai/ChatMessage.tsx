@@ -83,9 +83,12 @@ export function ChatMessage({ turn, cite }: { turn: Turn; cite?: Cite }) {
       <p className="chat-question" aria-label="You">
         {turn.question}
       </p>
+      <header className="chat-byline">
+        <strong className="chat-author">{turn.run?.readStarted ? "Sift Investigator" : "Sift"}</strong>
+        <span className="chat-model">{turn.model}</span>
+      </header>
       {!turn.run && (
         <>
-          <strong className="chat-model">{turn.model}</strong>
           {turn.status !== "complete" && (
             <small>{turn.status === "streaming" ? "Responding…" : turn.status === "cancelled" ? "Stopped" : "Reply incomplete"}</small>
           )}

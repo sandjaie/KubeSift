@@ -25,6 +25,7 @@ export function InvestigationPanel({
   onExpand,
   onClose,
   onSettings,
+  onRecover,
   chat,
   settings,
 }: {
@@ -33,6 +34,7 @@ export function InvestigationPanel({
   onExpand?: (expanded: boolean) => void;
   onClose: () => void;
   onSettings: () => void;
+  onRecover?: (action: string) => void;
   chat: ChatController;
   settings: AIController;
 }) {
@@ -100,9 +102,36 @@ export function InvestigationPanel({
       ) === i,
   );
   const scope = chat.scope;
-  const canInvestigate =
-    !chat.unavailable && v?.route.status === "configured" && !!scope && (!!scope.namespace || !!scope.selection || scope.clusterWide);
-  const ready = chat.caps?.streaming !== "unsupported" && !disabled && !!t?.draft.trim() && !!t.model && !t.waiting && !chat.review;
+  const issue = t?.failure ?? (chat.state && chat.state.code !== "ready" && chat.state.code !== "empty" ? chat.state : undefined);
+  const ready = !disabled && !!t?.draft.trim() && !chat.review && !chat.modelError && !chat.unavailable;
+  const recovery: Record<string, [string, () => void]> = {
+    returnToChat: ["Return to " + selected.cluster.context, () => onRecover?.("returnToChat")],
+    newHere: ["New chat here", () => void chat.newHere()],
+    readsOff: ["Turn off cluster reads", chat.toggleReads],
+    originalScope: ["Use original scope", chat.originalScope],
+    useScope: ["Use current scope", chat.useScope],
+    providers: ["AI Providers", onSettings],
+    manage: ["Manage cluster", () => onRecover?.("manage")],
+    reconnect: ["Reconnect", () => onRecover?.("reconnect")],
+    reselect: ["Review selection", () => onRecover?.("reselect")],
+    newChat: ["New chat", () => void chat.newChat()],
+    model: ["Choose model", () => setShowSettings(true)],
+    edit: ["Edit question", () => question.current?.focus()],
+    history: ["History", () => setListing(true)],
+    preview: ["Preview message", () => void chat.submit("preview")],
+  };
+  const actions = chat.actions ?? issue?.actions ?? v?.failure?.actions ?? chat.setup?.actions;
+  const notice = chat.unavailable || issue?.message || v?.failure?.message || v?.problem;
+  const controls = actions?.map((id) => {
+    const item = recovery[id];
+    return (
+      item && (
+        <button className="chat-link" key={id} disabled={t?.busy} onClick={item[1]}>
+          {item[0]}
+        </button>
+      )
+    );
+  });
   // A submitted request keeps its ID until a matching turn arrives. It can fail before then.
   const problemInTurn = !t?.submitted?.id && last?.run?.stopReason === v?.problem;
   const expandLabel = expanded ? "Restore sidebar" : "Expand chat";
@@ -176,14 +205,10 @@ export function InvestigationPanel({
         </div>
         <div className="ai-content chat-body">
           {chat.empty && <p>Select a conversation from History or start a new chat.</p>}
-          {!v || v.target.general ? (
-            <small>No live cluster access</small>
-          ) : !scope && !active ? (
-            <small>Connect to this chat’s cluster to investigate.</small>
-          ) : null}
+          {!v || v.target.general ? <small>No live cluster access</small> : null}
           {chat.error && (
             <div role="alert">
-              {chat.error} <button onClick={() => void chat.retryOpen()}>Try again</button>
+              {chat.error} {chat.setup?.code === "disabled" && controls} <button onClick={() => void chat.retryOpen()}>Try again</button>
             </div>
           )}
           {(!profile || v?.status === "blocked") && (
@@ -239,7 +264,17 @@ export function InvestigationPanel({
                       }
                     />
                     {chat.modelError && <div role="alert">{chat.modelError}</div>}
+                    <label className="chat-hints">
+                      <input type="checkbox" checked={!!t.exclude} onChange={chat.toggleExclude} />
+                      Exclude earlier messages
+                    </label>
                     {!v.target.general && (
+                      <label className="chat-hints">
+                        <input type="checkbox" checked={chat.reads} onChange={chat.toggleReads} />
+                        Allow cluster reads
+                      </label>
+                    )}
+                    {chat.reads && (
                       <>
                         <small>
                           Tools {chat.caps?.tools ?? "unknown"} · Streaming {chat.caps?.streaming ?? "unknown"}
@@ -289,19 +324,19 @@ export function InvestigationPanel({
                             )}
                           </div>
                         )}
-                        <button
-                          type="button"
-                          className="chat-link"
-                          disabled={!!chat.modelError || !canInvestigate || !ready}
-                          onClick={() => {
-                            setShowSettings(false);
-                            void chat.investigate(undefined, true);
-                          }}
-                        >
-                          Preview investigation
-                        </button>
                       </>
                     )}
+                    <button
+                      type="button"
+                      className="chat-link"
+                      disabled={!ready}
+                      onClick={() => {
+                        setShowSettings(false);
+                        void chat.submit("preview");
+                      }}
+                    >
+                      Preview message
+                    </button>
                   </fieldset>
                 </Modal>
               )}
@@ -335,9 +370,9 @@ export function InvestigationPanel({
                       {!active && turn === last && turn.status !== "complete" && (
                         <button
                           className="chat-link chat-retry"
-                          title={turn.investigation ? "Retry this question with the current scope and model" : "Retry this message"}
-                          disabled={disabled || (!!turn.investigation && !canInvestigate)}
-                          onClick={() => (turn.investigation ? void chat.investigate(turn) : void chat.submit("retry"))}
+                          title={turn.investigation ? "Retry with the original question, scope and model" : "Retry this message"}
+                          disabled={disabled || !!chat.unavailable || !!turn.investigation !== chat.reads}
+                          onClick={() => void chat.submit("retry")}
                         >
                           Retry
                         </button>
@@ -346,8 +381,8 @@ export function InvestigationPanel({
                   </div>
                 ))}
               </div>
-              {v.problem && !problemInTurn && <p role="alert">{v.problem}</p>}
-              {v.status === "blocked" && <p>Start a new chat after reviewing the assignment.</p>}
+              {notice && !active && !t.error && !(problemInTurn && notice === v.problem) && <p role="alert">{notice}</p>}
+              {!active && actions?.length ? <div className="chat-recovery">{controls}</div> : null}
               {chat.review && <InvestigationReview key={chat.review.review.id} chat={chat} profileName={profile?.name} />}
               {t.evidence && (
                 <div className="chat-payload">
@@ -376,20 +411,13 @@ export function InvestigationPanel({
                   <button onClick={chat.dismiss}>Close payload</button>
                 </div>
               )}
-              {!!(t.payload?.omitted ?? v.omitted) && <p>{t.payload?.omitted ?? v.omitted} earlier exchanges omitted from this request.</p>}
-              {t.error && <div role="alert">{t.error}</div>}
-              {t.waiting && ep && (
-                <div className="ai-confirm">
-                  Send this conversation to {t.payload?.destination} using {ep.auth === "bearer" ? "Bearer" : "x-api-key"}?
-                  <button disabled={disabled} onClick={() => void chat.submit(t.waiting!, true)}>
-                    Confirm and send
-                  </button>
-                  <button onClick={chat.dismiss}>Cancel</button>
-                </div>
-              )}
+              {t.error && !showSettings && <div role="alert">{t.error}</div>}
               <div className="chat-compose">
-                {!active && (scope || chat.caps?.streaming === "unsupported") && chat.unavailable && (
-                  <small role="alert">{chat.unavailable}</small>
+                {!active && chat.state?.code === "ready" && (chat.state.included > 0 || chat.state.omitted > 0) && (
+                  <small>
+                    {chat.state.included} earlier exchanges included
+                    {chat.state.omitted > 0 && " · " + chat.state.omitted + " omitted · " + chat.state.omissionReason}
+                  </small>
                 )}
                 {!active && scope && chat.depth !== "quick" && <small>{depths[chat.depth]}</small>}
                 <div className="chat-input">
@@ -401,12 +429,11 @@ export function InvestigationPanel({
                     autoCapitalize="none"
                     autoComplete="off"
                     spellCheck={false}
-                    placeholder={v.target.general || canInvestigate ? "Ask a question…" : "Connect and choose a scope, or use Text only"}
+                    placeholder="Ask a question…"
                     onKeyDown={(e) => {
-                      if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.repeat || !ready) return;
+                      if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.repeat) return;
                       e.preventDefault();
-                      if (v.target.general) void chat.submit("send");
-                      else if (canInvestigate) void chat.investigate();
+                      if (ready) void chat.submit("send");
                     }}
                     disabled={active || t.busy || v.status === "blocked"}
                     value={t.draft}
@@ -446,31 +473,22 @@ export function InvestigationPanel({
                       ) : (
                         <>
                           {t.draft.trim() && (
-                            <button className="chat-link" disabled={disabled || !t.model} onClick={() => void chat.submit("preview")}>
-                              {v.target.general ? "View redacted payload" : "Preview text"}
+                            <button className="chat-link" disabled={!ready} onClick={() => void chat.submit("preview")}>
+                              Preview
                             </button>
                           )}
-                          <button
-                            disabled={!ready}
-                            className={v.target.general ? "primary" : undefined}
-                            onClick={() => void chat.submit("send")}
-                          >
-                            {v.target.general ? "Send" : "Text only"}
+                          <button className="primary" disabled={!ready} onClick={() => void chat.submit("send")}>
+                            Send
                           </button>
-                          {!v.target.general && (
-                            <button className="primary" disabled={!canInvestigate || !ready} onClick={() => void chat.investigate()}>
-                              Investigate
-                            </button>
-                          )}
                         </>
                       )}
                     </div>
                   </div>
                 </div>
                 <small className="chat-notice">
-                  {canInvestigate && profile && !active
-                    ? `Read-only · Shares evidence with ${profile.name}. Keep secrets out of chat.`
-                    : `${profile ? profile.name + " · " : ""}Keep secrets out of chat. Detection is limited.`}
+                  {chat.reads && profile && !active
+                    ? `Read-only · Shares evidence with ${profile.name}, including names in scope. Keep secrets out of chat.`
+                    : `${profile ? profile.name + " · " : ""}No cluster reads. Keep secrets out of chat.`}
                 </small>
               </div>
             </>

@@ -13,7 +13,9 @@ import { useChat, general } from "./useChat";
 import type { AIController } from "./useAISettings";
 const api = vi.hoisted(() => ({
   OpenChat: vi.fn().mockRejectedValue(new Error("Set up a default AI profile in Settings.")),
-  SendChat: vi.fn(),
+  CheckChatTarget: vi.fn(),
+  CheckTurn: vi.fn(async () => ({ code: "ready" })),
+  StartTurn: vi.fn(),
   DiscoverAIModels: vi.fn(),
 }));
 vi.mock("./api", () => ({ api }));
@@ -22,6 +24,7 @@ test("opens without provider traffic", async () => {
   const host = document.createElement("div"),
     root = createRoot(host),
     onSettings = vi.fn();
+  api.CheckChatTarget.mockResolvedValue({ code: "missingProfile", message: "Set up a default AI profile in Settings." });
   const settings = {} as AIController;
   function Harness() {
     const chat = useChat(settings, general, { target: general, screen: "", kind: "" });
@@ -39,7 +42,7 @@ test("opens without provider traffic", async () => {
     .find((b) => b.textContent === "AI Providers")!
     .click();
   expect(onSettings).toHaveBeenCalledOnce();
-  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
   expect(api.DiscoverAIModels).not.toHaveBeenCalled();
   await act(async () => root.unmount());
 });
@@ -47,6 +50,7 @@ test("opens without provider traffic", async () => {
 test("keeps an unavailable target selected after its tab closes", async () => {
   const host = document.createElement("div"),
     root = createRoot(host);
+  api.CheckChatTarget.mockResolvedValue({ code: "missingProfile", message: "Set up a default AI profile in Settings." });
   const settings = {} as AIController;
   function Harness() {
     const chat = useChat(settings, general, { target: general, screen: "", kind: "" });
@@ -59,7 +63,7 @@ test("keeps an unavailable target selected after its tab closes", async () => {
       </>
     );
   }
-  api.OpenChat.mockRejectedValueOnce(new Error("AI is disabled for this context in Settings."));
+  api.CheckChatTarget.mockResolvedValueOnce({ code: "disabled", message: "AI is disabled", actions: ["manage"] });
   await act(async () => root.render(<Harness />));
   await act(async () => host.querySelector("button")!.click());
   expect(host.textContent).toContain("AI is disabled");

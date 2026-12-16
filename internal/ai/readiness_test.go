@@ -56,6 +56,8 @@ func TestReadinessMatrix(t *testing.T) {
 	check(offline, "disconnected")
 	text := TurnInput{ThreadID: in.ThreadID, Version: in.Version, Workspace: in.Workspace, Question: "explain", Model: "override"}
 	check(text, "ready")
+	text.Workspace = other.Workspace
+	check(text, "ready")
 	text.Model = ""
 	check(text, "missingModel")
 	b := a.threads[in.ThreadID].bound

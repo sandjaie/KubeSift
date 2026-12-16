@@ -33,7 +33,9 @@ const fixture = vi.hoisted(() => {
     ViewChat: vi.fn(async () => view),
     ListChats: vi.fn(async () => [{ threadID: "a", title: "Chat 1", status: "streaming" }]),
     StopChat: vi.fn(),
-    SendChat: vi.fn(),
+    CheckChatTarget: vi.fn(async () => ({ code: "ready" })),
+    CheckTurn: vi.fn(async () => ({ code: "ready" })),
+    StartTurn: vi.fn(),
     DiscoverAIModels: vi.fn(),
     GetAISettings: vi.fn(async () => ({
       profiles: [],
@@ -199,7 +201,7 @@ test("wordmark opens clusters once", async () => {
   await click("Cancel");
   expect(document.activeElement).toBe(button("Manage"));
   expect(fixture.connect).not.toHaveBeenCalled();
-  expect(fixture.api.SendChat).not.toHaveBeenCalled();
+  expect(fixture.api.StartTurn).not.toHaveBeenCalled();
 });
 test("menu reaches settings from expanded chat", async () => {
   await click("Expand chat");
@@ -207,7 +209,7 @@ test("menu reaches settings from expanded chat", async () => {
   expect(host.querySelector(".chat-expanded")).toBeNull();
   expect(host.querySelector(".settings-page h2")?.textContent).toBe("AI");
   expect(fixture.connect).not.toHaveBeenCalled();
-  expect(fixture.api.SendChat).not.toHaveBeenCalled();
+  expect(fixture.api.StartTurn).not.toHaveBeenCalled();
 });
 
 test("repeating Settings preserves the current helper review", async () => {

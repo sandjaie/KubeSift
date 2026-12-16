@@ -46,12 +46,12 @@ func TestAgentDesktop(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	q := ai.Investigation{ThreadID: x.ThreadID, Question: "why?", Model: x.Model, Scope: scope}
-	if _, e = s.ReviewInvestigation(q); e == nil {
+	q := ai.TurnInput{ThreadID: x.ThreadID, Version: x.Version, Workspace: ct, AllowReads: true, PinnedConnection: &ref, Question: "why?", Model: x.Model, Scope: &scope}
+	if r, e := s.PrepareTurn(q); e != nil || r.ID != "" || r.State.Code == "ready" {
 		t.Fatal("unbound review")
 	}
 	s.DeleteChat(x.ThreadID)
-	if _, e = s.StartInvestigation(q, "old"); e == nil {
+	if r, e := s.StartTurn(q, "old", false); e != nil || r.State.Code == "ready" {
 		t.Fatal("stale start")
 	}
 	if s.DecideRead(x.ThreadID, "run", "decision", true) == nil {

@@ -2237,6 +2237,17 @@ dialog:has(.ai-form) .modal-header {
   padding: 7px 13px;
   border-radius: 12px 12px 3px 12px;
 }
+.chat-byline,
+.chat-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.chat-author {
+  font-size: 12px;
+}
 .chat-model {
   color: var(--muted);
   font-size: 12px;

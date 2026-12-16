@@ -23,6 +23,7 @@ export function RunActivity({ turn, chat }: { turn: Turn; chat: ChatController }
       {reason && <div role={turn.status === "cancelled" ? "status" : "alert"}>{reason}</div>}
       {!reason && !running && turn.status !== "complete" && <small>Reply incomplete</small>}
       <div role="status">
+        {!running && !r.readStarted && turn.status === "complete" && <small>No live evidence used</small>}
         {r.partial && !reason.includes("Coverage is incomplete") && <small>Partial coverage</small>}
         {r.unverified && <small>Unverified answer · Missing or unknown evidence reference</small>}
         {running && (
@@ -36,7 +37,7 @@ export function RunActivity({ turn, chat }: { turn: Turn; chat: ChatController }
       <details>
         <summary>Investigation details{!running && r.scopeLabel && " · " + r.scopeLabel}</summary>
         {running && <small>{r.scopeLabel}</small>}
-        <small>{turn.model}</small>
+
         {!running && budget}
         {r.activity?.map((a, i) => (
           <small key={i}>{a}</small>

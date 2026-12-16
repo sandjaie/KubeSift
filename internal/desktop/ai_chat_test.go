@@ -56,7 +56,11 @@ func TestAIChatBridge(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	p, e := s.PreviewChat(ai.Submission{ThreadID: v.ThreadID, Model: "m", Question: "logs?"})
+	r, e := s.PrepareTurn(ai.TurnInput{ThreadID: v.ThreadID, Version: v.Version, Workspace: v.Target, Model: "m", Question: "logs?"})
+	p := r.Payload
+	if r.ID == "" {
+		t.Fatal(r.State)
+	}
 	if e != nil {
 		t.Fatal(e)
 	}

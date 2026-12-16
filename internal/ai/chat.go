@@ -19,15 +19,6 @@ type ChatEvent struct {
 	RequestID string `json:"requestID"`
 	Version   uint64 `json:"version"`
 }
-type Submission struct {
-	ThreadID          string    `json:"threadID"`
-	Model             string    `json:"model"`
-	Question          string    `json:"question"`
-	RetryID           string    `json:"retryID"`
-	PreviewID         string    `json:"previewID"`
-	Hints             Hints     `json:"hints"`
-	ConfirmedEndpoint *Endpoint `json:"confirmedEndpoint"`
-}
 type ChatView struct {
 	Failure         *TurnState   `json:"failure,omitempty"`
 	Capabilities    Capabilities `json:"capabilities"`
@@ -141,27 +132,6 @@ func (a *Chats) Sent(id, req string) (Payload, error) {
 		}
 	}
 	return Payload{}, errors.New("No sent payload for this request.")
-}
-func (a *Chats) compatInput(id string) (TurnInput, Endpoint) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if t := a.threads[id]; t != nil {
-		return TurnInput{ThreadID: id, Version: t.Version, Workspace: t.Target}, t.bound.endpoint
-	}
-	return TurnInput{}, Endpoint{}
-}
-func (a *Chats) legacyText(q Submission, stage turnStage) (TurnReview, ChatView, error) {
-	in, ep := a.compatInput(q.ThreadID)
-	in.Question, in.Model, in.RetryID, in.Hints = q.Question, q.Model, q.RetryID, q.Hints
-	return a.prepareTurn(in, stage, q.PreviewID, q.ConfirmedEndpoint != nil && *q.ConfirmedEndpoint == ep)
-}
-func (a *Chats) Preview(q Submission) (Payload, error) {
-	r, _, e := a.legacyText(q, reviewTurn)
-	return r.Payload, e
-}
-func (a *Chats) Send(q Submission) (ChatView, error) {
-	_, v, e := a.legacyText(q, startTurn)
-	return v, e
 }
 func (a *Chats) Delete(id string) error {
 	a.mu.Lock()

@@ -25,14 +25,6 @@ func (a *Chats) SetAgentAccess(access AgentAccess) {
 	a.registry = nativeRegistry(access)
 }
 
-type Review struct {
-	Capabilities Capabilities `json:"capabilities"`
-	ID           string       `json:"id"`
-	Payload      Payload      `json:"payload"`
-	Scope        inv.Scope    `json:"scope"`
-	Endpoint     Endpoint     `json:"endpoint"`
-	Sharing      string       `json:"sharing"`
-}
 type RunView struct {
 	ReadStarted          bool          `json:"readStarted,omitempty"`
 	Depth                string        `json:"depth"`
@@ -119,23 +111,3 @@ func (a *Chats) DecideRead(id, req, decision string, allow bool) error {
 
 // Reserve the Quick transcript, inventory pages and local snapshots up front.
 const agentBudget = 3 << 20
-
-func (a *Chats) ReviewInvestigation(q Investigation) (Review, error) {
-	v, _, e := a.prepareAgent(q, "", false)
-	return v, e
-}
-func (a *Chats) StartInvestigation(q Investigation, id string) (ChatView, error) {
-	_, v, e := a.prepareAgent(q, id, true)
-	return v, e
-}
-func (a *Chats) prepareAgent(q Investigation, id string, start bool) (Review, ChatView, error) {
-	in, ep := a.compatInput(q.ThreadID)
-	in.Question, in.Model, in.Depth, in.Context = q.Question, q.Model, q.Depth, q.Hints
-	in.AllowReads, in.Scope, in.DraftScope, in.PinnedConnection = true, &q.Scope, &q.Scope, &q.Scope.Connection
-	stage := reviewTurn
-	if start {
-		stage = startTurn
-	}
-	r, v, e := a.prepareTurn(in, stage, id, q.ConfirmedEndpoint != nil && *q.ConfirmedEndpoint == ep)
-	return Review{r.State.Capabilities, r.ID, r.Payload, q.Scope, r.Endpoint, r.Sharing}, v, e
-}

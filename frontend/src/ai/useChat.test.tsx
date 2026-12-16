@@ -12,18 +12,20 @@ import { useChat, general, type ChatController } from "./useChat";
 import type { AIController } from "./useAISettings";
 const api = vi.hoisted(() => ({
   OpenChat: vi.fn(),
-  SendChat: vi.fn(),
+  CheckChatTarget: vi.fn(async () => ({ code: "ready" })),
+  CheckTurn: vi.fn(async () => ({ code: "ready" })),
+  StartTurn: vi.fn(),
   ViewChat: vi.fn(),
   DeleteChat: vi.fn(),
   NewChat: vi.fn(),
   ListChats: vi.fn(),
-  PreviewChat: vi.fn(),
+  PrepareTurn: vi.fn(),
   on: vi.fn(),
 }));
 vi.mock("./api", () => ({ api }));
 vi.mock("@wailsio/runtime", () => ({ Events: { On: api.on } }));
 let root: ReturnType<typeof createRoot>, chat: ChatController;
-const settings = {} as AIController;
+const settings = { view: { profiles: [{ id: "p", endpoint: {} }] } } as unknown as AIController;
 function Harness({ other = false }) {
   const target = other ? { general: false, cluster: { sourceID: "s", snapshotID: "snap", context: "B" } } : general;
   chat = useChat(settings, target, { target, screen: "Logs", kind: "Pod" });
@@ -35,7 +37,7 @@ const view = {
   version: 1,
   target: general,
   model: "m",
-  route: { profileID: "p" },
+  route: { profileID: "p", status: "configured" },
   turns: [],
   status: "ready",
   activeRequestID: "",
@@ -47,8 +49,13 @@ beforeEach(async () => {
   api.ListChats.mockResolvedValue([]);
   api.NewChat.mockResolvedValue({ ...view, threadID: "new" });
   api.ViewChat.mockResolvedValue(view);
-  api.PreviewChat.mockImplementation(async (q) => ({ body: q.question, model: q.model, reviewID: "rev", omitted: 0 }));
-  api.SendChat.mockResolvedValue({ ...view, version: 2, activeRequestID: "r" });
+  api.PrepareTurn.mockImplementation(async (q) => ({
+    id: "rev",
+    state: { code: "ready" },
+    endpoint: {},
+    payload: { body: q.question, model: q.model },
+  }));
+  api.StartTurn.mockResolvedValue({ state: { code: "ready" }, view: { ...view, version: 2, activeRequestID: "r" } });
   await act(async () => root.render(<Harness />));
 });
 afterEach(async () => {
@@ -78,17 +85,17 @@ test("changed preview requires review", async () => {
   await act(async () => chat.submit("preview"));
   act(() => chat.draft("edited"));
   await act(async () => chat.submit("send"));
-  expect(api.SendChat).not.toHaveBeenCalled();
-  expect(chat.current?.payload?.body).toBe("edited");
-  await act(async () => chat.submit("send"));
-  expect(api.SendChat).toHaveBeenCalledOnce();
+  expect(api.StartTurn).not.toHaveBeenCalled();
+  expect(chat.review?.review.payload.body).toBe("edited");
+  await act(async () => chat.confirm(false));
+  expect(api.StartTurn).toHaveBeenCalledOnce();
 });
 test("retry uses original model", async () => {
   api.OpenChat.mockResolvedValue({ ...view, turns: [{ requestID: "old", status: "failed", model: "original", question: "question" }] });
   await act(async () => chat.open());
   act(() => chat.model("different"));
   await act(async () => chat.submit("retry"));
-  expect(api.SendChat.mock.calls[0][0]).toMatchObject({ model: "original", retryID: "old" });
+  expect(api.StartTurn.mock.calls[0][0]).toMatchObject({ model: "original", retryID: "old" });
 });
 test("navigation and hidden events preserve target and draft", async () => {
   await act(async () => chat.open());
@@ -100,9 +107,9 @@ test("navigation and hidden events preserve target and draft", async () => {
   });
   expect(chat.current?.view.problem).toContain("Unsupported");
   await act(async () => chat.submit("preview"));
-  expect(api.PreviewChat.mock.calls[0][0].hints.screen).toBe("");
+  expect(api.PrepareTurn.mock.calls[0][0].hints.screen).toBe("");
   expect(chat.current?.draft).toBe("question");
-  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
 });
 test("oversized paste keeps the previous draft and explains the limit", async () => {
   await act(async () => chat.open());
@@ -115,7 +122,7 @@ test("review while switching target never dispatches in the background", async (
   await act(async () => chat.open());
   act(() => chat.draft("question"));
   let finish!: (v: unknown) => void;
-  api.PreviewChat.mockImplementationOnce(
+  api.PrepareTurn.mockImplementationOnce(
     () =>
       new Promise((r) => {
         finish = r;
@@ -127,7 +134,7 @@ test("review while switching target never dispatches in the background", async (
   api.OpenChat.mockResolvedValue({ ...view, threadID: "b" });
   await act(async () => chat.open({ general: false, cluster: { sourceID: "b", context: "dev", snapshotID: "s" } }));
   await act(async () => finish({ body: "question", model: "m", reviewID: "rev", omitted: 0 }));
-  expect(api.SendChat).not.toHaveBeenCalled();
+  expect(api.StartTurn).not.toHaveBeenCalled();
 });
 
 test("reopening during deletion does not leave a missing selection", async () => {
@@ -171,7 +178,7 @@ test("an obsolete open cannot recreate a cleared thread", async () => {
 test("clearing at capacity frees a slot for another target", async () => {
   await act(async () => chat.open());
   const other = { general: false, cluster: { sourceID: "s", snapshotID: "snapshot", context: "B" } };
-  api.OpenChat.mockRejectedValueOnce(new Error("Chat capacity reached. Clear a chat with New chat to continue."));
+  api.CheckChatTarget.mockResolvedValueOnce({ code: "capacity", message: "Chat capacity reached." } as { code: string });
   await act(async () => chat.open(other));
   expect(chat.error).toContain("capacity");
   await act(async () => chat.open(general));
@@ -243,4 +250,27 @@ test("delayed history reads show progress and coalesce streaming updates", async
   await act(async () => reads[1]([{ threadID: "a", title: "match", status: "ready" }]));
   expect(chat.threads[0]?.status).toBe("ready");
   expect(api.ListChats).toHaveBeenCalledTimes(2);
+});
+
+test("late readiness cannot enable another chat", async () => {
+  vi.useFakeTimers();
+  try {
+    let finish!: (v: { code: string }) => void;
+    api.CheckTurn.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await act(async () => chat.open());
+    await act(async () => vi.advanceTimersByTimeAsync(120).then(() => {}));
+    await act(async () => chat.newChat());
+    await act(async () => {
+      finish({ code: "ready" });
+    });
+    expect(chat.current?.view.threadID).toBe("new");
+    expect(chat.state).toBeUndefined();
+  } finally {
+    vi.useRealTimers();
+  }
 });

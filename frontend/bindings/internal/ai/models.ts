@@ -105,16 +105,6 @@ export interface Hints {
   kind: string;
 }
 
-export interface Investigation {
-  depth: string;
-  hints: ContextHints;
-  threadID: string;
-  model: string;
-  question: string;
-  scope: investigation$0.Scope;
-  confirmedEndpoint: Endpoint | null;
-}
-
 export interface Model {
   id: string;
   name: string;
@@ -149,15 +139,6 @@ export interface Resolution {
   revision: string;
 }
 
-export interface Review {
-  capabilities: Capabilities;
-  id: string;
-  payload: Payload;
-  scope: investigation$0.Scope;
-  endpoint: Endpoint;
-  sharing: string;
-}
-
 export interface RunView {
   readStarted?: boolean;
   depth: string;
@@ -172,16 +153,6 @@ export interface RunView {
   steps: number;
   partial: boolean;
   unverified: boolean;
-}
-
-export interface Submission {
-  threadID: string;
-  model: string;
-  question: string;
-  retryID: string;
-  previewID: string;
-  hints: Hints;
-  confirmedEndpoint: Endpoint | null;
 }
 
 export interface Target {
