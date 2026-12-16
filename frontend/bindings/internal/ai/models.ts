@@ -10,6 +10,9 @@ Important: Wails generates this glue; change Go contracts and regenerate rather 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as investigation$0 from "../investigation/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as model$0 from "../model/models.js";
 
 export type Auth = string;
 
@@ -43,6 +46,7 @@ export interface ChatTarget {
 }
 
 export interface ChatView {
+  failure?: TurnState | null;
   capabilities: Capabilities;
   groupID: string;
   threadID: string;
@@ -155,6 +159,7 @@ export interface Review {
 }
 
 export interface RunView {
+  readStarted?: boolean;
   depth: string;
   remainingCalls: number;
   remainingSubmissions: number;
@@ -201,4 +206,45 @@ export interface Turn {
   answer: string;
   model: string;
   status: string;
+}
+
+export interface TurnInput {
+  threadID: string;
+  model: string;
+  question: string;
+  retryID: string;
+  depth: string;
+  version: number;
+  workspace: ChatTarget;
+  pinnedConnection: model$0.ConnectionRef | null;
+  allowReads: boolean;
+  excludeEarlier: boolean;
+  scope: investigation$0.Scope | null;
+  draftScope: investigation$0.Scope | null;
+  hints: Hints;
+  context: ContextHints;
+}
+
+export interface TurnReview {
+  state: TurnState;
+  id: string;
+  payload: Payload;
+  endpoint: Endpoint;
+  sharing: string;
+  needsGateway: boolean;
+}
+
+export interface TurnStart {
+  state: TurnState;
+  view: ChatView;
+}
+
+export interface TurnState {
+  code: string;
+  message: string;
+  actions: string[] | null;
+  capabilities: Capabilities;
+  included: number;
+  omitted: number;
+  omissionReason: string;
 }

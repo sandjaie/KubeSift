@@ -176,7 +176,7 @@ if !dispatched.ReadStarted || !failedRead.ReadStarted { t.Fatal("lost tool activ
 
 **Interfaces** · Add `(*Chats).CheckTurn(q TurnInput) (TurnState, error)`. Expose `CheckTurn`, `PrepareTurn` and `StartTurn` with identical signatures on `*AIService` using AI package types. Use `PinnedConnection` and `DraftScope` only as local hints. Never trust a caller-supplied access flag for General. Reads-off inputs may carry only approved generic hints. Reject live-only scope fields on these paths. Add `(*AIService).CheckChatTarget(target ai.ChatTarget) (ai.TurnState, error)` for discovery of setup issues before a thread exists. Keep `OpenChat`, `NewChat`, `ViewChat`, History, Stop, evidence and decision methods. Return safe typed failures for expected conditions. A transport error must not expose an upstream body.
 
-- [ ] Write `TestReadinessMatrix` and `TestTurnBridge`. Exercise General, disconnected text, stale assignment, disabled context, two sources with the same label, restricted connections, no scope, unavailable project, model overrides and capability changes. Check readiness, preparation and start agree for the same input.
+- [x] Write `TestReadinessMatrix` and `TestTurnBridge`. Exercise General, disconnected text, stale assignment, disabled context, two sources with the same label, restricted connections, no scope, unavailable project, model overrides and capability changes. Check readiness, preparation and start agree for the same input.
 
 ```go
 if state.Code != "otherWorkspace" || !slices.Contains(state.Actions, "returnToChat") { t.Fatal(state.Code) }
@@ -184,9 +184,9 @@ if off.Code != "ready" || live.Code != "disconnected" { t.Fatal("access mode") }
 if providerCalls != 0 || clusterReads != 0 || keyLookups != 0 { t.Fatal("readiness performed I/O") }
 ```
 
-- [ ] Run `go test ./internal/ai ./internal/desktop -run 'Test(ReadinessMatrix|TurnBridge)' -count=1`. Expect missing readiness operations.
-- [ ] Use native source identity plus Bridge `GetConnection` and lifetime matching for any supplied reference. Treat workspace hints as display inputs only. A live draft must match its original scope or be explicitly rebound. A fresh Send after a recovery choice is mandatory. Preview and readiness use local state only. Missing keys discovered at dispatch get their own typed error. Keep asynchronous failures on the versioned `ChatView` as `Failure *TurnState`, cleared on a fresh start. Recheck against authoritative sources at dispatch regardless of what the UI showed.
-- [ ] Reuse this mapping for preparation and start. Reserve bridge errors for unexpected failures. Map unrecognized transport failures to a sanitized retryable problem, never generic provider setup advice.
+- [x] Run `go test ./internal/ai ./internal/desktop -run 'Test(ReadinessMatrix|TurnBridge)' -count=1`. Expect missing readiness operations.
+- [x] Use native source identity plus Bridge `GetConnection` and lifetime matching for any supplied reference. Treat workspace hints as display inputs only. A live draft must match its original scope or be explicitly rebound. A fresh Send after a recovery choice is mandatory. Preview and readiness use local state only. Missing keys discovered at dispatch get their own typed error. Keep asynchronous failures on the versioned `ChatView` as `Failure *TurnState`, cleared on a fresh start. Recheck against authoritative sources at dispatch regardless of what the UI showed.
+- [x] Reuse this mapping for preparation and start. Reserve bridge errors for unexpected failures. Map unrecognized transport failures to a sanitized retryable problem, never generic provider setup advice.
 
 | Native code | Recovery |
 | --- | --- |
@@ -197,7 +197,7 @@ if providerCalls != 0 || clusterReads != 0 || keyLookups != 0 { t.Fatal("readine
 | `busy`, `reviewChanged`, `unsafe`, `capacity` | Wait or Stop, preview again, edit privately or manage chat history |
 | `timeout`, `rateLimit`, `refused`, `invalidCall`, `interrupted` | Preserve the last safe state and offer the appropriate retry or rephrase action |
 
-- [ ] Run `npm run bindings` and repeat the focused tests plus `go test ./internal/desktop ./internal/ai` and `npm run typecheck` for PASS. Check regeneration is stable, preserving the old entry points through this task. Commit `feat: phase2a3.1-task6 expose native readiness and turn operations`.
+- [x] Run `npm run bindings` and repeat the focused tests plus `go test ./internal/desktop ./internal/ai` and `npm run typecheck` for PASS. Check regeneration is stable, preserving the old entry points through this task. Commit `feat: phase2a3.1-task6 expose native readiness and turn operations`.
 
 ### Task 7 · Cut over both layouts to one Send action
 

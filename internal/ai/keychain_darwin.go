@@ -37,7 +37,14 @@ func (k keychain) call(action int, ref string, data []byte) ([]byte, error) {
 		defer C.free(buf)
 	}
 	code := C.aiItem(C.int(action), s, a, buf, C.int(len(data)), &out, &size)
-	if code == 1 {
+	switch code {
+	case 2:
+		return nil, noDefaultKeychain
+	case 3:
+		return nil, lockedKeychain
+	case 4:
+		return nil, cancelledSave
+	case 1:
 		return nil, missing
 	}
 	if code != 0 {

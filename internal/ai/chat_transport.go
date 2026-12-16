@@ -124,14 +124,14 @@ func (s *Service) streamWith(parent context.Context, b binding, p prepared, key 
 	switch res.StatusCode {
 	case 200:
 	case 401, 403:
-		return errors.New("Access denied. Review the profile key and model permissions.")
+		return accessDenied
 	case 400, 404, 405, 422:
 		if rejected := rejectedFeature(res.Body); rejected != nil {
 			return rejected
 		}
-		return errors.New("Unsupported model or streaming endpoint. Check the model ID and gateway protocol.")
+		return unsupportedModel
 	case 429:
-		return errors.New("Rate limited. Wait before retrying.")
+		return rateLimit
 	default:
 		if res.StatusCode >= 500 {
 			return errors.New("Provider unavailable. Retry later.")

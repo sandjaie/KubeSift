@@ -119,6 +119,15 @@ func (s *Service) Apply(x Change, guard IdentityGuard) (Config, error) {
 					return e
 				}
 				if e = s.vault.Put(ref, Credential{d.Installation, p.ID, ref, x.Draft.Key, p.Endpoint}); e != nil {
+					// A rejected preflight or cancelled add created no item. Avoid another
+					// Keychain lookup while unwinding the uncommitted metadata.
+					if e == noDefaultKeychain || e == lockedKeychain || e == cancelledSave {
+						d.Pending = d.Pending[:len(d.Pending)-1]
+						if err := s.write(d); err != nil {
+							return err
+						}
+						return e
+					}
 					s.cleanup(d)
 					return vaultError
 				}

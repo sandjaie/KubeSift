@@ -29,6 +29,7 @@ type Submission struct {
 	ConfirmedEndpoint *Endpoint `json:"confirmedEndpoint"`
 }
 type ChatView struct {
+	Failure         *TurnState   `json:"failure,omitempty"`
 	Capabilities    Capabilities `json:"capabilities"`
 	GroupID         string       `json:"groupID"`
 	ThreadID        string       `json:"threadID"`
@@ -91,6 +92,11 @@ func NewChats(s *Service, guard IdentityGuard, notify func(ChatEvent)) *Chats {
 }
 func (t *thread) view() ChatView {
 	v := t.ChatView
+	if v.Failure != nil {
+		f := *v.Failure
+		f.Actions = slices.Clone(f.Actions)
+		v.Failure = &f
+	}
 	v.Capabilities = t.caps.lookup(t.bound, t.Model)
 	v.Turns = slices.Clone(v.Turns)
 	for i := range v.Turns {

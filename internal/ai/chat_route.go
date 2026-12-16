@@ -29,7 +29,7 @@ func bindChat(c Config, ids []Identity, t ChatTarget) (binding, error) {
 		}
 		i := c.index(c.DefaultID)
 		if i < 0 || c.DefaultID == "" {
-			return binding{}, errors.New("Set up a default AI profile in Settings.")
+			return binding{}, missingProfile
 		}
 		p := c.Profiles[i]
 		r = Resolution{"configured", "general", p.ID, p.Revision, p.Endpoint.Provider, p.Model, p.Endpoint.BaseURL, c.Revision}
@@ -42,7 +42,10 @@ func bindChat(c Config, ids []Identity, t ChatTarget) (binding, error) {
 		}
 		r = Resolve(c, id)
 		if r.Status == "disabled" {
-			return binding{}, errors.New("AI is disabled for this context in Settings.")
+			return binding{}, disabled
+		}
+		if r.Status == "noDefault" || r.Status == "invalidPin" {
+			return binding{}, missingProfile
 		}
 		if r.Status != "configured" {
 			return binding{}, routeChanged

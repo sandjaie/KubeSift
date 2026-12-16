@@ -77,11 +77,17 @@ const sharing = "Names and namespaces can identify infrastructure. Discovery, id
 
 func (a *Chats) PrepareTurn(q TurnInput) (TurnReview, error) {
 	r, _, e := a.prepareTurn(q, reviewTurn, "", false)
-	return r, e
+	if e != nil {
+		return TurnReview{State: turnFailure(e, r.State.Capabilities)}, nil
+	}
+	return r, nil
 }
 func (a *Chats) StartTurn(q TurnInput, id string, confirm bool) (TurnStart, error) {
 	r, v, e := a.prepareTurn(q, startTurn, id, confirm)
-	return TurnStart{r.State, v}, e
+	if e != nil {
+		return TurnStart{State: turnFailure(e, r.State.Capabilities)}, nil
+	}
+	return TurnStart{r.State, v}, nil
 }
 func cloneScope(s inv.Scope) inv.Scope {
 	if s.Selection != nil {
@@ -171,6 +177,9 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 		if strings.TrimSpace(q.Question) == "" {
 			return emptyQuestion
 		}
+		if len(q.Question) > maxRequest {
+			return requestLimit
+		}
 		if e = checkText(q.Question); e != nil {
 			return e
 		}
@@ -245,6 +254,7 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 		t.bound, t.Route, t.Target = b, b.route, b.target()
 		t.review = ""
 		t.Problem = ""
+		t.Failure = nil
 		t.Omitted = w.Omitted
 		t.ActiveRequestID = model.ID()
 		t.acceptMemory(key, t.ActiveRequestID, q.ExcludeEarlier)

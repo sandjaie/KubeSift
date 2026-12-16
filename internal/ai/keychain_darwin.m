@@ -18,8 +18,20 @@ int aiItem(int action,const char *service,const char *account,void *bytes,int si
         }];
         OSStatus status;
         if (action == 1) {
+            // The existing file-backed store can offer to reset the system
+            // keychain on add. Check its default destination without writing.
+            SecKeychainStatus flags = 0;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+            status = SecKeychainGetStatus(NULL, &flags);
+#pragma clang diagnostic pop
+            if (status != errSecSuccess) return 2;
+            if (!(flags & kSecUnlockStateStatus)) return 3;
+            if (!(flags & kSecWritePermStatus)) return 2;
             q[(id)kSecValueData] = [NSData dataWithBytes:bytes length:size];
             status = SecItemAdd((CFDictionaryRef)q, NULL);
+            if (status == errSecUserCanceled) return 4;
+            if (status == errSecNoDefaultKeychain || status == errSecNoSuchKeychain) return 2;
         } else if (action == 2) {
             status = SecItemDelete((CFDictionaryRef)q);
         } else {

@@ -54,7 +54,9 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 		delete(t.memory.ids, id)
 	}
 	if err != nil {
-		t.Problem = err.Error()
+		state := turnFailure(err, t.caps.lookup(t.bound, t.Model))
+		t.Failure = &state
+		t.Problem = state.Message
 	}
 	a.used -= unused
 	t.charge -= unused
@@ -79,7 +81,9 @@ func (a *Chats) Revalidate() {
 			if e != nil {
 				a.finishLocked(t, t.ActiveRequestID, routeChanged, true)
 				t.Status = "blocked"
-				t.Problem = routeChanged.Error()
+				state := turnFailure(routeChanged, t.caps.lookup(t.bound, t.Model))
+				t.Failure = &state
+				t.Problem = state.Message
 				t.review = ""
 			} else if b == t.bound {
 				continue
