@@ -13,6 +13,7 @@ import (
 	"github.com/sandjaie/KubeSift/internal/kube"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -29,13 +30,13 @@ type Read struct {
 	descriptor                                                                                           kube.APIResourceDescriptor
 	plural, containerName                                                                                string
 }
-type Tool struct {
+type toolSpec struct {
 	Name, Description string
 	Properties        map[string]string
 	Required          []string
 }
 
-var Tools = []Tool{
+var tools = []toolSpec{
 	{"discover", "Omit both fields to list groups. Supply group and version (empty group for core v1) to obtain resource tokens.", map[string]string{"group": "string", "version": "string"}, nil},
 	{"list", "Use a discovered resource token. Namespace defaults to reviewed namespace. Repeat the filter with page token for more.", map[string]string{"resource": "string", "namespace": "string", "namePrefix": "string", "page": "string"}, []string{"resource"}},
 	{"inspect", "Use ref (selected or returned token) or resource token plus name. Sections: overview, events, relationships, helm.", map[string]string{"ref": "string", "section": "string", "resource": "string", "namespace": "string", "name": "string"}, nil},
@@ -75,8 +76,8 @@ func Parse(c Call) (Read, error) {
 	if len(c.ID) > 128 || !partRE.MatchString(c.ID) || len(c.Arguments) > 8192 || !utf8.Valid(c.Arguments) {
 		return r, ErrInvalid
 	}
-	var tool Tool
-	for _, v := range Tools {
+	var tool toolSpec
+	for _, v := range tools {
 		if v.Name == c.Name {
 			tool = v
 		}
@@ -155,23 +156,21 @@ func Parse(c Call) (Read, error) {
 		if r.Ref != "" && (r.Resource != "" || r.Name != "" || r.Namespace != "") || r.Ref == "" && (r.Resource == "" || r.Name == "") {
 			return r, ErrInvalid
 		}
-		switch r.Section {
-		case "":
+		if r.Section == "" {
 			r.Section = "overview"
-		case "overview", "events", "relationships", "helm":
-		default:
+		}
+		if !slices.Contains(sections, r.Section) {
 			return r, ErrInvalid
 		}
 	case "logs":
-		if r.Lines < 1 || r.Lines > 100 {
+		if r.Lines < 1 || r.Lines > maxLogLines {
 			return r, ErrInvalid
 		}
 	case "metrics":
-		switch r.Preset {
-		case "current", "1h", "6h", "24h":
-		default:
+		if !slices.Contains(presets, r.Preset) {
 			return r, ErrInvalid
 		}
+
 	}
 	return r, nil
 }

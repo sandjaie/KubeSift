@@ -83,27 +83,8 @@ func agentRequest(b binding, q Investigation, steps []agentStep, remaining int) 
 		msgs = append(msgs, wire{"role": "system", "content": sys})
 	}
 	msgs = append(msgs, wire{"role": "user", "content": q.Question})
-	for _, t := range inv.Tools {
-		props := wire{}
-		for k, v := range t.Properties {
-			field := wire{"type": v}
-			if v == "string" && k != "group" {
-				field["minLength"] = 1
-			}
-			switch k {
-			case "section":
-				field["enum"] = []string{"overview", "events", "relationships", "helm"}
-			case "preset":
-				field["enum"] = []string{"current", "1h", "6h", "24h"}
-			case "lines":
-				field["minimum"], field["maximum"] = 1, 100
-			}
-			props[k] = field
-		}
-		schema := wire{"type": "object", "properties": props, "additionalProperties": false}
-		if len(t.Required) > 0 {
-			schema["required"] = t.Required
-		}
+	for _, t := range inv.Definitions() {
+		schema := t.Schema
 		f := wire{"name": t.Name, "description": t.Description}
 		if claude {
 			f["input_schema"] = schema

@@ -57,7 +57,7 @@ Branch `feature/phase-2a3-1-contracts`. Preserve both existing launch paths and 
 
 **Interfaces** · Add `inv.Definitions() []inv.Definition` where `Definition` carries `Name, Description string` and `Schema json.RawMessage`. Keep `inv.Parse(c inv.Call) (inv.Read, error)` authoritative for cross-field rules and reference syntax.
 
-- [ ] Write `TestDefinitions` in package `investigation_test` with independent copies of the returned slice. Decode the schemas and compare their required fields with parsing behavior. Check core group `""`, valid sections, presets, required booleans, unknown properties and log line bounds.
+- [x] Write `TestDefinitions` in package `investigation_test` with independent copies of the returned slice. Decode the schemas and compare their required fields with parsing behavior. Check core group `""`, valid sections, presets, required booleans, unknown properties and log line bounds.
 
 ```go
 if strings.Join(names, ",") != "discover,list,inspect,logs,metrics" { t.Fatal(names) }
@@ -65,10 +65,10 @@ if additionalProperties || minLines != 1 || maxLines != 100 { t.Fatal("schema dr
 if _, err := inv.Parse(unknownFieldCall); err == nil { t.Fatal("open input") }
 ```
 
-- [ ] Run `go test ./internal/investigation ./internal/ai -run 'Test(Definitions|AgentWire|AgentLastRead)' -count=1`. Expect missing definitions or a schema mismatch.
-- [ ] Move input constraints now assembled by `agentRequest` into Reads. Derive the five closed schemas from the same tool definitions as the parser. Keep `overview/events/relationships/helm` and `current/1h/6h/24h`. Replace inline schema assembly in AI with translation of the returned definitions. Preserve wire shape and protect callers from mutating shared definitions.
-- [ ] Repeat the focused command and run `go test ./internal/investigation ./internal/ai`. Expect PASS, including malformed input, dynamic resources, metadata-only Secrets and log limits.
-- [ ] Commit `refactor: phase2a3.1-task1 centralize reviewed read schemas`.
+- [x] Run `go test ./internal/investigation ./internal/ai -run 'Test(Definitions|AgentWire|AgentLastRead)' -count=1`. Expect missing definitions or a schema mismatch.
+- [x] Move input constraints now assembled by `agentRequest` into Reads. Derive the five closed schemas from the same tool definitions as the parser. Keep `overview/events/relationships/helm` and `current/1h/6h/24h`. Replace inline schema assembly in AI with translation of the returned definitions. Preserve wire shape and protect callers from mutating shared definitions.
+- [x] Repeat the focused command and run `go test ./internal/investigation ./internal/ai`. Expect PASS, including malformed input, dynamic resources, metadata-only Secrets and log limits.
+- [x] Commit `refactor: phase2a3.1-task1 centralize reviewed read schemas`.
 
 ### Task 2 · Translate provider rounds independently of readers
 
