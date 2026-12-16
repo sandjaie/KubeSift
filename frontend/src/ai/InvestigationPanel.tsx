@@ -208,6 +208,7 @@ export function InvestigationPanel({
                           : ep.baseURL + (ep.provider === "openrouter" ? "/v1/models/user" : "/v1/models")
                       }
                     />
+                    {chat.modelError && <div role="alert">{chat.modelError}</div>}
                     {!v.target.general && (
                       <>
                         <small>
@@ -261,7 +262,7 @@ export function InvestigationPanel({
                         <button
                           type="button"
                           className="chat-link"
-                          disabled={!canInvestigate || !ready}
+                          disabled={!!chat.modelError || !canInvestigate || !ready}
                           onClick={() => {
                             setShowSettings(false);
                             void chat.investigate(undefined, true);

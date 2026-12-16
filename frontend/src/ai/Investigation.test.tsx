@@ -144,6 +144,22 @@ test("model settings are collapsed and preserve the draft without starting disco
   expect(settings.discover).not.toHaveBeenCalled();
   expect(api.SendChat).not.toHaveBeenCalled();
 });
+test("a rejected model edit stays visible in settings and cannot preview the previous model", async () => {
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
+  const model = host.querySelector<HTMLInputElement>('dialog [aria-label="Model"]')!;
+  const preview = Array.from(host.querySelectorAll("dialog button")).find((b) => b.textContent === "Preview investigation")!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(model, "x".repeat(513));
+    model.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(model.value).toBe("m");
+  expect(host.querySelector('dialog [role="alert"]')?.textContent).toContain("shorter model ID");
+  expect(preview.disabled).toBe(true);
+  act(() => chat.model("short"));
+  expect(host.querySelector('dialog [role="alert"]')).toBeNull();
+  expect(preview.disabled).toBe(false);
+  expect(api.ReviewInvestigation).not.toHaveBeenCalled();
+});
 test("Enter on a Pod screen starts the deployment question in scope without a dialog", async () => {
   await click("Remove selection");
   await act(async () => chat.draft("What deployments are failing?"));

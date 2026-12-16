@@ -31,6 +31,7 @@ function matches(a: ChatTarget, b: ChatTarget) {
   return a.general === b.general && a.cluster.context === b.cluster.context && a.cluster.sourceID === b.cluster.sourceID;
 }
 type PreparedInvestigation = { request: Investigation; review: Review; key: string; gateway: string };
+const modelLengthError = "Enter a shorter model ID. The previous model is unchanged.";
 export const depths = {
   quick: "Quick · 8 reads · 9 billable requests · 2 min",
   standard: "Standard · 25 reads · 26 billable requests · 5 min",
@@ -661,7 +662,8 @@ export function useChat(settings: AIController, target: ChatTarget, hints: Hints
           ? { error: "Shorten the question to 64 KiB. Your previous draft is unchanged." }
           : { draft },
       ),
-    model: (model: string) => edit(model.length > 512 ? { error: "Enter a shorter model ID." } : { model }),
+    modelError: current?.error === modelLengthError ? modelLengthError : "",
+    model: (model: string) => edit(model.length > 512 ? { error: modelLengthError } : { model }),
     dismiss: () => edit({}),
     retryOpen: () => open(s.wanted),
   };
