@@ -111,7 +111,7 @@ func (w *agentWorker) loop(p prepared) error {
 				return e
 			}
 		}
-		if len(p.body) > maxRequest || safeJSON(p.body, key, true) != nil || !validKey(key) || strings.Contains(p.url, key) {
+		if !safeRequest(p, key) {
 			return unsafeText
 		}
 		if e = w.validate(); e != nil {
@@ -130,6 +130,15 @@ func (w *agentWorker) loop(p prepared) error {
 			mode = roundFinal
 		}
 		reply, e := w.a.s.round(w.ctx, b, p, key, mode, nil)
+		var reads []inv.Read
+		var batchErr error
+		if e == nil && len(reply.Calls) > 0 {
+			reads, batchErr = w.registry.validate(reply.Calls, remaining)
+			// Over-budget calls are well formed but must never be dispatched.
+			if batchErr != nil && batchErr != agentLimit {
+				return batchErr
+			}
+		}
 		if err := w.update(func(_ *thread, _ *record, _ *Turn) { w.a.caps.observe(b, w.q.Model, len(reply.Calls), e) }); err != nil {
 			return err
 		}
@@ -154,11 +163,7 @@ func (w *agentWorker) loop(p prepared) error {
 		if remaining == 0 {
 			return agentLimit
 		}
-		reads, e := w.registry.validate(reply.Calls, remaining)
-		if e != nil && e != agentLimit {
-			return e
-		}
-		if e == agentLimit {
+		if batchErr == agentLimit {
 			// Do not run or replay any part of an oversized batch. Use one
 			// remaining submission for a summary only if prior results exist.
 			if len(steps) == 0 {

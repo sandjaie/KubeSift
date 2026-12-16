@@ -60,8 +60,12 @@ func decodeResponse(src io.Reader, p Provider, mode roundMode, key string, emit 
 	return r, nil
 }
 
+func safeRequest(p prepared, key string) bool {
+	return len(p.body) <= maxRequest && validKey(key) && !strings.Contains(p.url, key) && safeJSON(p.body, key, true) == nil
+}
+
 func (s *Service) round(ctx context.Context, b binding, p prepared, key string, mode roundMode, emit func(string) error) (modelReply, error) {
-	if len(p.body) > maxRequest || safeJSON(p.body, key, true) != nil {
+	if !safeRequest(p, key) {
 		return modelReply{}, unsafeText
 	}
 	var out modelReply

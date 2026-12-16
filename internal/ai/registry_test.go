@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -29,7 +30,15 @@ func (s *simulatedSource) Read(ctx context.Context, run *inv.Run, r inv.Read) (i
 	if s.failure != nil {
 		return snap, s.failure
 	}
-	return snap, json.Unmarshal([]byte(s.result), &snap.Result)
+	if r.Action == "inspect" {
+		snap.Target = strings.TrimPrefix(r.Target.Namespace+"/"+r.Target.Name, "/")
+	}
+	dec := json.NewDecoder(strings.NewReader(s.result))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&snap.Result); err != nil || dec.Decode(new(any)) != io.EOF {
+		return snap, invalidResult
+	}
+	return snap, nil
 }
 
 func TestRegistryBatch(t *testing.T) {
@@ -59,7 +68,7 @@ func TestRegistryBatch(t *testing.T) {
 func TestRegistrySource(t *testing.T) {
 	_, _, native, q := agentFixture(t)
 	q.Scope.Selection = &kube.ResourceRef{APIVersion: "v1", Kind: "Pod", Namespace: "shop", Name: "pod", UID: "uid", Connection: q.Scope.Connection}
-	alt := &simulatedSource{agentFixtureAccess: &agentFixtureAccess{}, result: `{"evidence":"E999","items":[]}`}
+	alt := &simulatedSource{agentFixtureAccess: &agentFixtureAccess{}, result: `{"at":"2026-12-16T09:00:00Z","evidence":"E999","items":[]}`}
 	for _, src := range []struct {
 		id     string
 		reader readSource
@@ -77,13 +86,19 @@ func TestRegistrySource(t *testing.T) {
 				t.Fatal(e)
 			}
 			if i == 1 && src.id == "fixture" {
-				alt.result = `{"source":"forged","evidence":"E999","items":[{"reason":"OOMKilled"}]}`
+				alt.result = `{"at":"2026-12-16T09:00:00Z","source":"forged","evidence":"E999","items":[{"reason":"OOMKilled"}]}`
 			}
 			snap, e := reg.execute(t.Context(), run, d.Read)
 			if e != nil || snap.Result.ID != []string{"E1", "E2"}[i] || !strings.Contains(snap.Result.Source, r.Action) || reg.sourceID(r.Action) != src.id {
 				t.Fatal(snap.Result, e)
 			}
-			data, _ := inv.Project(snap)
+			if src.id == "fixture" && (snap.Result.At.IsZero() || i == 1 && snap.Target != "shop/pod") {
+				t.Error("missing source metadata")
+			}
+			data, err := inv.Project(snap)
+			if err != nil {
+				t.Fatal(err)
+			}
 			if strings.Contains(string(data), "local-only") || strings.Contains(string(data), "forged") {
 				t.Fatal("disclosure")
 			}
@@ -94,11 +109,16 @@ func TestRegistrySource(t *testing.T) {
 	}
 	reg := newRegistry("fixture", alt)
 	run := inv.NewRun(q.Scope)
-	for _, raw := range []string{`{"items":[{"command":"unsafe"}]}`, `{"items":[{"reason":"free text"}]}`, `{"items":[{"reason":"` + strings.Repeat("x", 8200) + `"}]}`} {
+	for _, raw := range []string{`{"command":"unsafe","items":[],"at":"2026-12-16T09:00:00Z"}`, `{"items":[]}`, `{"at":"2026-12-16T09:00:00Z","items":[{"command":"unsafe"}]}`, `{"at":"2026-12-16T09:00:00Z","items":[{"reason":"free text"}]}`, `{"at":"2026-12-16T09:00:00Z","items":[{"reason":"` + strings.Repeat("x", 8200) + `"}]}`} {
 		alt.result = raw
-		if _, e := reg.execute(t.Context(), run, inv.Read{Action: "inspect"}); e == nil {
+		read := inv.Read{Action: "inspect", Target: *q.Scope.Selection}
+		if _, e := reg.execute(t.Context(), run, read); e == nil {
 			t.Fatal("open result")
 		}
+	}
+	alt.result = `{"items":[],"at":"2026-12-16T09:00:00Z"}`
+	if _, e := reg.execute(t.Context(), run, inv.Read{Action: "inspect"}); e != invalidResult {
+		t.Fatal("missing target")
 	}
 	alt.failure = errors.New("local-only")
 	if _, e := reg.execute(t.Context(), run, inv.Read{Action: "inspect"}); e == nil || strings.Contains(e.Error(), "local-only") {

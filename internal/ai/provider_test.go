@@ -68,3 +68,14 @@ data: [DONE]
 		t.Fatal("split secret", e)
 	}
 }
+
+func TestIncompleteUsage(t *testing.T) {
+	u := usage(nil, []byte(`{"input_tokens":0}`))
+	if u == nil || !u.HasInput || u.HasOutput {
+		t.Fatal("invented output count")
+	}
+	u = usage(u, []byte(`{"output_tokens":1}`))
+	if !u.HasInput || !u.HasOutput || u.Output != 1 {
+		t.Fatal("lost incremental usage")
+	}
+}

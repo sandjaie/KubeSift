@@ -114,8 +114,16 @@ func (r *toolRegistry) execute(ctx context.Context, run *inv.Run, read inv.Read)
 	}
 	// Native readers construct the reviewed fields locally. Other sources must
 	// satisfy a closed result contract before any field enters a projection.
-	if e.source != "native" && !inv.ValidAlternateResult(read.Action, s.Result) {
-		return inv.Snapshot{}, invalidResult
+	if e.source != "native" {
+		if s.Result.At.IsZero() || !inv.ValidAlternateResult(read.Action, s.Result) {
+			return inv.Snapshot{}, invalidResult
+		}
+		if read.Action == "inspect" {
+			target := strings.TrimPrefix(read.Target.Namespace+"/"+read.Target.Name, "/")
+			if read.Target.Name == "" || s.Target != target {
+				return inv.Snapshot{}, invalidResult
+			}
+		}
 	}
 	if s.Result.Gap != "" {
 		s.Result.Partial = true

@@ -8,8 +8,6 @@ package ai
 
 import (
 	"context"
-	"encoding/json"
-	"strings"
 	"time"
 )
 
@@ -101,21 +99,6 @@ func (a *Chats) Revalidate() {
 		a.emit(ev)
 	}
 }
-func containsKey(p prepared, key string) bool {
-	var body struct {
-		System, Model string
-		Messages      []message
-	}
-	if json.Unmarshal(p.body, &body) != nil || strings.Contains(string(p.body), key) || strings.Contains(p.url, key) || strings.Contains(body.Model, key) || strings.Contains(body.System, key) {
-		return true
-	}
-	for _, m := range body.Messages {
-		if strings.Contains(m.Content, key) {
-			return true
-		}
-	}
-	return false
-}
 func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, payload Payload, question string) {
 	defer a.workers.Done()
 	var err error
@@ -130,7 +113,7 @@ func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, 
 		err = e
 		return
 	}
-	if containsKey(p, key) {
+	if !safeRequest(p, key) {
 		err = unsafeText
 		return
 	}

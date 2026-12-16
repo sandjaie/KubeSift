@@ -44,7 +44,10 @@ type modelRound struct {
 	Remaining     int
 	Mode          roundMode
 }
-type tokenUsage struct{ Input, Output int }
+type tokenUsage struct {
+	Input, Output       int
+	HasInput, HasOutput bool
+}
 type modelReply struct {
 	Text   string
 	Calls  []modelCall
@@ -203,10 +206,10 @@ func usage(previous *tokenUsage, raw json.RawMessage) *tokenUsage {
 		previous = &tokenUsage{}
 	}
 	if v.Input != nil {
-		previous.Input = *v.Input
+		previous.Input, previous.HasInput = *v.Input, true
 	}
 	if v.Output != nil {
-		previous.Output = *v.Output
+		previous.Output, previous.HasOutput = *v.Output, true
 	}
 	return previous
 }
