@@ -2,6 +2,11 @@
 
 Updated 2026-12-16. Current integration branch is `develop`.
 
+## Phase 2A.3.1 · Unified conversational agent
+
+- [Design for review](../../docs/superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md) · One Send action, automatic memory per thread, separate provider adapters, orchestration and tools. Scope and recovery examples are in the [UX workflow](../../docs/ux/workflows.html#ai-unified). Design approval precedes the implementation plan. No implementation started.
+- [Sequence](../../docs/roadmap/roadmap.html#phase-2a3-1) · Read-only in this increment. Preserve the 2A.3 acceptance gaps below. Real MCP servers start in 2B. Reviewed CLIs and time-limited watches are [future options](../../docs/roadmap/roadmap.html#ai-follow-ups).
+
 ## Phase 2A.3 · Read-only AI agent
 
 - [PR #46](https://github.com/sandjaie/KubeSift/pull/46) squash-merged into develop at `00ab30fed941e31937a6fd9f51c5996c0e0be25d`. Its tree matches the final reviewed head `a9a5904ce6941cadc44e44d308a578a80a5407ba`. The roadmap and architecture match the parent `7071470`.

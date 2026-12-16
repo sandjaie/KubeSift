@@ -102,9 +102,14 @@
               <td>2A.2 and existing readers</td>
             </tr>
             <tr>
+              <td><a href="#phase-2a3-1">2A.3.1 · Unified conversational agent</a></td>
+              <td>One Send action, scoped follow-ups and recoverable access failures</td>
+              <td>2A.2 conversations and 2A.3 read-only tools</td>
+            </tr>
+            <tr>
               <td><a href="#phase-2a4">2A.4 · Approved actions</a></td>
               <td>Reviewed changes and verification</td>
-              <td>2A.3 and native operations</td>
+              <td>2A.3.1 and native operations</td>
             </tr>
             <tr>
               <td><a href="#phase-2a5">2A.5 · Release readiness</a></td>
@@ -739,6 +744,19 @@
           <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md#investigation-depth">depth limits</a>
           with controlled responses.
         </p>
+        <h3 id="phase-2a3-1">2A.3.1 · Unified conversational agent</h3>
+        <p>
+          Use <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">one conversational agent</a> for app help,
+          operational questions and read-only investigation. Separate provider adapters, orchestration and tools. Keep native reads
+          available without an MCP server. Prove the tool boundary with a simulated second source. <a href="#mcp-client">2B</a> owns
+          connections to real servers.
+        </p>
+        <p>
+          <strong>Exit criterion</strong> — demonstrate a direct answer, a cited investigation and a follow-up from the same composer.
+          Verify a clear recovery when access is blocked, isolation across targets and models, and equivalent checks for both tool sources.
+          Exercise all three provider adapters and both desktop packages. Preserve the <a href="#phase-2a3">2A.3</a>
+          live investigation and evidence requirements.
+        </p>
         <h3 id="phase-2a4">2A.4 · Approval-based actions and sensitive evidence</h3>
         <p>
           Extend the investigation with proposed fixes, explicit confirmation, execution through existing operations and outcome checks.
@@ -832,9 +850,14 @@
             local server requires no remote gateway.
           </li>
           <li>
-            Extend reviewed actions to container commands and local CLIs such as kubectl, oc, Helm and cloud tools. Verify exact command
-            approval, target binding and execution constraints separately for direct and sandbox builds. Do not rely on local CLIs for
-            ordinary resource inspection.
+            Extend <a href="../security/security-model.html#ai-actions">reviewed actions</a> to container commands and local CLIs such as
+            kubectl, oc, Helm, az and aws. Verify the exact command, cluster or cloud account, subscription or region, credentials and
+            execution constraints separately for direct and sandbox builds. Keep ordinary resource inspection independent of local CLIs.
+          </li>
+          <li>
+            Evaluate opt-in, time-limited health watches in a chat. For example, watch a rollout for ten minutes and report readiness
+            changes. Use local observations where possible. Show the scope, duration, interval, provider cost limit and Stop. Verify expiry,
+            lost access, cancellation and cleanup. Never start a watch merely because the engineer asked for current status.
           </li>
           <li>
             If investigations need to survive relaunch, design opt-in encrypted local history after a

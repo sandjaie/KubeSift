@@ -186,6 +186,32 @@
         activity and collects decisions. Only the app can authorize execution under the
         <a href="../security/security-model.html#ai-actions">operation safeguards</a>.
       </p>
+      <h3 id="ai-layers">One conversation, three responsibilities · Phase 2A.3.1</h3>
+      <p>
+        Both chat layouts submit the same turn to the native service. General has no cluster tools. A cluster turn offers the selected model
+        the read capabilities permitted for that turn. The model may answer immediately, clarify or request evidence. There is no separate
+        model request to classify the question.
+      </p>
+      <ul>
+        <li>
+          <strong>Provider adapters</strong> translate checked messages, tool schemas and results to each protocol. Return text, complete
+          calls, usage when supplied, completion reasons and safe errors. Authentication stays in the native transport.
+        </li>
+        <li>
+          <strong>Orchestration</strong> owns readiness, conversation context, the pinned target and route, decisions, deadlines, budgets,
+          cancellation and evidence references. The model proposes each next step. The service authorizes it.
+        </li>
+        <li>
+          <strong>Tools</strong> publish reviewed schemas, resolve arguments, check resource access and project results for sharing. Bind
+          one source per capability before the turn starts. Native readers use the existing connection. A future
+          <a href="#mcp-routing">MCP adapter</a> must satisfy the same contract and its own trust checks.
+        </li>
+      </ul>
+      <p>
+        Keep the three responsibilities in process. The
+        <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">turn design</a>
+        defines the handoffs, access failures and compatibility checks. Apply the same limits regardless of provider or source.
+      </p>
       <h3 id="ai-capabilities">Model capabilities and investigation context</h3>
       <p>
         Track text, streaming, tool calls, multiple calls per turn and structured output separately for the exact provider, destination,

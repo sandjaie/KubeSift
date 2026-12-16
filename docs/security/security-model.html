@@ -244,6 +244,26 @@
         storage, logs and telemetry. Topic steering is best effort. Enforce data access and request limits independently of model behavior.
         Deleting a local chat cannot change provider retention.
       </p>
+      <h3 id="ai-memory">Automatic thread memory · Phase 2A.3.1 design</h3>
+      <p>
+        The <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">unified agent</a> may include checked questions
+        and final answers from earlier eligible turns in the same session thread. Earlier answers may contain names and findings. Show what
+        will be sent, allow exclusion and keep prior statements distinct from fresh evidence. Treat remembered text as untrusted input. No
+        earlier message, decision or tool result grants permission.
+      </p>
+      <p>
+        Require an exact match on thread, provider assignment, profile revision, authentication method, destination, model and read setting.
+        For live turns also require the same source, connection generation, namespace or cluster scope, project identity, selected object
+        identity and tool routes. Keep these binding checks local. General and reads-off turns never inherit live exchanges. Changing a
+        binding for a new turn or excluding previous messages starts a new context within the visible transcript. Live turns must revalidate
+        any selected object and project identities before sending their names or related conversation history to a provider.
+      </p>
+      <p>
+        Exclude turns that used an additional one-time grant or separately consented content, including their final answers. Never replay
+        raw tool calls or results, evidence IDs, local snapshots or credentials across turns. Recheck selected text and the final request
+        before every submission. A failed sensitivity check blocks dispatch. Keep the draft editable. Delete and quit clear the
+        corresponding local memory. Provider retention is independent.
+      </p>
       <h2 id="configuration-read-boundary">Configuration read boundary</h2>
       <p>
         Planned <a href="../superpowers/specs/2026-11-14-phase-1c3c-configuration-design.md">Phase 1C.3c</a> permits ConfigMap inspection

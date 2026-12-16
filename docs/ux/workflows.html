@@ -489,6 +489,31 @@
         when streaming works. Explain interrupted replies, refusals and invalid calls separately. If a batch exceeds the reads left, show
         that it was skipped. Mark any summary of earlier results as partial.
       </p>
+      <h3 id="ai-unified">One conversational agent · Phase 2A.3.1 design</h3>
+      <p>
+        Replace the two send actions above with <strong>Send</strong> in the same composer. Enter does the same thing. Keep Shift+Enter for
+        a line break. Preserve the sidebar, expanded view, History, target, model and Stop. In General, show “No live cluster access”. On an
+        enabled cluster, show scope, optional selection and destination. Explain that Send may share identifying context even if the model
+        answers without a tool.
+      </p>
+      <p>
+        Put <strong>Allow cluster reads</strong> in Chat settings. Show when it is off. This affects only that chat. Never switch it off
+        automatically to work around a connection or model failure. Preview the checked first request on demand. Show how many earlier
+        exchanges are included, explain omissions and offer <strong>Exclude earlier messages</strong>. Keep the transcript. Follow the
+        <a href="../security/security-model.html#ai-memory">memory boundary</a>.
+      </p>
+      <p>
+        When reads are on, an empty composer follows the visible selection within the pinned cluster. A scope change clears Entire cluster.
+        With a draft, show the mismatch and let the engineer return or adopt the new scope before sending. With reads off, a valid provider
+        assignment allows text even when the pinned cluster disconnects or another workspace is visible.
+      </p>
+      <p>
+        A blocked Send keeps the draft and explains what will restore access. If a live chat belongs to another open workspace, offer to
+        return there or start a separate chat here. Distinguish a disconnected cluster, stale selection, missing model, invalid assignment
+        and rejected tool support. Keep activity and decisions with the original chat. See the
+        <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">recovery cases</a> and
+        <a href="mocks/index.html#ai-unified">composer examples</a>.
+      </p>
       <h3 id="ai-approval">Review a proposed fix · Phase 2A.4</h3>
       <p>
         Explain the responsibility at setup and at first use of actions. “AI can make mistakes. Review the target, proposed changes and
