@@ -176,9 +176,10 @@
       </p>
       <h2 id="ai-agent">Model-led investigations and approved changes</h2>
       <p class="callout">
-        Open the <a href="ai/index.html">AI system map</a> to trace a question through the <a href="ai/agent.html">agent</a>,
-        <a href="ai/providers.html">provider adapters</a> and <a href="ai/tools.html">native tools</a>. The
-        <a href="ai/mcp.html">MCP diagrams</a> show the client and standalone server separately.
+        Open the <a href="ai/index.html">Sift system map</a> to trace a question through
+        <a href="ai/agent.html">the agent and its memory</a>, <a href="ai/providers.html">provider adapters</a> and
+        <a href="ai/tools.html">native tools</a>. The <a href="ai/mcp.html">MCP diagrams</a> show the client and standalone server
+        separately.
       </p>
       <p>
         The selected model plans an investigation and interprets observations. KubeSift supplies the current app capabilities, explicit
@@ -192,7 +193,12 @@
         activity and collects decisions. Only the app can authorize execution under the
         <a href="../security/security-model.html#ai-actions">operation safeguards</a>.
       </p>
-      <h3 id="ai-layers">One conversation, three responsibilities · Phase 2A.3.1</h3>
+      <h3 id="ai-layers">Sift · One conversation, three responsibilities · Phase 2A.3.1</h3>
+      <p>
+        Sift is the agent behind Ask AI. <a href="ai/index.html#roles">Sift Investigator</a> names its read-only work. Both use one
+        controller, one thread history and one budget per turn. The provider adapter, controller and registry are software components.
+        Changing roles requires no second model or handoff.
+      </p>
       <p>
         Both chat layouts submit the same turn to the native service. General has no cluster tools. A cluster turn offers the selected model
         the read capabilities permitted for that turn. The model may answer immediately, clarify or request evidence. There is no separate

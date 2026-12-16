@@ -489,7 +489,18 @@
         when streaming works. Explain interrupted replies, refusals and invalid calls separately. If a batch exceeds the reads left, show
         that it was skipped. Mark any summary of earlier results as partial.
       </p>
-      <h3 id="ai-unified">One conversational agent · Phase 2A.3.1 design</h3>
+      <h3 id="ai-unified">Sift in Ask AI · Phase 2A.3.1</h3>
+      <p>
+        Keep <strong>Ask AI</strong> as the entry point and panel title. Label each assistant reply <strong>Sift</strong> alongside the
+        model used for that turn. When the first approved tool read starts, use <strong>Sift Investigator</strong> for the rest of that
+        reply, including in History. Keep the same label if the read fails. Show the outcome separately.
+      </p>
+      <p>
+        Direct answers, clarifications and requests still waiting for their first approval stay labeled Sift. So do turns with only identity
+        checks or a declined first read and no other dispatch. Each new question starts with Sift. Use the same labels in both layouts. Do
+        not add a role picker, extra confirmation or second conversation. See the
+        <a href="../architecture/ai/index.html#roles">role map</a>.
+      </p>
       <p>
         Replace the two send actions above with <strong>Send</strong> in the same composer. Enter does the same thing. Keep Shift+Enter for
         a line break. Preserve the sidebar, expanded view, History, target, model and Stop. In General, show “No live cluster access”. On an

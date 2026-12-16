@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Ask AI architecture · AI architecture · KubeSift</title>
+    <title>Sift · Ask AI architecture · KubeSift</title>
     <link rel="stylesheet" href="../../assets/planning.css" />
     <link rel="stylesheet" href="diagrams.css" />
     <script src="../../assets/theme.js"></script>
@@ -14,7 +14,7 @@
       <a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
       <h2>AI architecture</h2>
       <a href="index.html" aria-current="page">System map</a>
-      <a href="agent.html">Agent and memory</a>
+      <a href="agent.html">Sift and memory</a>
       <a href="providers.html">Model providers</a>
       <a href="tools.html">Tools and evidence</a>
       <a href="mcp.html">MCP integrations</a>
@@ -30,18 +30,18 @@
     </aside>
     <header>
       <a href="index.html">AI architecture / 01 of 05</a>
-      <h1>Ask AI architecture</h1>
-      <p>Follow one question from the chat window to the model, the cluster and back.</p>
+      <h1>Sift architecture</h1>
+      <p>Sift is the conversational agent behind Ask AI. Follow one question from the chat to the model, the cluster and back.</p>
     </header>
     <main id="content">
       <figure>
-        <figcaption>01 · Inside a read-only turn · Phase 2A.3.1</figcaption>
+        <figcaption>01 · How Sift handles a read-only turn · Phase 2A.3.1</figcaption>
         <a class="node" href="../../ux/mocks/index.html#ai-unified">
           <strong>Ask AI · one composer</strong><small>“Why is this Pod restarting?”</small>
         </a>
         <div class="edge"><b>↕</b> Wails · Send, Stop, activity and answers</div>
         <a class="node core" href="agent.html">
-          <strong>Conversation controller · Go</strong><small>Thread memory · Target · Permissions · Budget</small>
+          <strong>Sift · conversation controller in Go</strong><small>Thread memory · Target · Permissions · Budget</small>
         </a>
         <div class="split">
           <div>
@@ -56,7 +56,7 @@
           </div>
           <div>
             <div class="edge"><b>↕</b> Approved reads and evidence</div>
-            <a class="node" href="tools.html"><strong>Tool registry</strong><small>Check arguments and select a source</small></a>
+            <a class="node" href="tools.html"><strong>Tool registry</strong><small>Validates calls for Sift Investigator</small></a>
             <div class="edge"><b>↕</b> Bound connection</div>
             <div class="node">
               <strong>Native readers</strong><small>Kubernetes · OpenShift<br />Logs · Metrics · Captured Helm status</small>
@@ -66,6 +66,36 @@
         <p class="note">
           The model asks for a read. The controller checks it and sends permitted findings back. The model has no direct route to the
           cluster. Select an underlined component to follow its path.
+        </p>
+      </figure>
+      <h2 id="roles">One agent, four roles</h2>
+      <p>
+        Open <strong>Ask AI</strong> to talk to <strong>Sift</strong>. The model picker identifies the model behind the answer. The role
+        describes what Sift is doing. For example, a Claude model can power Sift Investigator on one cluster and an OpenAI model can power
+        it on another.
+      </p>
+      <figure>
+        <figcaption>Role map · Solid borders show the 2A.3.1 scope</figcaption>
+        <a class="node core" href="agent.html"
+          ><strong>Sift</strong><small>Answers questions, coordinates tools and remembers this thread</small></a
+        >
+        <div class="edge"><b>↓</b> Roles within the same conversation</div>
+        <div class="pair">
+          <a class="node" href="tools.html#dispatch">
+            <strong>Sift Investigator</strong><small>2A.3.1 · Read cluster evidence and diagnose an issue</small>
+          </a>
+          <a class="node future" href="../../roadmap/roadmap.html#phase-2a4">
+            <strong>Sift Operator</strong><small>2A.4 · Propose a fix, wait for approval and verify the outcome</small>
+          </a>
+          <a class="node future" href="../../roadmap/roadmap.html#ai-follow-ups">
+            <strong>Sift Watcher</strong><small>Future option · Monitor a health condition for an agreed period</small>
+          </a>
+          <a class="node future" href="mcp.html#incident">
+            <strong>Sift Researcher</strong><small>2D · Correlate evidence from approved external sources</small>
+          </a>
+        </div>
+        <p class="note">
+          Dashed roles are future work. A role label never starts a second agent, grants access, changes the model or resets thread memory.
         </p>
       </figure>
       <h2 id="boundary">What runs where?</h2>
@@ -89,8 +119,9 @@
           inspection of the selected Pod.
         </li>
         <li>
-          <a href="tools.html#evidence">Read the evidence.</a> The local reader finds a previous termination reason of
-          <code>OOMKilled</code>. A permitted status field and reference reach the model. Raw log text stays on the Mac.
+          <a href="tools.html#evidence">Read the evidence.</a> The reply label becomes <strong>Sift Investigator</strong> when the first
+          approved read starts. The local reader finds a previous termination reason of <code>OOMKilled</code>. A permitted status field and
+          reference reach the model. Raw log text stays on the Mac.
         </li>
         <li>
           <a href="agent.html#memory">Continue the conversation.</a> “How do I fix it?” can use the prior diagnosis. A claim about current
@@ -143,7 +174,7 @@
         condition. Local commands and time-limited watches remain <a href="../../roadmap/roadmap.html#ai-follow-ups">separate options</a>.
       </p>
 
-      <footer><a href="agent.html">Next · Agent and memory →</a></footer>
+      <footer><a href="agent.html">Next · Sift and memory →</a></footer>
     </main>
   </body>
 </html>

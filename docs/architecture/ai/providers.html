@@ -14,7 +14,7 @@
       <a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
       <h2>AI architecture</h2>
       <a href="index.html">System map</a>
-      <a href="agent.html">Agent and memory</a>
+      <a href="agent.html">Sift and memory</a>
       <a href="providers.html" aria-current="page">Model providers</a>
       <a href="tools.html">Tools and evidence</a>
       <a href="mcp.html">MCP integrations</a>
@@ -39,7 +39,7 @@
       <figure>
         <figcaption>03 · A request through a corporate gateway</figcaption>
         <div class="chain">
-          <a class="node" href="agent.html"><strong>Controller</strong><small>Messages and tools</small></a>
+          <a class="node" href="agent.html"><strong>Sift</strong><small>Messages and tools</small></a>
           <div class="edge"><b aria-hidden="true"></b></div>
           <div class="node core"><strong>Claude adapter</strong><small>Messages protocol</small></div>
           <div class="edge"><b aria-hidden="true"></b></div>
@@ -56,6 +56,11 @@
           request.
         </p>
       </figure>
+      <p>
+        <a href="index.html#roles">Sift</a> is the assistant the engineer sees. A name such as <strong>Sift Investigator</strong>
+        identifies its activity. The selected model ID, provider profile and gateway remain separate. Never send a display label as a model
+        ID, protocol role or tool name.
+      </p>
       <h2 id="route">Find the effective route</h2>
       <ol>
         <li>

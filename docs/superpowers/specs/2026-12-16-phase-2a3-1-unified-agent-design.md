@@ -1,4 +1,4 @@
-# Phase 2A.3.1 · One conversational agent for Ask AI
+# Phase 2A.3.1 · Sift, the conversational agent in Ask AI
 
 16 December 2026 · Approved design · [Implementation plan](../plans/2026-12-16-phase-2a3-1-unified-agent.md) · [AI architecture](../../architecture/ai/index.html) · [Roadmap](../../roadmap/roadmap.html#phase-2a3-1) · [Decision D16](../../architecture/decisions.html#d16)
 
@@ -31,12 +31,23 @@ The same provider code currently builds Kubernetes schemas and projects evidence
 
 The selected design combines approach B with automatic memory isolated to each thread.
 
+## Sift and its roles
+
+**Ask AI** opens the conversation. **Sift** is the agent. **Sift Investigator** is its read-only role. The selected model provides the reasoning. The same conversation, context, permissions and budget continue when Sift begins investigating. There is no agent picker, extra inference request or handoff.
+
+Follow the [reply label rules](../../ux/workflows.html#ai-unified) in both layouts. Only the native record of an approved tool dispatch can change a turn’s label. The label describes activity and makes no claim about the result. Keep it distinct from the model ID, credentials, wire roles and evidence. The [role map](../../architecture/ai/index.html#roles) reserves Sift Operator, Sift Watcher and Sift Researcher for future work.
+
 ## One composer
 
 Keep the [existing layout](../../ux/mocks/index.html#ask-ai) and [interaction rules](../../ux/workflows.html#ai-unified). The first chat opens for the workspace cluster or, outside a workspace, General. New chat uses the visible chat target. Reopening restores the selected thread and draft. Disabled clusters stay disabled. Neither navigation nor a failed send can change the pinned cluster.
 
 ```text
 Ask AI     dev-local-a ▾   team-sonnet ▾     History   New chat
+
+You    Why did this Pod restart?
+Sift Investigator · team-sonnet
+The last recorded termination reason was OOMKilled [E1].
+
 Namespace shop   Pod web-7db ×                  ☐ Entire cluster
 How do I fix it?                                         Send
 Read-only · Office Claude · 2 earlier exchanges · Preview
@@ -84,7 +95,7 @@ This revises [2A.3 follow-ups](2026-12-15-phase-2a3-read-only-agent-design.md#ap
 ```text
 Sidebar or expanded chat → native conversation service
                                  │
-                         One turn controller
+                         Sift · turn controller
                         /                   \
          Provider adapter                 Approved tool registry
          Claude / OpenAI / OpenRouter     Native readers now
@@ -146,6 +157,7 @@ Preserve [future options](../../roadmap/roadmap.html#ai-follow-ups) for reviewed
 
 Use [2A.3 validation](../validation/phase-2a3.html#investigation-budget) as the baseline. Acceptance requires observable behavior and checked outbound payloads.
 
+- **Names.** A direct answer shows Sift. An approved read changes that turn to Sift Investigator. Retain the label and original model when reopening the thread. A follow-up begins as Sift. Neither label changes the requests sent to the provider.
 - **One path.** In the sidebar and expanded view, compare Enter and Send for app help, an immediate answer, a clarification and a multi-read investigation. Verify one dispatch, correct help, custom gateway confirmation, preview cancellation, no silent fallback, Stop and draft recovery. Exercise the blocked cases above. No provider or tool dispatch while blocked.
 - **Memory.** Run the restart example. Inspect the second and third requests. Change live evidence between questions and verify current claims use new snapshots. Interleave two threads on the same cluster, a second cluster and General. Verify model, scope, UID and destination changes, disabled reads, one-off grants, exclusions, overflow, cancellation, delete and relaunch. Prove that a replaced Pod blocks the first provider request. Switch namespaces with and without a draft. Distinguish a complete answer with denied metrics from a truncated reply. Verify text works offline from the cluster when reads are off. Check that no prior evidence link can resolve against a new run.
 - **Interchangeability.** Use controlled Claude, OpenAI, OpenRouter and gateway transports with native and simulated tool sources. Reproduce split calls, duplicate IDs, unknown tools, malformed output, rate limits, denied access, unsupported controls, offline sources, partial scans, exhausted depth and late events. Compare source attribution, permissions, actual bytes and budget accounting across paths.

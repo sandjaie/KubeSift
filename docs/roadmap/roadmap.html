@@ -102,7 +102,7 @@
               <td>2A.2 and existing readers</td>
             </tr>
             <tr>
-              <td><a href="#phase-2a3-1">2A.3.1 · Unified conversational agent</a></td>
+              <td><a href="#phase-2a3-1">2A.3.1 · Sift</a></td>
               <td>One Send action, scoped follow-ups and recoverable access failures</td>
               <td>2A.2 conversations and 2A.3 read-only tools</td>
             </tr>
@@ -744,12 +744,12 @@
           <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md#investigation-depth">depth limits</a>
           with controlled responses.
         </p>
-        <h3 id="phase-2a3-1">2A.3.1 · Unified conversational agent</h3>
+        <h3 id="phase-2a3-1">2A.3.1 · Sift, the conversational agent in Ask AI</h3>
         <p>
-          Use <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">one conversational agent</a> for app help,
-          operational questions and read-only investigation. Separate provider adapters, orchestration and tools. Keep native reads
-          available without an MCP server. Prove the tool boundary with a simulated second source. <a href="#mcp-client">2B</a> owns
-          connections to real servers.
+          Use <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">Sift</a> for app help and operational questions.
+          Its <a href="../architecture/ai/index.html#roles">Sift Investigator</a> role handles read-only investigation. Separate provider
+          adapters, orchestration and tools. Keep native reads available without an MCP server. Prove the tool boundary with a simulated
+          second source. <a href="#mcp-client">2B</a> owns connections to real servers.
         </p>
         <p>
           <strong>Exit criterion</strong> — demonstrate a direct answer, a cited investigation and a follow-up from the same composer.
@@ -759,8 +759,8 @@
         </p>
         <h3 id="phase-2a4">2A.4 · Approval-based actions and sensitive evidence</h3>
         <p>
-          Extend the investigation with proposed fixes, explicit confirmation, execution through existing operations and outcome checks.
-          Review sensitive evidence categories separately before permitting any additional sharing. Follow the
+          The Sift Operator role extends an investigation with proposed fixes, explicit confirmation, execution through existing operations
+          and outcome checks. Review sensitive evidence categories separately before permitting any additional sharing. Follow the
           <a href="../security/security-model.html#ai-actions">approval rules</a>. Keep credentials and Secret values out of provider
           requests.
         </p>
@@ -832,7 +832,7 @@
       <section id="phase-2d">
         <h2>2D · Cross-platform incident investigation</h2>
         <p>
-          Combine native observations with approved external sources for the
+          Use the Sift Researcher role to combine native observations with approved external sources for the
           <a href="../product/requirements.html#mcp">rollout investigation</a>.
         </p>
         <p>
@@ -855,9 +855,9 @@
             execution constraints separately for direct and sandbox builds. Keep ordinary resource inspection independent of local CLIs.
           </li>
           <li>
-            Evaluate opt-in, time-limited health watches in a chat. For example, watch a rollout for ten minutes and report readiness
-            changes. Use local observations where possible. Show the scope, duration, interval, provider cost limit and Stop. Verify expiry,
-            lost access, cancellation and cleanup. Never start a watch merely because the engineer asked for current status.
+            Evaluate Sift Watcher for opt-in, time-limited health watches in a chat. For example, watch a rollout for ten minutes and report
+            readiness changes. Use local observations where possible. Show the scope, duration, interval, provider cost limit and Stop.
+            Verify expiry, lost access, cancellation and cleanup. Never start a watch merely because the engineer asked for current status.
           </li>
           <li>
             If investigations need to survive relaunch, design opt-in encrypted local history after a

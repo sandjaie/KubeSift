@@ -14,7 +14,7 @@
       <a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
       <h2>AI architecture</h2>
       <a href="index.html">System map</a>
-      <a href="agent.html">Agent and memory</a>
+      <a href="agent.html">Sift and memory</a>
       <a href="providers.html">Model providers</a>
       <a href="tools.html" aria-current="page">Tools and evidence</a>
       <a href="mcp.html">MCP integrations</a>
@@ -38,15 +38,15 @@
     </header>
     <main id="content">
       <figure>
-        <figcaption>04 · How an inspection becomes evidence</figcaption>
+        <figcaption>04 · Sift Investigator · From a read to cited evidence</figcaption>
         <div class="chain">
           <div class="node"><strong>Proposed call</strong><small>Inspect · selected Pod</small></div>
           <div class="edge"><b aria-hidden="true"></b></div>
           <div class="node core"><strong>Registry</strong><small>Schema and route</small></div>
           <div class="edge"><b aria-hidden="true"></b></div>
-          <div class="node"><strong>Controller</strong><small>Scope and budget</small></div>
+          <div class="node"><strong>Sift</strong><small>Check scope and budget</small></div>
         </div>
-        <div class="edge"><b>↓</b> Permitted read on the pinned connection</div>
+        <div class="edge"><b>↓</b> Sift Investigator · First approved read</div>
         <div class="node">
           <strong>Native reader · Pod web-7db</strong><small>Verify identity, obtain status and record source and time</small>
         </div>
@@ -66,6 +66,10 @@
         </div>
       </figure>
       <h2 id="dispatch">Who can execute a call?</h2>
+      <p>
+        <a href="index.html#roles">Sift Investigator</a> is Sift’s read-only investigation role. It covers all five capabilities. The label
+        records that a read started. Evidence, gaps and errors tell the engineer what that read actually established.
+      </p>
       <p>
         The model selects a named capability. Its arguments cannot select an arbitrary URL, command, cluster or credential. The registry
         resolves references created in this run. The controller checks the batch, asks for additional access when necessary and dispatches
@@ -135,8 +139,9 @@
       <details>
         <summary>The engineer asks for a fix</summary>
         <p>
-          Read-only Ask AI can explain a fix. <a href="../../security/security-model.html#ai-actions">Phase 2A.4</a> introduces a separate
-          review of the exact operation and verification of its outcome. Sharing a redacted excerpt has its own decision.
+          Sift can explain a fix. The planned <strong>Sift Operator</strong> role covers approved actions.
+          <a href="../../security/security-model.html#ai-actions">Phase 2A.4</a> introduces a separate review of the exact operation and
+          verification of its outcome. Sharing a redacted excerpt has its own decision.
         </p>
       </details>
       <details>

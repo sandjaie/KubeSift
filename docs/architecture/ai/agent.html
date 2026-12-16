@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Agent and memory · AI architecture · KubeSift</title>
+    <title>Sift and memory · AI architecture · KubeSift</title>
     <link rel="stylesheet" href="../../assets/planning.css" />
     <link rel="stylesheet" href="diagrams.css" />
     <script src="../../assets/theme.js"></script>
@@ -14,7 +14,7 @@
       <a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
       <h2>AI architecture</h2>
       <a href="index.html">System map</a>
-      <a href="agent.html" aria-current="page">Agent and memory</a>
+      <a href="agent.html" aria-current="page">Sift and memory</a>
       <a href="providers.html">Model providers</a>
       <a href="tools.html">Tools and evidence</a>
       <a href="mcp.html">MCP integrations</a>
@@ -30,12 +30,12 @@
     </aside>
     <header>
       <a href="index.html">AI architecture / 02 of 05</a>
-      <h1>Agent and memory</h1>
+      <h1>Sift and memory</h1>
       <p>The model decides what to ask next. KubeSift decides what can run and what the next question can remember.</p>
     </header>
     <main id="content">
       <figure>
-        <figcaption>02 · From Send to a reply · Phase 2A.3.1</figcaption>
+        <figcaption>02 · From Send to a Sift reply · Phase 2A.3.1</figcaption>
         <div class="chain">
           <div class="node"><strong>Send</strong><small>Question and thread</small></div>
           <div class="edge"><b aria-hidden="true"></b></div>
@@ -45,11 +45,9 @@
         </div>
         <div class="edge"><b>↓</b> The model can respond in two ways</div>
         <div class="pair">
-          <div class="node">
-            <strong>Answer or clarify</strong><small>Show the reply and any gaps. Wait for the next user message.</small>
-          </div>
+          <div class="node"><strong>Sift</strong><small>Answer directly or ask for clarification. No read starts.</small></div>
           <a class="node" href="tools.html"
-            ><strong>Ask for a read</strong><small>Check the call, decision and limits. Return evidence or a gap.</small></a
+            ><strong>Sift Investigator</strong><small>Start an approved read. Return evidence or a gap to the model.</small></a
           >
         </div>
         <div class="edge"><b>↺</b> Only a tool result returns to the model within this turn.</div>
@@ -57,6 +55,13 @@
           Stop, a lost binding or an exhausted limit ends work. No extra model request classifies the question before the first turn.
         </p>
       </figure>
+      <h2 id="identity">When the name changes</h2>
+      <p>
+        Each reply starts as <strong>Sift</strong>. When the controller dispatches the first approved tool read, that turn becomes
+        <strong>Sift Investigator</strong>. A capability check, identity check or pending request for access does not count. A follow-up
+        starts as Sift again. The thread, model, permissions and remaining budget stay with the same controller. See the
+        <a href="index.html#roles">role map</a> and <a href="../../ux/workflows.html#ai-unified">reply labels</a>.
+      </p>
       <h2 id="scope">What Send captures</h2>
       <p>
         Each chat belongs to General or one cluster identity. A live turn freezes its provider, model, connection generation, scope,
@@ -70,7 +75,7 @@
       </p>
       <h2 id="memory">What travels with a follow-up?</h2>
       <figure>
-        <figcaption>Same cluster · Two separate session threads</figcaption>
+        <figcaption>Sift memory · Same cluster, separate threads</figcaption>
         <div class="pair">
           <div class="node core">
             <strong>Thread A · Pod restart</strong><small>“Why did it restart?”<br />“The last termination was OOMKilled.”</small>
