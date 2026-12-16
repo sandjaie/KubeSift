@@ -273,7 +273,7 @@ Run the following gate on each complete PR candidate. Check each item only after
 
 - [x] Full automated checks and stable bindings.
 - [x] Direct package acceptance, full journey matrix and sandbox compatibility result or gap.
-- [ ] Whole-PR review and targeted follow-ups.
+- [x] Whole-PR review and targeted follow-ups.
 - [ ] Ready PR, verified squash merge and checkpoint.
 
 **Files** · Create `docs/superpowers/validation/phase-2a3-1.html` in PR 1 and extend it in PR 2. Update `docs/superpowers/validation/index.html`, `docs/product/feature-matrix.html`, this plan and `.superpowers/sdd/status.md`. Sync verified behavior with `docs/ux/workflows.html`, `docs/ux/mocks/index.html` and the affected architecture pages. No progress log in the roadmap.
