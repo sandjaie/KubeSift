@@ -103,8 +103,8 @@
         <li>KSF-007 displays the active scope only for the matching request and preserves earlier labels in history.</li>
       </ul>
       <p>
-        No open code findings. Packaged truncation, complete payload inspection and the three live investigations remain outstanding. Merge
-        awaits this evidence and review of any remaining changes.
+        No open code findings. Packaged truncation, complete payload inspection and the three live investigations remain outstanding. The
+        original testing hold is addressed in the <a href="#investigation-budget">integration update</a>.
       </p>
       <h2 id="cluster-access">Cluster access and Settings follow-up</h2>
       <p>
@@ -226,7 +226,7 @@
       <p>
         The user reserved interactive testing. Neither candidate was launched. Direct and sandbox desktop acceptance, packaged truncation,
         complete sent-step inspection and the three live OpenAI cases remain open. No live provider or AKS connectivity result is claimed.
-        PR #46 stays open pending verification.
+        PR #46 remained open at this checkpoint.
       </p>
       <h2 id="composer">Ask AI question field · 16 December 2026</h2>
       <p>
@@ -309,6 +309,37 @@
         turn. The reviewer cleared KSF-018 at this revision. All 63 focused tests passed. The full checks passed with 235 frontend tests.
         The production build, both signature checks and sandbox entitlement checks passed for build 0.5.0.226. The four WebKit snapshots
         were checked again. Desktop interactions used the preceding build.
+      </p>
+      <h2 id="investigation-budget">Investigation limits and tool replies · 16 December 2026</h2>
+      <p>
+        In a controlled Quick run, seven reads left room for one. The provider requested two more together. At 8b8313b the worker skipped
+        both, marked partial coverage and obtained a cited answer from prior results on submission nine. A first batch of nine ran no reads.
+        Tests of Quick, Standard and Deep verified the remaining allowance on each request, the answer-only final step and refusal to
+        execute further reads. Discovery and separate namespace lists can consume several reads even for a short question. The original
+        provider stream was unavailable, so the exact trigger remains unknown.
+      </p>
+      <p>
+        Controlled Chat Completions and Messages streams covered invalid calls, reused IDs, incomplete replies, refusals and early stops.
+        Empty optional metadata no longer invalidates otherwise valid calls. An explicit feature rejection remains separate from these
+        errors. The model and endpoint stay pinned, with no automatic retry.
+      </p>
+      <p>
+        Reviewer agent_pr_review examined e800057 through 8b8313b on develop and merge base 7071470. KSF-019 (P3) reproduced a misleading
+        unsupported-model message when an endpoint rejected a tool control. At ec8439b the regression passed for both
+        <code>tool_choice</code> and <code>parallel_tool_calls</code>. The error names the setting without exposing the provider response or
+        changing capability records. The reviewer cleared the fix.
+      </p>
+      <p>
+        At ec8439b the repository checks passed with 235 frontend tests. AI and investigation race tests, macappstore tests for AI,
+        investigation and desktop, the production build, both strict ad-hoc package checks and sandbox entitlements passed. The linker and
+        bundle size warnings remain. An isolated direct build (0.5.0.229) with empty configuration showed the profile setup prompt and no
+        live access. Ask AI expanded, returned to the sidebar and quit.
+      </p>
+      <p>
+        The maintainer requested integration into develop, lifting the earlier testing hold. Full desktop acceptance of both packages,
+        packaged truncation, visual inspection of every sent step and the three deferred live OpenAI investigations remain open. No live
+        provider or AKS verification is claimed. The roadmap, architecture and MCP sections of the product, security and UX documents match
+        develop at 7071470.
       </p>
     </main>
   </body>
