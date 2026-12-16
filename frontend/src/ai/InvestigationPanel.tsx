@@ -363,9 +363,12 @@ export function InvestigationPanel({
                       {turn.investigation ? (
                         <RunActivity turn={turn} chat={chat} />
                       ) : (
-                        <button className="chat-link" onClick={() => void chat.sent(turn.requestID)}>
-                          View sent payload
-                        </button>
+                        <>
+                          {turn.status === "complete" && <small>No live evidence used</small>}
+                          <button className="chat-link" onClick={() => void chat.sent(turn.requestID)}>
+                            View sent payload
+                          </button>
+                        </>
                       )}
                       {!active && turn === last && turn.status !== "complete" && (
                         <button

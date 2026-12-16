@@ -243,7 +243,7 @@ expect(modelLabel.textContent).toBe(turn.model)
 
 **Interfaces** · Exercise `CheckTurn → PrepareTurn → StartTurn`, current `DecideRead`, `Stop`, `SentStep`, `Evidence`, the text sent-payload path and thread lifecycle. Reuse the existing adaptive reader fixture to change the evidence between questions.
 
-- [ ] Write `TestUnifiedConversation` and `TestTurnBudgetAndStop`. Run the [restart conversation](../specs/2026-12-16-phase-2a3-1-unified-agent-design.md#what-changes-for-the-engineer) through Claude, OpenAI, OpenRouter and a compatible gateway with native and simulated routes. Change the current sample before the follow-up. Add “shows no live evidence for a direct answer” and “late E1 opens only the original snapshot” in the mounted UI.
+- [x] Write `TestUnifiedConversation` and `TestTurnBudgetAndStop`. Run the [restart conversation](../specs/2026-12-16-phase-2a3-1-unified-agent-design.md#what-changes-for-the-engineer) through Claude, OpenAI, OpenRouter and a compatible gateway with native and simulated routes. Change the current sample before the follow-up. Add “shows no live evidence for a direct answer” and “late E1 opens only the original snapshot” in the mounted UI.
 
 ```go
 if strings.Count(followUp, "How do I fix it?") != 1 || !strings.Contains(followUp, "OOMKilled") { t.Fatal("lost context") }
@@ -252,10 +252,10 @@ if reads != 7 || !summaryOnly || !partial { t.Fatal("oversized final batch") }
 if activeID != "" || pending != nil || finalCharge != retainedBytes { t.Fatal("late completion") }
 ```
 
-- [ ] Run `go test ./internal/ai -run 'Test(UnifiedConversation|TurnBudgetAndStop)' -count=1` and `npm test -- src/ai/Investigation src/ai/ChatWorkspace`. Confirm the new cases exercise the intended paths. For any failure, reproduce it before correcting its owning implementation.
-- [ ] Inspect first and subsequent request bodies. Confirm direct answer or clarification uses one submission and zero model reads, same-thread follow-ups retain useful history, fresh reads cite only new snapshots and no tool result reaches another chat. Include forged IDs, an excluded grant, a changed endpoint, safe gateway retry and secret-shaped output across chunk boundaries.
-- [ ] Exercise all depths at and beyond the limits with a controlled clock. Stop during stream, reader I/O and approval. Verify no work resumes after deletion, out-of-order events, invalidated connection or quit. Test 64 KiB overflow as results accumulate, missing history and an unsupported tool model with explicit reads-off recovery. Preserve gaps on completed answers. Reserve the “No live evidence used” label for answers without live evidence.
-- [ ] Rerun both focused commands and `go test -race ./internal/ai ./internal/investigation ./internal/desktop -count=1` for PASS. Update AI package documentation to point to the [architecture pages](../../architecture/ai/index.html). Commit `test: phase2a3.1-task8 verify unified conversations and isolation`.
+- [x] Run `go test ./internal/ai -run 'Test(UnifiedConversation|TurnBudgetAndStop)' -count=1` and `npm test -- src/ai/Investigation src/ai/ChatWorkspace`. Confirm the new cases exercise the intended paths. For any failure, reproduce it before correcting its owning implementation.
+- [x] Inspect first and subsequent request bodies. Confirm direct answer or clarification uses one submission and zero model reads, same-thread follow-ups retain useful history, fresh reads cite only new snapshots and no tool result reaches another chat. Include forged IDs, an excluded grant, a changed endpoint, safe gateway retry and secret-shaped output across chunk boundaries.
+- [x] Exercise all depths at and beyond the limits with a controlled clock. Stop during stream, reader I/O and approval. Verify no work resumes after deletion, out-of-order events, invalidated connection or quit. Test 64 KiB overflow as results accumulate, missing history and an unsupported tool model with explicit reads-off recovery. Preserve gaps on completed answers. Reserve the “No live evidence used” label for answers without live evidence.
+- [x] Rerun both focused commands and `go test -race ./internal/ai ./internal/investigation ./internal/desktop -count=1` for PASS. Update AI package documentation to point to the [architecture pages](../../architecture/ai/index.html). Commit `test: phase2a3.1-task8 verify unified conversations and isolation`.
 - [ ] Complete the PR 2 integration gate below.
 
 ## Integration gate

@@ -601,3 +601,51 @@ test("explicit widening cannot silently follow a namespace change", async () => 
   await enter();
   expect(api.StartTurn).not.toHaveBeenCalled();
 });
+
+test("shows no live evidence for a direct answer", async () => {
+  const answer = { question: "What does CrashLoopBackOff mean?", answer: "Repeated failures.", model: "original", status: "complete" };
+  api.ViewChat.mockResolvedValue({
+    ...view,
+    version: 2,
+    turns: [
+      { ...answer, requestID: "direct", investigation: true, run: { readStarted: false, steps: 1 } },
+      { ...answer, requestID: "text", investigation: false },
+    ],
+  });
+  await act(async () => chat.open());
+  expect(host.textContent?.match(/No live evidence used/g)).toHaveLength(2);
+  expect(Array.from(host.querySelectorAll(".chat-author"), (n) => n.textContent)).toEqual(["Sift", "Sift"]);
+});
+
+test("late E1 opens only the original snapshot", async () => {
+  api.ViewChat.mockResolvedValue({
+    ...view,
+    version: 2,
+    turns: ["first", "second"].map((requestID) => ({
+      requestID,
+      question: "Status?",
+      answer: "Observed [E1]",
+      model: "original",
+      status: "complete",
+      investigation: true,
+      run: { readStarted: true, steps: 2, evidenceIDs: ["E1"] },
+    })),
+  });
+  await act(async () => chat.open());
+  let finish!: (v: unknown) => void;
+  api.Evidence.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  ).mockResolvedValueOnce({ id: "E1", body: "current snapshot" });
+  const buttons = host.querySelectorAll<HTMLButtonElement>(".chat-turn button");
+  await act(async () => buttons[0].click());
+  await act(async () => buttons[1].click());
+  await act(async () => finish({ id: "E1", body: "old snapshot" }));
+  expect(api.Evidence.mock.calls).toEqual([
+    ["a", "first", "E1"],
+    ["a", "second", "E1"],
+  ]);
+  expect(host.textContent).toContain("current snapshot");
+  expect(host.textContent).not.toContain("old snapshot");
+});
