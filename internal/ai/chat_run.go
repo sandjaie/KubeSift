@@ -50,6 +50,8 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 		default:
 			turn.Status = "failed"
 		}
+	} else {
+		delete(t.memory.ids, id)
 	}
 	if err != nil {
 		t.Problem = err.Error()
@@ -99,26 +101,12 @@ func (a *Chats) Revalidate() {
 		a.emit(ev)
 	}
 }
-func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, payload Payload, question string) {
-	defer a.workers.Done()
-	var err error
-	defer func() {
-		a.mu.Lock()
-		ev := a.finishLocked(a.threads[id], req, err, false)
-		a.mu.Unlock()
-		a.emit(ev)
-	}()
-	key, e := a.s.savedCredential(ctx, b.route.Revision, b.route.ProfileRevision, b.route.ProfileID, b.endpoint)
-	if e != nil {
-		err = e
-		return
-	}
-	if !safeRequest(p, key) {
-		err = unsafeText
-		return
-	}
+func (w *agentWorker) text(p prepared, key string) error {
+	a, id, req, ctx, b := w.a, w.q.ThreadID, w.id, w.ctx, w.b
+	payload := Payload{w.reviewID, string(p.body), p.omitted, w.q.Model, p.url}
+	question := w.q.Question
 	var started ChatEvent
-	err = a.withRoutes(ctx, func(c Config, ids []Identity) error {
+	err := a.withRoutes(ctx, func(c Config, ids []Identity) error {
 		t := a.threads[id]
 		if t == nil || t.ActiveRequestID != req || ctx.Err() != nil {
 			return routeChanged
@@ -137,7 +125,7 @@ func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, 
 		return nil
 	})
 	if err != nil {
-		return
+		return err
 	}
 	a.emit(started)
 	var last time.Time
@@ -162,5 +150,5 @@ func (a *Chats) run(ctx context.Context, id, req string, b binding, p prepared, 
 		a.emit(ev)
 		return nil
 	}
-	err = a.s.stream(ctx, b, p, key, publish)
+	return a.s.stream(ctx, b, p, key, publish)
 }

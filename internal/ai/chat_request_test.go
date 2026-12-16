@@ -77,7 +77,29 @@ func TestChatHelp(t *testing.T) {
 func TestTextOnlyDeploymentGuidance(t *testing.T) {
 	b := binding{endpoint: claude, identity: identity}
 	p, err := buildRequest(b, "model", "what deployments are failing?", nil, Hints{b.target(), "Overview", "Pod"})
-	if err != nil || !bytes.Contains(p.body, []byte("Investigate")) || !bytes.Contains(p.body, []byte("navigation hints")) || bytes.Contains(p.body, []byte(`"tools"`)) {
+	if err != nil || !bytes.Contains(p.body, []byte("Allow cluster reads")) || !bytes.Contains(p.body, []byte("navigation hints")) || bytes.Contains(p.body, []byte(`"tools"`)) {
 		t.Fatal("plain chat must direct live questions to review without treating the visible kind as a restriction", err)
 	}
+}
+
+// Existing wire fixtures supply historical turns directly without opening a session.
+func buildRequest(b binding, model, question string, history []Turn, h Hints) (prepared, error) {
+	if !modelOK(model) || strings.TrimSpace(question) == "" || checkText(question) != nil {
+		return prepared{}, unsafeText
+	}
+	var th thread
+	for i, v := range history {
+		if v.Status != "complete" || v.Investigation {
+			continue
+		}
+		v.RequestID = fmt.Sprint(i)
+		th.acceptMemory(memoryKey{}, v.RequestID, false)
+		th.Turns = append(th.Turns, v)
+	}
+	a, e := adapterFor(b.endpoint.Provider)
+	if e != nil {
+		return prepared{}, e
+	}
+	p, _, e := fitRound(a, b.endpoint, modelRound{Model: model, System: guidance(b, question, h), Messages: []message{{"user", question}}, Mode: roundText}, th.replay(memoryKey{}, false))
+	return p, e
 }

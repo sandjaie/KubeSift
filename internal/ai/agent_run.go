@@ -16,6 +16,8 @@ import (
 )
 
 type agentWorker struct {
+	window   replayWindow
+	reviewID string
 	registry *toolRegistry
 	a        *Chats
 	ctx      context.Context
@@ -101,12 +103,26 @@ func (w *agentWorker) loop(p prepared) error {
 	if e != nil {
 		return e
 	}
+	if w.run == nil {
+		if !safeRequest(p, key) {
+			return unsafeText
+		}
+		return w.text(p, key)
+	}
 	var steps []modelStep
 	l := depthLimits(w.q.Depth)
 	remaining := l.calls
 	for n := 0; n <= l.calls; n++ {
 		if n > 0 {
-			p, e = agentRequest(b, w.q, w.registry, steps, remaining)
+			r, err := liveRound(w.q, w.registry, steps, remaining)
+			if err != nil {
+				return err
+			}
+			adapter, err := adapterFor(b.endpoint.Provider)
+			if err != nil {
+				return err
+			}
+			p, w.window, e = fitRound(adapter, b.endpoint, r, w.window)
 			if e != nil {
 				return e
 			}
@@ -118,7 +134,8 @@ func (w *agentWorker) loop(p prepared) error {
 			return e
 		}
 		if e = w.update(func(t *thread, r *record, v *Turn) {
-			r.steps = append(r.steps, Payload{Body: string(p.body), Destination: p.url, Model: w.q.Model})
+			t.Omitted = w.window.Omitted
+			r.steps = append(r.steps, Payload{Omitted: w.window.Omitted, Body: string(p.body), Destination: p.url, Model: w.q.Model})
 			r.bytes += len(p.body) + len(p.url) + len(w.q.Model) + 128
 			v.Run.Steps = len(r.steps)
 			v.Run.RemainingSubmissions--
@@ -152,7 +169,7 @@ func (w *agentWorker) loop(p prepared) error {
 			return w.update(func(t *thread, r *record, v *Turn) {
 				v.Answer = reply.Text
 				matches := citation.FindAllStringSubmatch(reply.Text, -1)
-				v.Run.Unverified = len(matches) == 0
+				v.Run.Unverified = v.Run.ReadStarted && len(matches) == 0
 				for _, m := range matches {
 					if _, ok := r.evidence[m[1]]; !ok {
 						v.Run.Unverified = true
@@ -218,6 +235,11 @@ func (w *agentWorker) read(read inv.Read) ([]byte, error) {
 				return none, e
 			}
 			r, e = w.run.Decide(d.ID, ok)
+			if e == nil && ok {
+				if err := w.update(func(t *thread, _ *record, _ *Turn) { t.excludeMemory(w.id) }); err != nil {
+					return none, err
+				}
+			}
 		}
 	}
 	if e != nil {
@@ -235,10 +257,13 @@ func (w *agentWorker) read(read inv.Read) ([]byte, error) {
 		})
 	}
 	label := r.Action + " " + r.Target.Kind + " " + r.Section
-	if e = w.update(func(_ *thread, _ *record, v *Turn) { v.Run.Activity = append(v.Run.Activity, strings.TrimSpace(label)) }); e != nil {
+	if e = w.validate(); e != nil {
 		return none, e
 	}
-	if e = w.validate(); e != nil {
+	if e = w.update(func(_ *thread, _ *record, v *Turn) {
+		v.Run.ReadStarted = true
+		v.Run.Activity = append(v.Run.Activity, strings.TrimSpace(label))
+	}); e != nil {
 		return none, e
 	}
 	s, e := w.registry.execute(w.ctx, w.run, r)

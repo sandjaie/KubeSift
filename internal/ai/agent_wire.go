@@ -1,5 +1,5 @@
 /*
-Purpose: Build reviewed, tool-capable requests without ordinary conversation history.
+Purpose: Build reviewed, tool-capable requests for one run.
 Used by: KubeSift read-only investigations.
 Responsibilities: Use closed schemas and correlate projected results with their validated calls.
 Important: Keep private data local and use explicit targets.
@@ -37,28 +37,20 @@ Use the fewest reads needed. Each tool call costs one read, including discovery,
 Use ref selected for a selection. For known API versions discover the version directly, without listing groups first. Use group "" and version "v1" for Pods and Namespaces, group "apps" and version "v1" for Deployments. For counts or health checks use list status before inspecting individual objects. Omit unused fields instead of sending empty strings or null. For cluster-wide questions, namespaced resources require one list per namespace. Use available reads for the most relevant evidence and state exactly what was checked.
 Cite observations with exact returned evidence IDs like [E1]. Distinguish observations from likely causes, gaps and suggested checks. Explain incomplete coverage, denials and insufficient evidence. Ask for clarification when the target is ambiguous. Do not ask for pasted kubectl output or credentials. Never claim to have changed anything or seen log text.`
 
-func agentRequest(b binding, q Investigation, reg *toolRegistry, steps []modelStep, remaining int) (prepared, error) {
-	if q.Scope.Validate() != nil || checkText(q.Model) != nil {
-		return prepared{}, inv.ErrInvalid
-	}
-	p, e := buildRequest(b, q.Model, q.Question, nil, Hints{})
-	if e != nil {
-		return prepared{}, e
+func liveRound(q Investigation, reg *toolRegistry, steps []modelStep, remaining int) (modelRound, error) {
+	if q.Scope.Validate() != nil || checkText(q.Model) != nil || !modelOK(q.Model) || strings.TrimSpace(q.Question) == "" || checkText(q.Question) != nil {
+		return modelRound{}, inv.ErrInvalid
 	}
 	scope := wire{"clusterWide": q.Scope.ClusterWide, "namespace": q.Scope.Namespace}
 	if v := q.Scope.Selection; v != nil {
 		scope["selection"] = wire{"ref": "selected", "apiVersion": v.APIVersion, "kind": v.Kind, "name": v.Name, "namespace": v.Namespace}
 	}
 	if err := q.describe(scope); err != nil {
-		return prepared{}, err
+		return modelRound{}, err
 	}
 	scope["remainingCalls"] = remaining
 	data, _ := json.Marshal(scope)
-	sys := agentInstruction + "\nReviewed scope " + string(data)
-	a, e := adapterFor(b.endpoint.Provider)
-	if e != nil {
-		return prepared{}, e
-	}
+	sys := agentInstruction + "\nAnswer general questions and clarifications directly. Treat earlier answers as historical context only. Check fresh evidence before claiming current state. Use supplied KubeSift help for navigation." + bundledHelp(q.Question, q.Hints.View) + "\nReviewed scope " + string(data)
 	r := modelRound{Model: q.Model, System: sys, Messages: []message{{"user", q.Question}}, Mode: roundTools, Remaining: remaining}
 	if remaining == 0 {
 		r.Mode = roundFinal
@@ -68,14 +60,7 @@ func agentRequest(b binding, q Investigation, reg *toolRegistry, steps []modelSt
 		r.Tools = append(r.Tools, toolSpec(d))
 	}
 	r.Steps = steps
-	p, e = a.encode(b.endpoint, r)
-	if e != nil || len(p.body) > maxRequest {
-		return prepared{}, errors.New("Investigation reached the 64 KiB request limit. Coverage is incomplete.")
-	}
-	if e = safeJSON(p.body, "", true); e != nil {
-		return prepared{}, e
-	}
-	return p, nil
+	return r, nil
 }
 
 // Inspect the encoded request and decoded strings, including JSON inside tool messages.
