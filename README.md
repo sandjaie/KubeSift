@@ -16,8 +16,8 @@ KubeSift brings resource state, events, logs and configuration into one workspac
 - **Work across clusters:** use independent cluster tabs with visible context and namespace identity. Assign your own environment labels and keep each tab’s navigation separate.
 - **Operate:** edit YAML, restart and scale workloads, delete resources, inspect rollouts and roll back supported workloads. Review disruptive actions against an explicit target.
 - **Keep sessions together:** access Pod terminals, follow logs and manage port forwards from a persistent Sessions dock.
-- **Administer:** manage Helm releases, inspect available CPU/memory metrics and perform node maintenance. OpenShift workflows for Projects, Routes, Builds and Operators are experimental in 0.5.0. Live lifecycle verification is still open.
-- **Investigate with AI:** open a right-side assistant from any page, collect relevant evidence and inspect the sources behind a diagnosis. Configure a default AI provider with per-cluster overrides.
+- **Administer:** manage Helm releases, inspect available CPU/memory metrics and perform node maintenance. OpenShift workflows for Projects, Routes, Builds and Operators are experimental. Live lifecycle verification is still open.
+- **Investigate with AI (experimental):** open a right-side assistant from any page, collect relevant evidence and inspect the sources behind a diagnosis. Configure a default AI provider with per-cluster overrides.
 
 Light and dark themes share the same workspace layout, with the system appearance as the default. The interface is designed for both laptop screens and external monitors.
 
@@ -41,7 +41,9 @@ KubeSift does not install agents, monitoring stacks or other infrastructure for 
 
 ## AI with visible evidence
 
-The intended AI experience explains likely causes using resource status, events, configuration, relevant logs and available metrics. Findings should distinguish observations from hypotheses and link back to timestamped evidence.
+**Ask AI and Sift Investigator are experimental in 0.6.0.** Some requests may fail, and answers may be incomplete or incorrect. Check the cited evidence before acting. Sift can investigate a cluster within the selected scope. It cannot apply fixes.
+
+Ask AI can send your question, eligible conversation history and selected cluster evidence to the provider or gateway you choose. Check the destination and scope before sending. See the [privacy policy](https://sandjaie.github.io/KubeSift/privacy/).
 
 Provider configuration uses your own API access, with a default profile and cluster-specific overrides. Data-sharing controls and payload inspection make model requests visible; credentials and Secret values are excluded from AI context. Redaction cannot guarantee detection of every sensitive value, so sharing remains an explicit product concern.
 
@@ -49,7 +51,7 @@ See the [security model](docs/security/security-model.html) for credential handl
 
 ## Install or upgrade on macOS
 
-Download the signed and notarized Apple silicon ZIP from the [KubeSift 0.5.0 release](https://github.com/sandjaie/KubeSift/releases/tag/v0.5.0). Unzip it and move KubeSift to Applications. See the [KubeSift website](https://sandjaie.github.io/KubeSift/) for installation and support.
+Download the signed and notarized Apple silicon ZIP from the [KubeSift 0.6.0 release](https://github.com/sandjaie/KubeSift/releases/tag/v0.6.0). Unzip it and move KubeSift to Applications. See the [KubeSift website](https://sandjaie.github.io/KubeSift/) for installation and support.
 
 The intended installation is to extract the ZIP into your user Applications folder. Upgrades are manual: quit KubeSift before replacing the app bundle and preserve your settings and kubeconfig. Upgrade continuity still needs verification in an isolated profile.
 

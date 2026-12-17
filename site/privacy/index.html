@@ -29,7 +29,7 @@
           <p class="platform">KubeSift for macOS</p>
           <h1>Privacy<br /><em>policy.</em></h1>
           <p>How KubeSift handles your cluster connection, workspace data and support requests.</p>
-          <p class="requirements">Effective December 10, 2026</p>
+          <p class="requirements">Effective December 18, 2026</p>
         </aside>
         <div class="reading">
           <section>
@@ -55,8 +55,19 @@
             <h2>Services you choose to use</h2>
             <p>
               Workflows that use a Helm chart source or a metrics provider can contact the endpoint configured for that feature. Those
-              services and your cluster may retain requests under their own policies. The desktop app does not send cluster data to an AI
-              provider in the current release.
+              services and your cluster may retain requests under their own policies.
+            </p>
+          </section>
+          <section>
+            <h2>Optional AI requests</h2>
+            <p>
+              Starting in 0.6.0, Ask AI sends your question and eligible messages from the same chat to the provider or gateway you
+              configure. When you enable cluster reads, Sift can also send resource names, namespaces, status and other selected evidence
+              from the scope shown in the chat. Check the destination and scope before sending. You can inspect the requests in Ask AI.
+            </p>
+            <p>
+              Provider keys are stored in macOS Keychain. Local chat history clears when you quit. Your provider or gateway may retain
+              requests under its own policies. Keep credentials, Secret values and sensitive business data out of prompts.
             </p>
           </section>
           <section>
