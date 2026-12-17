@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Read-only AI investigations · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a
+      ><a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>Index</h2>
+      <a href="../../index.html">Planning index</a>
+      <h2>Product</h2>
+      <a href="../../product/requirements.html">Requirements</a><a href="../../product/feature-matrix.html">Capabilities</a>
+      <h2>Architecture</h2>
+      <a href="../../architecture/overview.html">Overview</a><a href="../../architecture/decisions.html">Decisions</a>
+      <h2>Safeguards</h2>
+      <a href="../../security/security-model.html">Security and AI</a>
+      <h2>Delivery</h2>
+      <a href="../../roadmap/roadmap.html">Roadmap</a><a href="../../ux/workflows.html">UX workflows</a
+      ><a href="../../ux/mocks/index.html">Mockups</a>
+      <h2>Engineering</h2>
+      <a href="../../engineering/engineering.html">Playbook</a><a href="../../engineering/local-development.html">Local development</a
+      ><a href="../../engineering/toolchain.html">Toolchain</a
+      ><a href="../../engineering/kubernetes-development.html">Kubernetes references</a>
+      <h2>Superpowers</h2>
+      <a href="../index.html">Overview</a><a href="../specs/index.html">Specs</a><a href="../plans/README.html">Plans</a
+      ><a href="index.html" aria-current="page">Validation</a><a href="../evidence/index.html">Evidence</a>
+    </aside>
+    <header>
+      <a href="index.html">KubeSift / Validation</a>
+      <h1>Phase 2A.3 · Read-only AI agent</h1>
+      <p>15 December 2026 · Local macOS acceptance</p>
+    </header>
+    <main id="content">
+      <p>
+        Follow the <a href="../plans/2026-12-15-phase-2a3-read-only-agent.md">plan</a>,
+        <a href="../specs/2026-12-15-phase-2a3-read-only-agent-design.md">approved design</a> and
+        <a href="../../security/security-model.html#ai-investigation">evidence rules</a>.
+      </p>
+      <h2>Automated checks</h2>
+      <p>
+        Code revision f89f8fa on macOS 27.2 with Go 1.27.3, Node 25.1.0 and Wails 3.1.0. Bindings regenerated cleanly. The production
+        frontend build, scripts/check.sh, Go tests and vet, 204 frontend tests across 50 files, lint and type checking passed. Race tests
+        passed for ai, investigation, desktop, kube, helmreader, explorer and sources. Tests with macappstore passed for ai, investigation
+        and desktop. The linker emitted deployment target warnings. Vite reported a large bundle.
+      </p>
+      <p>
+        Controlled tests exercised Claude, OpenAI and OpenRouter stream parsing, review, scoped reads, pagination, cancellation, private
+        projections and thread separation. Distribution signing and live Claude and OpenRouter use are outside this validation.
+      </p>
+      <h2>Packaged checks</h2>
+      <p>
+        At 71ccb2e, strict deep codesign verification passed on the normal local package and both ad-hoc QA builds. Test-only overlays
+        isolated metadata, aitest Keychain items and trust in a loopback HTTPS fixture. The sandbox package used macappstore and the app
+        sandbox, network and user-selected read-only entitlements. Only the two approved kind contexts were available.
+      </p>
+      <p>
+        Computer use in both packages exercised cancel with preserved draft, separate gateway confirmation, sidebar and expanded chat,
+        selected shop/web-frontend and unselected shop inventory, a second thread, ordinary Enter, Stop, switching to billing and closing
+        the original tab. Both local snapshots showed desired and ready counts of two. E1 opened its snapshot and the extra E99 was
+        unverified. The selected runs used two submissions each. The inventory and declined Node list used three each. Declining exposed
+        partial coverage. Both theme controls changed state. The earlier thread stayed pinned with Investigate disabled after switching
+        tabs.
+      </p>
+      <p>
+        Step controls opened both selected payloads. The fixture checked destination path, auth, model, byte limits and privacy markers. It
+        did not log bodies. The largest observed submission was 5,525 bytes. Visual inspection of every payload and desktop truncation
+        remain open. Automated tests cover byte and page limits. Both QA windows quit. The fixture listener stopped, both credential
+        journals were empty, and scans of isolated files found no tested markers. QA apps, temporary TLS files and duplicate context files
+        were removed. The isolated two-context file remains local for manual testing.
+      </p>
+      <p>
+        After review, revision f89f8fa passed the production build and strict signature checks in a separate output directory to preserve
+        the earlier running app. The local launcher passed its package and two-context preflight. A fresh macappstore build passed strict
+        signature verification with the exact AppStore.entitlements settings. The temporary sandbox bundle was removed. Neither corrected
+        package was launched. Interactive checks above apply to 71ccb2e only.
+      </p>
+      <h2>OpenAI investigations</h2>
+      <p>
+        The user deferred key setup and elected to run the live checks personally. No OpenAI request was made. The independent baseline
+        found both Deployments at 2 of 2 ready and the synthetic Pod at 0 of 1 ready with ImagePullBackOff. No cluster fixtures were
+        created. Repeat the three checks in the <a href="../plans/2026-12-15-phase-2a3-read-only-agent.md">acceptance plan</a> and compare
+        with fresh independent reads. The controlled answers do not establish live model quality.
+      </p>
+      <h2>Independent review</h2>
+      <p>
+        Independent reviewer agent_pr_review examined the whole change at 9e09a0eb0c77474d4b86ab87658bca1cd77f4f5f against develop and merge
+        base e95fd4500fe4cbd842718d7e3c68816e0aac6c41. Five findings blocked integration. The same reviewer cleared KSF-001 through KSF-006
+        in the follow-up through 3946324f90486ced938e28fe102f96fbf2395545, then cleared KSF-007 through
+        f89f8faebe98835f590e9d3720f6bfc3ed7bb236.
+      </p>
+      <ul>
+        <li>KSF-001 uses discovery to determine owner scope and hides outside names until approval.</li>
+        <li>KSF-002 accepts valid RBAC and APIService names on nonempty pages.</li>
+        <li>KSF-003 pins the history source revision at review, including an absent source, and checks it before reads and submissions.</li>
+        <li>KSF-004 keeps the reviewed scope visible during an investigation and its decisions.</li>
+        <li>KSF-005 projects approved OpenShift status and declared relationships without exposing outside names.</li>
+        <li>KSF-006 preserves capture times on cached discovery and overflow pages.</li>
+        <li>KSF-007 displays the active scope only for the matching request and preserves earlier labels in history.</li>
+      </ul>
+      <p>
+        No open code findings. Packaged truncation, complete payload inspection and the three live investigations remain outstanding. The
+        original testing hold is addressed in the <a href="#investigation-budget">integration update</a>.
+      </p>
+      <h2 id="cluster-access">Cluster access and Settings follow-up</h2>
+      <p>
+        The user requested this <a href="../specs/2026-12-15-cluster-access-design.md">redesign</a> on the existing feature branch before
+        resuming live testing. See the <a href="../plans/2026-12-15-cluster-access.md">implementation plan</a>. Revision
+        64c791782b5be4cbeda5eae056ecb62e5699172e produced local build 0.5.0.201. The check script, Go vet and tests, 211 frontend tests in
+        51 files, lint, type checking and production frontend build passed. Race checks covered config, trust and the seven packages above.
+        The macappstore tests covered AI, investigation and desktop.
+      </p>
+      <p>
+        Mounted component tests covered both View clusters entry points, a single searchable list, separate Manage actions, label and model
+        changes, unavailable clusters and stale snapshots. An isolated test used the synthetic AKS fixture with both a default and an added
+        registration. The default used the fixed Azure CLI request with an injected token response and no approval. The separate
+        registration stayed outside automatic authentication. No live cluster, real token or provider was used in this check.
+      </p>
+      <p>
+        The same reviewer, agent_pr_review, examined the added scope from 444b42d8d0d8e7e3e63cb2824677c0152cc4e224 through
+        23ef6f4e7f32aaed1fff553e3eeb39a7a02b3c11. KSF-008 and KSF-009 blocked integration. The targeted follow-up through
+        64c791782b5be4cbeda5eae056ecb62e5699172e cleared all three findings without a merge-base change.
+      </p>
+      <ul>
+        <li>KSF-008 keeps explicit Connect bound to the new snapshot verified during custom helper approval.</li>
+        <li>KSF-009 compares underlying file identities to catch equivalent paths and hard links.</li>
+        <li>KSF-010 shows both source and assigned profile when disabling an unavailable cluster.</li>
+      </ul>
+      <p>
+        Regenerated bindings were stable. The local direct package and the temporary macappstore package passed strict signature checks. The
+        applied sandbox entitlements matched the repository file. The direct binary contains the expected build and cluster controls.
+        Neither package was launched. The temporary sandbox package was removed.
+      </p>
+      <p>
+        Desktop interaction on the updated build and live AKS access remain unverified. Earlier packaged UI observations apply only to the
+        revisions identified above. The live AI cases remain paused.
+      </p>
+      <h2 id="chat-settings">Compact chat and Azure CLI certificates · 16 December 2026</h2>
+      <p>
+        The target branch and merge base moved to 7071470b3c152792a51e9c14369987c20710acb8. The planning merge retained verified steps and
+        left the added scope unchecked at that stage. See the <a href="#depth">depth and context follow-up</a> for the subsequent
+        implementation of the <a href="../plans/2026-12-15-phase-2a3-read-only-agent.md">revised plan</a>.
+      </p>
+      <p>
+        The original panel test reproduced a text submission on Enter. Mounted tests now verify that a Deployment question from a Pod screen
+        opens review for the chosen namespace without sending, starting a run or widening scope. Stale selection blocks Enter. Text only and
+        General retain ordinary chat. The picker opens without model discovery. One history test needed to open Chat settings before
+        Refresh. All seven history cases passed after updating the interaction.
+      </p>
+      <p>
+        The synthetic Deployment reader returned three desired replicas, zero ready and zero available. The scoped overview included
+        ProgressDeadlineExceeded and excluded private condition text. Wire tests checked the separation of plain and tool-enabled
+        instructions. These tests establish the available evidence and dispatch path. Live model decisions remain unverified.
+      </p>
+      <p>
+        A credential-free TLS handshake with the public Microsoft sign-in host failed chain verification with the local Azure CLI Python
+        defaults and passed hostname and chain verification with the Homebrew CA bundle. This observation does not establish the network
+        cause. Synthetic tests covered bundle precedence, missing, linked and writable files, process isolation and fixed diagnostics. No
+        token acquisition or live AKS verification was performed by the agent.
+      </p>
+      <p>
+        The original reviewer agent_pr_review cleared the delta from 33df3a1e88a8892f12c432c13c11df9359ac56e6 through
+        aa0aa77ab7721d01868eb57fe3f5bc36a97b8228, including the planning merge, certificate handling, investigation controls, prompts and
+        fixture changes. No new findings. KSF-001 through KSF-010 remain cleared.
+      </p>
+      <p>
+        Revision aa0aa77 produced local build 0.5.0.207. Binding stability, frontend production build, repository checks including Go tests
+        and vet, 215 frontend tests across 51 files, lint and type checking passed. The nine-package race suite and macappstore tests for
+        AI, investigation and desktop passed. Direct and temporary sandbox bundles passed strict ad-hoc signature verification. Applied
+        entitlements matched the App Store file. The temporary bundle was removed. The direct executable contained the expected build,
+        compact chat and certificate handling. Linker deployment target and Vite size warnings remain. Neither package was opened. Desktop
+        acceptance and the three live local-cluster investigations remain outstanding.
+      </p>
+      <h2 id="direct-investigation">Direct read-only questions · 16 December 2026</h2>
+      <p>
+        The user requested direct investigation when AI is enabled on a cluster. This supersedes the earlier Enter behavior. The mounted
+        panel reproduced the approval interruption before the change. Afterward, Enter, Investigate and explicit Retry called the mocked
+        preparation and start methods in sequence without a per-question dialog. Separate Go tests exercised native validation with
+        synthetic inputs. Tests covered application defaults, assigned profiles, repeated questions, text-only messages, optional preview
+        and cancellation, a declined broader read and a custom gateway confirmed once in a chat. Disabled AI, a changed connection, a failed
+        check and an unexpected destination prevented dispatch.
+      </p>
+      <p>
+        Reviewer agent_pr_review cleared 2f938ebca9398db96b6b3dea6fb0366901d1438a through e2f5c46fc48c21cf74eec7f92ee9fcfafafd1b4b against
+        unchanged develop base 7071470b3c152792a51e9c14369987c20710acb8. The documentation review through eb46845 raised KSF-011 (P3). This
+        report now distinguishes mocked bridge calls from native tests. All 48 focused frontend tests, lint and type checking passed. The
+        full repository checks passed with 222 frontend tests across 51 files, Go tests and vet. Regenerated bindings were unchanged. The
+        production build, nine-package race suite and macappstore tests passed. The linker and Vite warnings above remain. The direct and
+        temporary sandbox bundles passed strict signature checks and the sandbox entitlements matched. The temporary package was removed.
+        The direct binary contains version 0.5.0.209, Enter to investigate and Preview investigation. Neither package was launched. The user
+        retained live testing. No live AI or AKS calls were made for this change.
+      </p>
+      <h2 id="depth">Investigation context and depth · 16 December 2026</h2>
+      <p>
+        On develop base 7071470, 7673d8a added typed workload and backend projections. At 8b1395d synthetic Kubernetes fixtures covered Pod
+        start times, restarts, CPU requests, memory limits, Deployment conditions, autoscaling observations, Service ports, Ingress links,
+        EndpointSlice counts and missing backends. A monitor definition left scrape health unverified. A controlled provider chose metrics
+        or events for the same question based on different fixture results. These fixtures test the tool loop and evidence gaps. They do not
+        establish the quality of live model decisions.
+      </p>
+      <p>
+        Native tests exercised Quick, Standard and Deep at the final permitted submission and with an extra requested call. A simulated
+        clock verified the deadlines. Separate tests covered a batch exceeding the remaining allowance, an expired decision, denied Node
+        access, cancellation, late delivery after deletion, request and session limits, changed hints, manual models and gateway isolation.
+        The mounted panel used a mock bridge to check depth, budget stops, context removal and Text only. The history component supplied a
+        container and range only while visible.
+      </p>
+      <p>
+        Reviewer agent_pr_review examined the delta from a06e172 through 8b1395d. The targeted recheck cleared all five findings at
+        b0192d57e650faf66858a22d5fda117c2c2286ab. KSF-012 (P1) withholds both named and numbered ports on out-of-scope Service references.
+        KSF-013 (P2) identifies the chosen container among two Pod containers without sharing its name. KSF-014 (P2) keeps matching history
+        queries on the reviewed sampling grid after a delay. KSF-015 (P2) resets the next question to Quick after a new text submission.
+        KSF-016 (P3) explains streaming rejection first when tools also fail.
+      </p>
+      <p>
+        The final rerun on b0192d5 passed scripts/check.sh, including Go tests and vet, binding normalization tests, 227 frontend tests
+        across 51 files, lint and type checking. Production build and binding stability checks, race tests across nine Go packages and
+        macappstore tests for AI, investigation and desktop passed. The linker deployment target and large bundle warnings remain. The
+        direct and temporary sandbox packages passed strict local signature checks. Sandbox entitlements matched the checked-in file and the
+        temporary bundle was removed. The direct binary contains version 0.5.0.214.
+      </p>
+      <p>
+        The user reserved interactive testing. Neither candidate was launched. Direct and sandbox desktop acceptance, packaged truncation,
+        complete sent-step inspection and the three live OpenAI cases remain open. No live provider or AKS connectivity result is claimed.
+        PR #46 remained open at this checkpoint.
+      </p>
+      <h2 id="composer">Ask AI question field · 16 December 2026</h2>
+      <p>
+        At e651a85, the question field opts out of autocorrection, capitalization, completion and spell checking. The ordinary border stays
+        unchanged on focus. The mounted panel suite passed 26 tests. In a separate comparison using the old and new stylesheets, the
+        question field lost the extra outline and a button kept its focus indicator. Reviewer agent_pr_review found no issues in the delta
+        from 694fbd0 through e651a85.
+      </p>
+      <p>
+        The repository checks passed with 229 frontend tests across 51 files, Go tests and vet, lint, type checking and binding checks. The
+        production build and both local package signatures passed. The temporary sandbox bundle had the expected entitlements and was
+        removed. The direct executable contained 0.5.0.216, the four field settings and the scoped focus rule.
+      </p>
+      <p>
+        A synthetic offscreen macOS WebKit fixture loaded the production stylesheet with matching textarea attributes. The initial unshown
+        view lacked keyboard focus. With simulated key-window state, the field matched focus and focus-visible in both themes, kept its
+        original border and showed no outline or shadow. WebKit reported autocorrection and spell checking off. The capitalization check
+        used the HTML attribute because the property was unavailable. Interactive typing and macOS suggestions in the packaged app remain
+        unverified. Neither app was launched.
+      </p>
+      <h2 id="chat-layout">Ask AI conversation layout · 16 December 2026</h2>
+      <p>
+        At 9aaaa9a, Chat settings opens in a dialog and Investigation details holds the full activity, evidence and sent steps. A fresh
+        follow-up reviewer, agent_pr_review, checked the delta from 32fe0d1 on develop and merge base 7071470. KSF-017 (P3) found that an
+        overlong model ID left the warning behind the dialog. The regression failed before the fix. At d05c464 the dialog shows the warning
+        and disables preview for a rejected edit. The reviewer cleared the fix. All 61 focused tests passed. The full type check caught a
+        generic element in the new test. Commit 79f6ae5 specifies a button.
+      </p>
+      <p>
+        A standalone macOS WebKit window loaded the panel with synthetic data. Desktop checks exercised typing, Escape from settings, draft
+        preservation, expanding and restoring chat, and revealing the evidence and sent-step controls. The first narrow snapshot showed a
+        selected resource wrapping into short fragments. After the spacing fix, light sidebar snapshots at 294 and 510 pixels and a dark
+        expanded snapshot at 1050 pixels showed the question, formatted reply, coverage warning and composer together. These checks used no
+        live provider or cluster. A final expanded check caught hidden action labels stretching history rows. Keeping them on one line
+        restored the compact row height.
+      </p>
+      <p>
+        At 51f8edf, scripts/check.sh passed, including 232 frontend tests across 51 files, lint, type checks, Go tests and vet. The
+        production build and both local signature checks passed. The temporary sandbox package matched the checked-in entitlements. The
+        build reported a large JavaScript chunk and a duplicate Objective-C library. The direct executable contained version 0.5.0.221 and
+        the updated controls. Neither KubeSift package was launched. Packaged acceptance, truncation, full sent-step inspection and the
+        three live OpenAI cases remain open.
+      </p>
+      <h2 id="text-entry">Global text entry · 16 December 2026</h2>
+      <p>
+        At 09b1350, scripts/check.sh passed with 233 frontend tests across 51 files, lint, type checks, Go tests and vet. The production
+        build, both local signature checks and sandbox entitlement verification passed. Reviewer agent_pr_review found no issues in the
+        changes from 9ab99fa against develop and merge base 7071470.
+      </p>
+      <p>
+        In an isolated copy of the direct macOS build 0.5.0.223 with empty settings and no clusters, the Model field in Settings kept
+        <code>lun</code> lowercase through a trailing space. The focused field showed a caret and its normal border without a correction
+        popup or outer ring. The dialog was dismissed without entering a key or saving a profile. This representative check covers the
+        <a href="../../ux/workflows.html#text-entry">global text entry rules</a>. Full desktop acceptance of both packages and live
+        investigations remain open.
+      </p>
+      <h2 id="conversation-space">Ask AI conversation space · 16 December 2026</h2>
+      <p>
+        At e4747ca, scripts/check.sh passed with 234 frontend tests across 51 files, lint, type checks, Go tests and vet. The production
+        build and local signature checks for both packages passed. The temporary sandbox package matched the expected entitlements. The
+        large JavaScript chunk and duplicate Objective-C library warnings remain.
+      </p>
+      <p>
+        An isolated copy of the direct macOS build 0.5.0.225 used empty settings and no cluster connections. Ask AI opened in the sidebar.
+        History started closed, opened with search in expanded view and closed again. Escape restored the sidebar and Close returned to the
+        cluster list.
+      </p>
+      <p>
+        A separate macOS WebKit window used the actual panel with synthetic replies. Multiline input, the checked scope and the open
+        investigation details survived toggling History and restoring the sidebar. A failed reply showed one warning and Retry. Opening its
+        details revealed the budget, activity, evidence and sent-step controls. A narrow snapshot caught Retry splitting across lines. After
+        the fix, light snapshots at 294, 510 and 1512 pixels and a dark snapshot at 1050 pixels showed the compact layout. The narrow case
+        included a long Pod name. No live requests ran. Full acceptance of both packages and the remaining investigation checks are still
+        open.
+      </p>
+      <p>
+        Reviewer agent_pr_review checked 0ef113e through e4747ca against develop and merge base 7071470. KSF-018 (P3) found that a second
+        request failing before its first turn could lose its error when the previous reply had the same message. The mounted regression
+        failed before the fix. At 8ac2a6b, the panel keeps the new error beside the draft while the submitted request ID has no matching
+        turn. The reviewer cleared KSF-018 at this revision. All 63 focused tests passed. The full checks passed with 235 frontend tests.
+        The production build, both signature checks and sandbox entitlement checks passed for build 0.5.0.226. The four WebKit snapshots
+        were checked again. Desktop interactions used the preceding build.
+      </p>
+      <h2 id="investigation-budget">Investigation limits and tool replies · 16 December 2026</h2>
+      <p>
+        In a controlled Quick run, seven reads left room for one. The provider requested two more together. At 8b8313b the worker skipped
+        both, marked partial coverage and obtained a cited answer from prior results on submission nine. A first batch of nine ran no reads.
+        Tests of Quick, Standard and Deep verified the remaining allowance on each request, the answer-only final step and refusal to
+        execute further reads. Discovery and separate namespace lists can consume several reads even for a short question. The original
+        provider stream was unavailable, so the exact trigger remains unknown.
+      </p>
+      <p>
+        Controlled Chat Completions and Messages streams covered invalid calls, reused IDs, incomplete replies, refusals and early stops.
+        Empty optional metadata no longer invalidates otherwise valid calls. An explicit feature rejection remains separate from these
+        errors. The model and endpoint stay pinned, with no automatic retry.
+      </p>
+      <p>
+        Reviewer agent_pr_review examined e800057 through 8b8313b on develop and merge base 7071470. KSF-019 (P3) reproduced a misleading
+        unsupported-model message when an endpoint rejected a tool control. At ec8439b the regression passed for both
+        <code>tool_choice</code> and <code>parallel_tool_calls</code>. The error names the setting without exposing the provider response or
+        changing capability records. The reviewer cleared the fix.
+      </p>
+      <p>
+        At ec8439b the repository checks passed with 235 frontend tests. AI and investigation race tests, macappstore tests for AI,
+        investigation and desktop, the production build, both strict ad-hoc package checks and sandbox entitlements passed. The linker and
+        bundle size warnings remain. An isolated direct build (0.5.0.229) with empty configuration showed the profile setup prompt and no
+        live access. Ask AI expanded, returned to the sidebar and quit.
+      </p>
+      <p>
+        The maintainer requested integration into develop, lifting the earlier testing hold. Full desktop acceptance of both packages,
+        packaged truncation, visual inspection of every sent step and the three deferred live OpenAI investigations remain open. No live
+        provider or AKS verification is claimed. The roadmap, architecture and MCP sections of the product, security and UX documents match
+        develop at 7071470.
+      </p>
+      <p>
+        Reviewer agent_pr_review cleared the final documentation from ec8439b to a9a5904ce6941cadc44e44d308a578a80a5407ba.
+        <a href="https://github.com/sandjaie/KubeSift/pull/46">PR #46</a> squash-merged into develop at
+        00ab30fed941e31937a6fd9f51c5996c0e0be25d. The merge tree matched the reviewed head. The roadmap, architecture and MCP sections
+        passed the same comparison after merge.
+      </p>
+    </main>
+  </body>
+</html>

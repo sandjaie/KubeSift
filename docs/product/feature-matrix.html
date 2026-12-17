@@ -161,9 +161,41 @@
             </td>
           </tr>
           <tr>
-            <td>AI providers and evidence-based diagnosis</td>
-            <td>Phase 2</td>
-            <td>Provider profiles; citations and controlled sharing</td>
+            <td>AI provider configuration</td>
+            <td><a href="../superpowers/validation/phase-2a1.html">Phase 2A.1 · Locally verified</a></td>
+            <td>
+              <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md"
+                >API keys, model selection and cluster assignments</a
+              >
+            </td>
+          </tr>
+          <tr>
+            <td>Ask AI conversations</td>
+            <td><a href="../superpowers/validation/phase-2a2-2.html">Phase 2A.2-2 · Locally verified</a></td>
+            <td>
+              <a href="../superpowers/specs/2026-12-15-phase-2a2-ask-ai-design.md"
+                >Streaming text, app help and multiple session chats per target</a
+              >. Search, rename, delete and expand. No live cluster evidence.
+            </td>
+          </tr>
+          <tr id="ai-investigation">
+            <td>Model-led investigation</td>
+            <td><a href="../superpowers/validation/phase-2a3.html">2A.3 · Validation</a></td>
+            <td>
+              Discover and inspect workloads, networking, storage, configuration, access controls, quotas, autoscaling, nodes, namespaces,
+              events, OpenShift resources and installed custom APIs. Use declared references, local log excerpts, metrics and previously
+              captured Helm status. The provider receives log availability and timing only. Report inaccessible or unsupported resources
+              individually. Secret inspection is metadata-only.
+            </td>
+          </tr>
+          <tr>
+            <td>Sift · Unified Ask AI conversation</td>
+            <td><a href="../superpowers/validation/phase-2a3-1.html#conversation">2A.3.1 · Controlled conversation tests</a></td>
+            <td>
+              <a href="../architecture/ai/index.html#roles">Sift Investigator</a> handles read-only troubleshooting in the same thread as
+              Sift. One Send action, automatic thread context and specific recovery for blocked access. Use native read tools with
+              interchangeable provider adapters. External server connections belong to <a href="#mcp-client">2B</a>.
+            </td>
           </tr>
           <tr>
             <td>Bulk actions, local shell, file copy, extensions</td>
@@ -174,14 +206,49 @@
             </td>
           </tr>
           <tr>
-            <td>GitOps integrations, cost/security scanning</td>
+            <td>GitOps management, cost/security scanning</td>
             <td>Uncommitted</td>
             <td>Not implied by broad resource access</td>
           </tr>
           <tr>
-            <td>AI mutations/remediation</td>
-            <td>Later, uncommitted</td>
-            <td>Separate authorization and safety design</td>
+            <td>AI-assisted changes</td>
+            <td><a href="../roadmap/roadmap.html#phase-2a4">2A.4 · Planned</a></td>
+            <td>
+              Review and verify one proposed change. Separately approve any
+              <a href="../security/security-model.html#ai-excerpts">redacted log or event excerpt</a>.
+            </td>
+          </tr>
+          <tr>
+            <td>Model compatibility and diagnostic quality</td>
+            <td><a href="../roadmap/roadmap.html#phase-2a5">2A.5 · Qualification</a></td>
+            <td>Report tested model features, diagnostic accuracy, evidence gaps and the cost of each investigation depth.</td>
+          </tr>
+          <tr id="mcp-client">
+            <td>Optional MCP client in Ask AI</td>
+            <td><a href="../roadmap/roadmap.html#mcp-client">2B · Planned</a></td>
+            <td>
+              Connect existing Kubernetes servers and combine approved sources using
+              <a href="../architecture/overview.html#mcp-routing">per-cluster routing</a>. Qualify Prometheus, GitHub and Argo CD
+              separately.
+            </td>
+          </tr>
+          <tr id="mcp-tools">
+            <td>Downloadable MCP server for external assistants</td>
+            <td><a href="../roadmap/roadmap.html#mcp-server">2C · Planned</a></td>
+            <td>
+              Discover resource kinds, list a bounded page, inspect status and relationships, summarize log availability and read metrics.
+              Return only <a href="../security/security-model.html#mcp">permitted evidence</a> with source, time and limits.
+            </td>
+          </tr>
+          <tr>
+            <td>Cross-platform incident investigation</td>
+            <td><a href="../roadmap/roadmap.html#phase-2d">2D · Planned</a></td>
+            <td>Relate workload observations to metrics, deployments and revisions. Distinguish verified links from possible matches.</td>
+          </tr>
+          <tr>
+            <td>Agent-requested container and local CLI commands</td>
+            <td>Long-term direction</td>
+            <td>Confirm individual commands. Verify availability separately for each distribution channel and executable.</td>
           </tr>
         </table>
       </div>

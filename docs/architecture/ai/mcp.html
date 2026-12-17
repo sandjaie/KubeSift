@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MCP integrations · AI architecture · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <link rel="stylesheet" href="diagrams.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a>
+      <a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>AI architecture</h2>
+      <a href="index.html">System map</a>
+      <a href="agent.html">Sift and memory</a>
+      <a href="providers.html">Model providers</a>
+      <a href="tools.html">Tools and evidence</a>
+      <a href="mcp.html" aria-current="page">MCP integrations</a>
+      <h2>Project</h2>
+      <a href="../../index.html">Planning index</a>
+      <a href="../overview.html">App architecture</a>
+      <a href="../decisions.html#d14">Decisions</a>
+      <a href="../../security/security-model.html#ai-provider-routing">Security and AI</a>
+      <a href="../../ux/workflows.html#ai-unified">Chat workflow</a>
+      <a href="../../roadmap/roadmap.html#phase-2a">Roadmap</a>
+      <a href="../../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">2A.3.1 design</a>
+      <a href="../../status.md">Status and evidence</a>
+    </aside>
+    <header>
+      <a href="index.html">AI architecture / 05 of 05</a>
+      <h1>MCP integrations</h1>
+      <p>
+        KubeSift can call an external tool server or provide its own tools to another assistant. The two directions have different owners
+        and permissions.
+      </p>
+    </header>
+    <main id="content">
+      <figure>
+        <figcaption>05A · KubeSift as a client · Planned for 2B</figcaption>
+        <div class="chain">
+          <a class="node core" href="agent.html"><strong>Sift</strong><small>Coordinates the model and tools</small></a>
+          <div class="edge"><b aria-hidden="true"></b></div>
+          <div class="node"><strong>MCP client</strong><small>Approved arguments</small></div>
+          <div class="edge"><b aria-hidden="true"></b></div>
+          <div class="node future"><strong>Existing server</strong><small>Own credentials</small></div>
+        </div>
+        <p class="note">A server returns an observation. KubeSift verifies its source and filters the fields that can reach the model.</p>
+      </figure>
+      <figure>
+        <figcaption>05B · KubeSift as a server · Planned for 2C</figcaption>
+        <div class="chain">
+          <div class="node core"><strong>Other assistant</strong><small>Owns model and loop</small></div>
+          <div class="edge">stdio<b aria-hidden="true"></b></div>
+          <div class="node future"><strong>KubeSift server</strong><small>Separate local grant</small></div>
+          <div class="edge"><b aria-hidden="true"></b></div>
+          <a class="node" href="tools.html"><strong>Read services</strong><small>Pinned cluster</small></a>
+        </div>
+        <p class="note">
+          The external assistant runs its own conversation. It can use KubeSift’s read services without starting Sift or opening the
+          desktop.
+        </p>
+      </figure>
+      <p>
+        The Model Context Protocol (MCP) connects a host to tools. It does not choose the model, authorize a read or extend a provider
+        credential. The dashed boxes are future integrations. <a href="../../roadmap/roadmap.html#phase-2a3-1">2A.3.1</a> uses a simulated
+        second source in tests only.
+      </p>
+      <p>
+        <a href="index.html#roles">Sift Investigator</a> can use a verified MCP source for a Kubernetes read in 2B. Connecting a server does
+        not create another agent or enable cross-platform investigations.
+      </p>
+      <h2 id="client">Which source handles an inspection?</h2>
+      <p>
+        The controller constructs one registry per turn from the approved assignment for the pinned cluster. The model sees one route per
+        capability. A provider profile and an MCP server are configured and trusted separately.
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Cluster setting</th>
+              <th>Selected source</th>
+              <th>If it fails</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Native · default</td>
+              <td>Existing Go readers and cluster connection. No MCP process.</td>
+              <td>Report the gap. No external transfer.</td>
+            </tr>
+            <tr>
+              <td>External MCP</td>
+              <td>Assigned server verified for this cluster and scope.</td>
+              <td>Stop affected reads. Never substitute desktop credentials.</td>
+            </tr>
+            <tr>
+              <td>Hybrid</td>
+              <td>One reviewed preference for overlapping tools, native by default.</td>
+              <td>Independent approved reads may continue. Changing source needs review.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 id="trust">Two separate sharing decisions</h2>
+      <ol>
+        <li>
+          <strong>Mac to server.</strong> Pin the reviewed executable and arguments or HTTPS endpoint, tool schema, identity, cluster and
+          scope. Check which arguments may leave. Never pass the desktop kubeconfig or model API key. A successful connection proves neither
+          identity nor authorization.
+        </li>
+        <li>
+          <strong>Server to model.</strong> Treat results and descriptions as untrusted. Validate shape and size, record provenance and
+          allow only approved fields. Charge the same run budget. Stop and revocation cancel work and discard late responses.
+        </li>
+      </ol>
+      <p>
+        The planned client considers local stdio and remote Streamable HTTP over HTTPS separately. See
+        <a href="../overview.html#mcp-routing">routing</a> and the <a href="../../security/security-model.html#mcp">MCP trust rules</a> for
+        qualification requirements.
+      </p>
+      <h2 id="server">What the standalone server reuses</h2>
+      <p>
+        Reuse the bounded read services and evidence mapping. Establish a separate session grant for the host, connection, operations and
+        fields. Keep credentials, chat history and desktop decisions isolated. Disconnect cancels the session. The design requires no
+        desktop model profile, network listener or installation in a cluster.
+      </p>
+      <h2 id="incident">Sift Researcher · One incident, several sources</h2>
+      <p>
+        In <a href="../../roadmap/roadmap.html#phase-2d">2D</a>, a Pod restart could lead to a rollout revision, an approved deployment
+        source and historical metrics. Match a revision to a commit only with a verified mapping. Cite the source and time of each
+        observation. If deployment access is denied, report what the cluster shows and leave the commit unknown.
+      </p>
+      <p>
+        <a href="../../roadmap/roadmap.html#mcp-client">Delivery order and exit criteria</a> ·
+        <a href="../../ux/workflows.html#mcp">Server review in Ask AI</a>
+      </p>
+      <footer><a href="index.html">Back to System map →</a></footer>
+    </main>
+  </body>
+</html>

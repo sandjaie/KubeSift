@@ -90,10 +90,10 @@ func (c *Coordinator) AddSource(path string) (sources.SourceResult, error) {
 	defer c.mu.Unlock()
 	return c.registry.Add(path)
 }
-func (c *Coordinator) SetLabel(source, name, label string) error {
+func (c *Coordinator) SetLabel(source, snapshot, name, label string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.registry.SetLabel(source, name, label)
+	return c.registry.SetLabel(source, snapshot, name, label)
 }
 func (c *Coordinator) reload(id, except string, invalidatePending bool) (sources.SourceResult, error) {
 	result, e := c.registry.Reload(id)
@@ -489,25 +489,28 @@ func (c *Coordinator) ReviewHelper(g *trust.Guard, source, snapshot, name string
 	}
 	return g.Review(r)
 }
-func (c *Coordinator) ApproveHelper(g *trust.Guard, source, snapshot, name, review string) error {
+func (c *Coordinator) ApproveHelper(g *trust.Guard, source, snapshot, name, review string) (string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	expected, e := c.registry.Resolve(source, snapshot, name)
 	if e != nil {
-		return e
+		return "", e
 	}
 	fresh, e := c.reload(source, "", true)
 	if e != nil {
-		return e
+		return "", e
 	}
 	r, e := c.registry.Resolve(source, fresh.SnapshotID, name)
 	if e != nil {
-		return e
+		return "", e
 	}
 	if r.SafetyIdentity() != expected.SafetyIdentity() {
-		return model.Fail("stale_target", "Source changed; review the helper again")
+		return "", model.Fail("stale_target", "Source changed; review the helper again")
 	}
-	return g.ApprovePreview(review, r)
+	if e = g.ApprovePreview(review, r); e != nil {
+		return "", e
+	}
+	return fresh.SnapshotID, nil
 }
 func (c *Coordinator) RevokeHelper(g *trust.Guard, fp string) error {
 	c.mu.Lock()
@@ -529,4 +532,14 @@ func (c *Coordinator) Close() {
 	}
 	c.mu.Unlock()
 	c.wg.Wait()
+}
+
+// WithContextIdentities serializes a local metadata commit with source changes.
+func (c *Coordinator) WithContextIdentities(fn func([]sources.ContextIdentity) error) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return model.Fail("cancelled", "Application is closing")
+	}
+	return c.registry.WithContextIdentities(fn)
 }

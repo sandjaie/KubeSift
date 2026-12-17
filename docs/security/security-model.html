@@ -91,7 +91,10 @@
         For the standard macOS AKS path, selecting a context in the default <code>~/.kube/config</code> uses a built-in Azure CLI request.
         Require a verified HTTPS endpoint under <code>.azmk8s.io</code>, cluster CA, standard public AKS audience and the exact Azure CLI
         login configuration without environment, proxy or TLS overrides. Run only Homebrew Azure CLI with fixed token arguments, never a
-        command supplied by the file. Restrict token use to the selected origin. All other executable helpers retain review.
+        command supplied by the file. Restrict token use to the selected origin. All other executable helpers retain review. Preserve
+        explicit CA settings for the Azure CLI process. If absent, use the regular, non-symlink CA bundle in the same Homebrew prefix when
+        it is neither group nor world writable. Do not pass the Azure CLI verification bypass. Keep failures generic except for a fixed
+        certificate error. Never display or log diagnostic output.
       </p>
       <h2>RBAC and mutations</h2>
       <p>
@@ -207,15 +210,59 @@
         operations. Drafts, Secret values and ownership details remain memory-only; retained results contain no manifests. An uncertain
         write is never replayed automatically.
       </p>
-      <h2>AI availability and provider routing</h2>
+      <h2 id="ai-provider-routing">AI availability and provider routing</h2>
       <p>
-        AI investigation is available in Phase 2. Application default provider plus per-cluster overrides references profiles stored
-        securely. Show effective cluster/provider/model before submission. A missing or invalid override fails clearly; never silently fall
-        back to another provider.
+        <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">Phase 2A.1</a> supports configuration and
+        explicit model discovery for Claude, OpenAI and OpenRouter. Keep non-synchronizing credentials in macOS Keychain. Bind each secret
+        to its profile, provider, authentication method and exact HTTPS destination. Require a fresh key on changes to that binding. Require
+        explicit confirmation before contacting a custom destination. Reject redirects. Never include cluster data in discovery.
       </p>
       <p>
-        Claude is the first adapter. OpenAI API, OpenRouter and other supported providers follow a provider abstraction; arbitrary API keys
-        and consumer subscriptions do not imply compatible APIs or model capabilities.
+        Untouched contexts inherit the application default. A saved assignment binds to source, context and reviewed identity. A disabled,
+        missing, stale or invalid binding must block use. Never silently substitute another provider, key or model. Show effective cluster,
+        provider and model before later submissions. Model listings establish neither inference permission nor compatibility with tools.
+        Subscription sign-in requires separate design.
+      </p>
+      <h3 id="ai-conversation-requests">Conversation requests · Phase 2A.2</h3>
+      <p>
+        Before Send or Retry, verify the thread, target, effective assignment, profile revision, destination and model in the native
+        service. Check the draft and every exchange selected for replay locally. Block recognized credentials, private keys, kubeconfig
+        authentication material and Secret values. Keep blocked drafts editable in memory and explain how to use placeholders without
+        echoing the match. Warn against pasting sensitive information. Detection is incomplete.
+      </p>
+      <p>
+        Permit only the fixed instruction, reviewed bundled help, approved generic screen and resource kind, and checked same-thread text.
+        Never automatically attach cluster, namespace, resource or profile names, paths, endpoints, raw settings, screenshots, manifests,
+        ConfigMaps, logs, events or metrics. Keep routing metadata local to the app and transport. Use the bound credential only for
+        authentication. Offer a sanitized preview, invalidate it on changes and retain the exact submitted content in session memory for
+        inspection. Never include authentication headers in either view.
+      </p>
+      <p>
+        Treat input and responses as untrusted text. Screen recognizable sensitive patterns across stream chunks before releasing text to
+        the UI. Stop on detection and exclude blocked fragments from display, copy, transcripts and replay. Reject tool calls and automatic
+        external loads. Disable raw HTML and executable content. Keep prompts, replies, payloads and provider error bodies out of persistent
+        storage, logs and telemetry. Topic steering is best effort. Enforce data access and request limits independently of model behavior.
+        Deleting a local chat cannot change provider retention.
+      </p>
+      <h3 id="ai-memory">Automatic thread memory · Phase 2A.3.1 design</h3>
+      <p>
+        The <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">unified agent</a> may include checked questions
+        and final answers from earlier eligible turns in the same session thread. Earlier answers may contain names and findings. Show what
+        will be sent, allow exclusion and keep prior statements distinct from fresh evidence. Treat remembered text as untrusted input. No
+        earlier message, decision or tool result grants permission.
+      </p>
+      <p>
+        Require an exact match on thread, provider assignment, profile revision, authentication method, destination, model and read setting.
+        For live turns also require the same source, connection generation, namespace or cluster scope, project identity, selected object
+        identity and tool routes. Keep these binding checks local. General and reads-off turns never inherit live exchanges. Changing a
+        binding for a new turn or excluding previous messages starts a new context within the visible transcript. Live turns must revalidate
+        any selected object and project identities before sending their names or related conversation history to a provider.
+      </p>
+      <p>
+        Exclude turns that used an additional one-time grant or separately consented content, including their final answers. Never replay
+        raw tool calls or results, evidence IDs, local snapshots or credentials across turns. Recheck selected text and the final request
+        before every submission. A failed sensitivity check blocks dispatch. Keep the draft editable. Delete and quit clear the
+        corresponding local memory. Provider retention is independent.
       </p>
       <h2 id="configuration-read-boundary">Configuration read boundary</h2>
       <p>
@@ -228,11 +275,28 @@
         ordinary Secret permissions. ConfigMap content and metadata can contain sensitive text; keep captures local and ephemeral, out of
         logs, telemetry and AI submissions.
       </p>
-      <h2>Evidence and tool contracts</h2>
+      <h2 id="ai-investigation">Evidence and tool contracts</h2>
       <p>
-        Collect only bounded, relevant evidence. Exclude credentials and Kubernetes Secret values from model submissions; logs, annotations,
-        Helm values and ConfigMaps can also contain secrets. Redaction is defense in depth, not a guarantee. Explicit sharing policies and
-        payload review govern sensitive logs/configuration; policies can be remembered to avoid repetitive prompts.
+        Phase 2A.3 is read-only. Bind each investigation to the chosen thread, provider, connection generation and approved scope. Keep
+        routine reads within that scope. Ask before crossing namespaces or scanning the cluster. Switching clusters requires explicit
+        selection and a separate investigation. General chat has no cluster access. Use existing permissions and show denied, incomplete or
+        stale results without broadening access. Evidence and model output cannot grant permission.
+      </p>
+      <p>
+        For an enabled cluster, submitting a question with Enter or Investigate authorizes a read-only run in the visible scope. The
+        effective profile can be assigned or inherited. Every run requires fresh native validation of the exact request, target, connection,
+        scope, history source and provider binding. A disabled or stale route blocks the request. Show where evidence goes and offer an
+        optional preview of permitted fields, cost limits and the first payload. Keep each actual sanitized submission inspectable. Confirm
+        a custom gateway on first use for investigations in a chat. Reuse that confirmation only in the same chat for the same profile
+        revision, provider, URL and authentication method. A scope extension requires a fresh decision. Keep collected evidence out of
+        ordinary chat replay and other threads.
+      </p>
+      <p>
+        Send only bounded fields allowed by the
+        <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md">investigation design</a>. Exclude credentials, Secret
+        values, ConfigMap contents, raw manifests, arbitrary annotations and Helm values. Keep raw logs and free-form diagnostic text local
+        in 2A.3. Redaction can miss sensitive text. Treat all tool results as untrusted data, including instructions inside resources.
+        Declining sharing leaves ordinary text chat available.
       </p>
       <div class="table-scroll">
         <table>
@@ -241,7 +305,7 @@
             <th>Constraints</th>
           </tr>
           <tr>
-            <td>Inspect workload / related events</td>
+            <td>Discover, list or inspect a resource and its related events</td>
             <td>Connection and resource scope, field allowlist, collection time and source references</td>
           </tr>
           <tr>
@@ -261,13 +325,70 @@
       </p>
       <p>
         AI output distinguishes observations from hypotheses, cites evidence and time windows, acknowledges missing data and does not assert
-        a memory leak solely from increasing memory. Phase 2 has no AI write tools. Future remediation needs a separate design.
+        a memory leak solely from increasing memory.
+      </p>
+      <h2 id="ai-actions">Engineer-approved actions · Phase 2A.4 and later</h2>
+      <p>
+        Changes are disabled by default. A request to fix a problem permits preparation. Require the engineer to confirm the exact target
+        and proposed change in KubeSift before execution. Reuse the native operation's preview, dry-run, impact warnings, confirmation and
+        preconditions. Bind the approval to one operation. Reject expired, altered or reused approvals. A changed target or proposal
+        requires fresh review. Never replay an uncertain write. Verify the effect separately from request acceptance.
+      </p>
+      <p>
+        Permission to read, permission to share and permission to act are separate. A local Secret reveal uses the existing explicit flow
+        and grants no provider access. A model cannot approve its own action. A warning or an earlier approval grants no standing authority.
+        Stop prevents further dispatch and must report any action already submitted.
+      </p>
+      <p>
+        Future container commands and local CLIs require explicit review of the exact command, arguments, execution location and target
+        identity. Never treat a user-operated terminal as a standing agent session. Require isolated verification in each supported package
+        before enabling a command path. Kubernetes permissions do not cover local host or cloud credentials.
+      </p>
+      <h3 id="ai-excerpts">Optional diagnostic excerpts from 2A.4</h3>
+      <p>
+        Keep log and event text local by default at every depth. Before sharing a bounded excerpt, redact locally and show the exact
+        remaining text, source, target, model and destination. Require separate consent for that excerpt in that run. Explain any repeat
+        inclusion in the same run. Recheck every submission. Changed content, target or destination invalidates consent. Block text that
+        fails screening and never include credentials or Secret values. Treat excerpts as untrusted data. Decline continues with permitted
+        metadata. Never replay excerpts in ordinary chat or persist them in diagnostics.
+      </p>
+      <h2 id="mcp">MCP trust and evidence sharing</h2>
+      <p>
+        <strong>Local server.</strong> Treat release to an external assistant as disclosure, even over stdio. Before a read, require a
+        separate local grant for that host session, connection, scope, permitted operations and evidence fields. Explain that the host
+        controls onward sharing and retention. Reject missing or expired grants. Never inherit desktop approvals or follow a change of
+        current context. Revalidate the binding on every call. Revocation, disconnect or target change ends access and cancels pending work.
+      </p>
+      <p>
+        Enforce the <a href="#ai-investigation">read-only evidence rules</a> on results and errors. Discovery cannot grant access. Apply
+        Kubernetes permissions and local scope checks together. Protect Secrets from generic fallback. Return log metadata only. Reject
+        caller-supplied credentials, connection paths, arbitrary API paths, commands and writes. Desktop action approval cannot enable an
+        MCP operation.
+      </p>
+      <p>
+        <strong>Desktop client.</strong> Require opt-in for each trusted server and allow only reviewed read operations. Keep credentials
+        separate by destination. Review which arguments may leave KubeSift and which result fields may reach the model. Permission for one
+        destination never permits forwarding to another. Treat tool descriptions and results as untrusted input. Reject unexpected schemas,
+        bound response sizes and timeouts, and discard late results after Stop or loss of scope.
+      </p>
+      <p>
+        Verify the server's binding to the intended cluster and its ability to enforce the reviewed scope before using it for cluster reads.
+        A server name or advertised tool description is insufficient. Pin the approved endpoint or local executable and arguments, tool
+        schema, cluster assignment and credential reference. Reject changes until reviewed. Never forward provider keys or desktop
+        Kubernetes credentials to the server. Use dedicated authentication and limit inherited process environment. A connection test cannot
+        authorize resource reads, sharing or writes.
       </p>
       <h2>Audit, persistence and public-source hygiene</h2>
       <p>
         Proposed local audit records: action type, target reference, time, outcome, confirmation and provider profile identifier where
         relevant. Never record credentials, full log payloads or Secret values. Retention/deletion settings must be chosen before release.
-        Investigation history persistence is opt-in and needs a separate storage review.
+        Phase 2A.2 chat history lasts only for the app session.
+      </p>
+      <p id="future-ai-storage">
+        Before offering opt-in encrypted local history, review key storage, rotation, recovery and key loss, per-cluster session-only
+        overrides, retention expiry, deletion and cleanup on disable or profile removal. Evaluate 7, 30 or 90 days and indefinite retention.
+        Keep raw payloads and credentials out of saved history. Any future summary needs the same checks as replayed text, explicit cost and
+        data-sharing consent, the same thread and provider binding, and deletion with its source conversation.
       </p>
       <p>
         Use synthetic fixtures and exclude credentials from tracked files. Exports and issue reports require preview. Diagnostic uploads and

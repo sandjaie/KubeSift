@@ -293,3 +293,39 @@ contexts:
 		t.Fatal("opening B cancelled unchanged pending A")
 	}
 }
+
+func TestAssignmentRace(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config")
+	t.Setenv("KUBECONFIG", path)
+	write := func(server string) {
+		os.WriteFile(path, []byte("apiVersion: v1\nkind: Config\nclusters:\n- name: c\n  cluster: {server: https://"+server+".invalid}\ncontexts:\n- name: same\n  context: {cluster: c}\n"), 0600)
+	}
+	write("old")
+	r, e := sources.NewRegistry(filepath.Join(dir, "sources.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	c := NewCoordinator(r, connection.NewManager(nil), nil)
+	defer c.Close()
+	done := make(chan struct{})
+	var old sources.ContextIdentity
+	c.WithContextIdentities(func(ids []sources.ContextIdentity) error {
+		old = ids[0]
+		write("new")
+		go func() { c.ReloadSource("default"); close(done) }()
+		select {
+		case <-done:
+			t.Fatal("reload during commit")
+		default:
+		}
+		return nil
+	})
+	<-done
+	c.WithContextIdentities(func(ids []sources.ContextIdentity) error {
+		if old.Fingerprint == ids[0].Fingerprint || old.SnapshotID == ids[0].SnapshotID {
+			t.Fatal("stale assignment")
+		}
+		return nil
+	})
+}

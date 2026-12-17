@@ -1,13 +1,13 @@
 /*
-Purpose: Configure independent kubeconfig sources and user environment labels.
+Purpose: Configure independent kubeconfig sources.
 Used by: SettingsPage.
 Responsibilities: Add/reload sources and confirm affected tabs before disabling or removing them.
 Important: Removing a source never deletes kubeconfig; failed saves remain visible.
 */
 import { useState } from "react";
-import { api, message, type CatalogEntry } from "../connections/api";
+import { api, message } from "../connections/api";
 import type { ConnectionsController } from "../connections/useConnections";
-import { tabKey } from "../connections/state";
+
 import { Modal } from "../ui/ReviewDialog";
 export function SourcesSettings({ controller }: { controller: ConnectionsController }) {
   const { state, refreshSources } = controller;
@@ -39,11 +39,10 @@ export function SourcesSettings({ controller }: { controller: ConnectionsControl
   }
   return (
     <section>
-      <h2>Kubernetes sources</h2>
+      <h2>Kubeconfig files</h2>
       <p className="muted">
-        Default uses KUBECONFIG from the desktop process, or ~/.kube/config. Shell startup files are not read. Additional paths stay
-        independent. Use Choose file to grant the Mac App Store build access to a kubeconfig. A kubeconfig with embedded certificates works
-        without access to separate certificate files.
+        KubeSift loads clusters from KUBECONFIG or ~/.kube/config. Add a file only if you use another configuration. Choose file grants
+        macOS access.
       </p>
       {(error || state.error) && (
         <div role="alert" className="settings-error">
@@ -80,15 +79,16 @@ export function SourcesSettings({ controller }: { controller: ConnectionsControl
           Kubeconfig path
           <input value={path} onChange={(e) => setPath(e.target.value)} placeholder="/absolute/path/to/config" required />
         </label>
-        <button disabled={busy || !path.trim()}>Add source</button>
+        <button disabled={busy || !path.trim()}>Add file</button>
         <button type="button" disabled={busy} onClick={() => void run(() => api.ChooseKubeconfig())}>
           Choose file…
         </button>
       </form>
       {state.sources.map((s) => (
         <div className="source-row" key={s.sourceId}>
-          <strong>{s.sourceId === "default" ? "Default source" : s.path}</strong>
-          <p className="source-path">{s.path}</p>
+          <strong>{s.sourceId === "default" ? "Default kubeconfig" : s.path}</strong>
+          {s.sourceId === "default" && <p className="source-path">{s.path}</p>}
+          {s.duplicateDefault && <p className="muted">This file is also loaded as the default. Matching clusters appear once.</p>}
           <p>
             {s.enabled ? `${s.contexts?.length ?? 0} contexts` : "Disabled"}
             {s.problem && ` · ${s.problem.message}`}
@@ -114,18 +114,6 @@ export function SourcesSettings({ controller }: { controller: ConnectionsControl
           </div>
         </div>
       ))}
-      <h2>Cluster labels</h2>
-      <p className="muted">Labels are your descriptions, not permissions. Confirm them again after endpoint or user identity changes.</p>
-      {state.sources
-        .flatMap((s) => s.contexts ?? [])
-        .map((entry) => (
-          <LabelEditor
-            key={tabKey(entry) + entry.environment + entry.labelNeedsReview}
-            entry={entry}
-            busy={busy}
-            onSave={(label) => run(() => api.SetLabel(entry.sourceId, entry.context, label))}
-          />
-        ))}
       {confirm && (
         <Modal title={confirm.title} onCancel={() => setConfirm(null)}>
           <p>
@@ -147,30 +135,5 @@ export function SourcesSettings({ controller }: { controller: ConnectionsControl
         </Modal>
       )}
     </section>
-  );
-}
-function LabelEditor({ entry, busy, onSave }: { entry: CatalogEntry; busy: boolean; onSave: (label: string) => Promise<void> }) {
-  const [label, setLabel] = useState(entry.environment);
-  return (
-    <form
-      className="label-row"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void onSave(label);
-      }}
-    >
-      <label>
-        {entry.context}
-        <small className="source-path">{entry.sourceDisplay}</small>
-        <input
-          aria-label={`Environment label for ${entry.context} from ${entry.sourceDisplay}`}
-          maxLength={30}
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-        />
-      </label>
-      {entry.labelNeedsReview && <span className="warning">Identity changed — review label</span>}
-      <button disabled={busy}>Save label</button>
-    </form>
   );
 }

@@ -29,21 +29,23 @@ func (g *Guard) azureToken(ctx context.Context, cfg *rest.Config) (*rest.Config,
 	args := []string{"account", "get-access-token", "--resource", config.AKSAudience, "--output", "json", "--only-show-errors"}
 	path := "/opt/homebrew/bin/az"
 	var data []byte
+	var diagnostic boundedOutput
 	var err error
 	if g.runner != nil {
 		data, err = g.runner(ctx, path, args, nil)
 	} else {
-		path = homebrewAzureCLI("/opt/homebrew", "/usr/local")
+		path, prefix := homebrewAzureCLI("/opt/homebrew", "/usr/local")
 		if path == "" {
 			return nil, model.Fail("helper_missing", "Azure CLI is missing. Install Azure CLI with Homebrew.")
 		}
 		cmd := exec.CommandContext(ctx, path, args...)
 		cmd.Dir = "/"
-		cmd.Env = append(os.Environ(), "PATH=/usr/bin:/bin:/usr/sbin:/sbin", "AZURE_CORE_COLLECT_TELEMETRY=no")
-		cmd.Stderr = io.Discard
+		cmd.Env = azureEnvironment(prefix)
+		// Expose only Write so io.Copy cannot bypass the output limit via ReadFrom.
+		cmd.Stderr = struct{ io.Writer }{&diagnostic}
 		cmd.WaitDelay = time.Second
 		output := &boundedOutput{}
-		cmd.Stdout = output
+		cmd.Stdout = struct{ io.Writer }{output}
 		err = cmd.Run()
 		data = output.Bytes()
 	}
@@ -51,7 +53,7 @@ func (g *Guard) azureToken(ctx context.Context, cfg *rest.Config) (*rest.Config,
 		return nil, model.Fail("cancelled", "Azure credential request cancelled or timed out")
 	}
 	if err != nil {
-		return nil, model.Fail("external_login_required", "Azure CLI could not retrieve an AKS token. Check your CLI session and network, then retry.")
+		return nil, azureFailure(diagnostic.Bytes())
 	}
 	var response struct {
 		Token   string `json:"accessToken"`
@@ -85,7 +87,7 @@ func (t aksTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 func (t aksTransport) WrappedRoundTripper() http.RoundTripper { return t.next }
 
 // Follow the formula link once and execute only its canonical Cellar entry.
-func homebrewAzureCLI(prefixes ...string) string {
+func homebrewAzureCLI(prefixes ...string) (string, string) {
 	for _, prefix := range prefixes {
 		path, err := filepath.EvalSymlinks(filepath.Join(prefix, "bin", "az"))
 		if err != nil {
@@ -101,8 +103,44 @@ func homebrewAzureCLI(prefixes ...string) string {
 			continue
 		}
 		if _, err = exec.LookPath(path); err == nil {
-			return path
+			return path, prefix
 		}
 	}
-	return ""
+	return "", ""
+}
+
+// Configure just this child. Finder may lack the certificate settings used by a terminal.
+func azureEnvironment(prefix string) []string {
+	env := []string{"PATH=/usr/bin:/bin:/usr/sbin:/sbin", "AZURE_CORE_COLLECT_TELEMETRY=no"}
+	for _, entry := range os.Environ() {
+		name, _, _ := strings.Cut(entry, "=")
+		switch name {
+		case "AZURE_CLI_DISABLE_CONNECTION_VERIFICATION", "PATH", "AZURE_CORE_COLLECT_TELEMETRY":
+			continue
+		}
+		env = append(env, entry)
+	}
+	if os.Getenv("REQUESTS_CA_BUNDLE") != "" || os.Getenv("CURL_CA_BUNDLE") != "" {
+		return env
+	}
+	bundle := os.Getenv("SSL_CERT_FILE")
+	if bundle == "" {
+		bundle = filepath.Join(prefix, "etc", "ca-certificates", "cert.pem")
+		if path, err := filepath.EvalSymlinks(bundle); err != nil || path != bundle {
+			return env
+		}
+		info, err := os.Lstat(bundle)
+		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 || info.Size() == 0 {
+			return env
+		}
+	}
+	return append(env, "REQUESTS_CA_BUNDLE="+bundle)
+}
+
+func azureFailure(diagnostic []byte) error {
+	message := strings.ToLower(string(diagnostic))
+	if strings.Contains(message, "certificate_verify_failed") || strings.Contains(message, "certificate verify failed") {
+		return model.Fail("certificate", "Azure CLI could not verify the Microsoft sign-in certificate. Check your VPN or trusted CA bundle, then retry.")
+	}
+	return model.Fail("external_login_required", "Azure CLI could not retrieve an AKS token. Check your CLI session and network, then retry.")
 }

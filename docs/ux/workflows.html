@@ -51,18 +51,20 @@
         credential helpers.
       </p>
       <p>
-        Adding kubeconfig sources and managing connection configuration belong in Settings, alongside helper trust, appearance and cluster
-        labels. The cluster list and tab-strip selector choose existing contexts; they are not add-cluster wizards. If no contexts are
-        found, show a concise empty state with a link to Settings. There is no separate “Local validation workspace”, “Retained live
-        workspace” or “Explore UI preview” in the product journey. Validation tools remain developer-only; never show fixture data as live
-        cluster data.
+        Use <strong>View clusters</strong> beside Settings or the same shortcut inside Settings to open the existing searchable page. Select
+        a card to connect or focus an open tab. Choose <strong>Manage</strong> on the card to edit a custom label or AI preferences without
+        connecting. Settings keeps Kubeconfig files, trusted program management, provider setup and appearance. Show the catalog only on the
+        Clusters page. If no contexts are found, show a concise empty state with a link to Settings. There is no separate “Local validation
+        workspace”, “Retained live workspace” or “Explore UI preview” in the product journey. Validation tools remain developer-only; never
+        show fixture data as live cluster data.
       </p>
       <p>
-        Use a compact header with brand, cluster tabs, an existing-context selector, Settings and Ask AI; below it keep the active context,
-        connection status and namespace visible. Show resource location once in the resource toolbar. Remove slogans, the “Cluster
+        Use a compact header with brand, cluster tabs, Operation results, View clusters, Settings and Ask AI. Below it keep the active
+        context, connection status and namespace visible. Show resource location once in the resource toolbar. Remove slogans, the “Cluster
         workspace” subtitle, raw preview IDs, development-phase labels and the inline environment-label editor. Environment labels are
-        edited in Settings and displayed compactly on tabs. Tab overflow must leave cluster selection accessible. On macOS, KubeSift →
-        Settings… (⌘,) opens the same page as the header button. Repeating the command keeps the current review open.
+        edited in Manage and displayed compactly on tabs. Tab overflow must leave cluster selection accessible. On macOS, KubeSift →
+        Settings… opens the same page as the header button. The menu item has no shortcut. Selecting it again keeps the current review open.
+        Show the KubeSift version and numeric build below the Settings heading, for example KubeSift 0.5.0.185.
       </p>
       <p>
         Use distinct resource icons in left navigation rather than repeated diamonds. Keep text labels and visible selected/focus states.
@@ -143,7 +145,7 @@
         Preserve navigation, filters, selection and scroll position independently per tab.
       </p>
       <p>
-        Users assign Local, Dev, Staging, Production or custom environment labels in cluster settings. Never infer environment from a
+        Users assign Local, Dev, Staging, Production or custom environment labels in View clusters → Manage. Never infer environment from a
         context name. Display environment separately from connection state and observed alert counts. A disconnected cluster is not
         automatically unhealthy; unavailable/stale health data must be identified. Alerts require evidence, not a decorative badge. Text and
         icons supplement color.
@@ -352,6 +354,13 @@
         ConfigMap Data shows short values inline. Each key has a copy action next to its type and byte count. Long or multiline values open
         on demand and wrap in a scrollable area. Copy preserves the captured text or base64 exactly, including whitespace and empty values.
       </p>
+      <h2 id="text-entry">Text entry across KubeSift</h2>
+      <p>
+        Preserve typed values in all text fields and editors, including fields in dialogs. Disable WebView autocorrection, automatic
+        capitalization, spelling suggestions and form history. Keep the ordinary field border on focus without an outer ring or shadow. The
+        caret marks the insertion point. Keep keyboard focus indicators on buttons, checkboxes, radio buttons and other controls. Preserve
+        composition, paste, text selection and intentional results such as model and namespace choices.
+      </p>
       <h2>Resource selection and keyboard behavior</h2>
       <p>
         Arrow keys move table selection. Resource shortcuts operate on the selected resource and its explicit connection/namespace, without
@@ -372,12 +381,62 @@
         Active logs can appear in Sessions while their detail remains visible. Terminals and forwards stay in Sessions until stopped or
         closed.
       </p>
-      <h2>Global AI panel · Phase 2</h2>
+      <h2 id="ai-providers">AI Providers · Phase 2A.1</h2>
+      <p>
+        Settings → AI shows Providers above Appearance. Use View clusters for per-cluster choices.
+        <strong>Add API Key</strong> opens one dialog with provider, masked key and searchable model selection. Users can enter a model ID
+        directly. Match the height, padding and type of the Provider and Authentication selectors to the text fields. Advanced settings
+        holds the profile name, HTTPS base URL and authentication choice. Show the destination before contacting a custom gateway. Saving a
+        profile is local. If macOS cannot save a key, keep the dialog open and the previous profile unchanged. Explain how to check or
+        unlock the default keychain in Keychain Access. Retry only when the user chooses Save.
+      </p>
+      <p>
+        Each cluster can inherit the application default, use a specific profile or disable AI. Show the effective profile and model or the
+        reason AI is unavailable. Manage allows an optional model override for a selected profile. Clear it to restore that profile’s model.
+        Choosing Application default or Disable AI clears the override. Existing conversations keep their route checks. Resolve stale
+        identities explicitly. Unavailable clusters remain on the Clusters page for disabling old assignments. See the
+        <a href="mocks/ai-providers.html">approved Settings reference</a> and
+        <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">interaction specification</a>.
+      </p>
+      <p>
+        The AI Providers link in chat opens Settings and focuses Providers. A model change in chat applies only to the selected
+        conversation.
+      </p>
+      <h2 id="ask-ai">Global AI panel · Phase 2</h2>
       <p>
         Ask AI is a consistent global button on every page, including settings and non-resource views. Clicking it opens a resizable panel
         on the right, leaving the current page visible on the left. Closing it restores space without losing the page state. Do not replace
         it with a modal, bottom sheet or separate page on laptop windows. Opening AI does not automatically hide the resource list.
       </p>
+      <h3>Cluster identity and duplicate files</h3>
+      <p>
+        When the default loads one file, identify it by its resolved path. Show a matching context from an added copy only once, with the
+        default as the connection target. Show separately saved choices for the added copy beside that card. Keep different sources distinct
+        and never transfer helper trust. Refer to the
+        <a href="../superpowers/specs/2026-12-15-cluster-access-design.md">cluster access design</a>.
+      </p>
+      <h3>Ask AI conversations · Phase 2A.2</h3>
+      <p>
+        Show the pinned target or General, effective provider, destination and conversation model. Explain that this phase has no live
+        cluster access. Opening another page keeps the current chat pinned. Offer a deliberate switch to the new target's chat. Show where
+        to configure a missing provider. Keep the draft on failure and mark stopped or incomplete replies. Show when earlier messages no
+        longer fit into the next request. New chat starts a separate conversation for the pinned target. History lists only this session’s
+        chats for that target. Search and rename stay local. Confirming Delete stops that chat’s reply and removes its draft and transcript.
+        Select another chat explicitly after deletion.
+      </p>
+      <p>
+        Expand chat uses the same window. Restore sidebar or press Escape to return to the selected resource and dock. Dismiss an open
+        dialog first. Hide AI returns focus to Ask AI. Reopening restores the sidebar with the current draft and model. Quitting clears all
+        chats. Use the KubeSift wordmark to open the cluster list. See the <a href="mocks/index.html#ask-ai">layout reference</a>.
+      </p>
+      <h3 id="future-ai-ux">Optional future conversation controls</h3>
+      <p>
+        If users need a separate macOS window, design detach and redock for a single chat instance. Preserve its pinned target, draft,
+        stream and Stop control across monitors. Recover off-screen windows and prevent duplicate submissions. Place any reviewed retention
+        or assistant preferences in Settings → AI. Revisit style and model-specific sampling controls only when provider defaults lead to
+        demonstrated problems.
+      </p>
+      <h3 id="ai-investigations">Ask AI investigations · Phase 2A.3</h3>
       <p>
         A new investigation inherits available cluster/resource context. On pages without a resource, show the current cluster or an
         explicit no-target state; request a target before cluster tools run. Existing investigations remain bound to their original target
@@ -389,6 +448,124 @@
         links to inspected status, logs, configuration or metrics. Separate observations, hypotheses, unknowns and next checks; do not
         equate increasing memory or exit code alone with a confirmed cause.
       </p>
+      <p>The question, model ID and chat history fields follow the <a href="#text-entry">application text entry rules</a>.</p>
+      <p>
+        Keep the pinned cluster, current scope and profile visible. On a connected cluster with AI enabled, Enter and Investigate
+        immediately start a read-only investigation after local validation. Ask about the current selection or any resource in scope. The
+        model button in the toolbar opens Chat settings in a dialog. Show the destination, model controls, usage limits and Preview
+        investigation there. Done or Escape returns to the same draft with changes applied to this chat. Preview replaces settings with the
+        first request without sending it. Cancel keeps the draft. Confirm a custom gateway once for investigations in that chat.
+      </p>
+      <p>
+        Use one toolbar for the pinned target, model, History, New chat, expand or restore and close. Place the target and model on a second
+        line in the sidebar when space is tight. History starts closed in both views. Opening it keeps the current conversation mounted.
+        Reveal Rename and Delete on hover or keyboard focus.
+      </p>
+      <p>
+        Center the conversation in expanded view. Align questions to the right and replies to the left. The question field grows from one
+        line as the user types. Group it with scope, selection and send actions inside one border. Show Entire cluster once, as an explicit
+        checkbox. Keep the profile and sharing notice below the field. Show text preview for a nonblank draft and the byte count from 60
+        KiB.
+      </p>
+      <p>
+        Keep the latest activity, remaining budget, Stop and pending access requests visible during a run. Keep coverage gaps, unverified
+        answers and early stops visible afterward. Show a failure once in the conversation with Retry beside the last failed reply.
+        Investigation details holds the model used for that reply, activity, budget, evidence and sent steps, including after an early stop.
+      </p>
+      <p>
+        Text only sends an ordinary message without tools. General chat sends text on Enter. Never fall back to text if investigation is
+        unavailable. Shift+Enter inserts a line break. Remove selection keeps the namespace. Entire cluster requires explicit selection.
+        Pause for broader reads and show exactly what Allow once permits. Decline leaves prior findings visible. Open an evidence number to
+        inspect a local snapshot, or a Sent step to see its exact payload. References in code and unknown IDs stay inert.
+      </p>
+      <h4>Investigation depth and context</h4>
+      <p>
+        In the optional preview, show the effective
+        <a href="../architecture/overview.html#ai-capabilities">model capabilities</a> and explain unverified or unavailable tools. Display
+        the inherited view, container and time range when relevant. Allow removal of optional context. Offer Quick, Standard and Deep with
+        their call and time ceilings and warn that deeper runs can cost more. Show remaining budget and the reason for an early stop.
+        Changing depth or context invalidates any earlier preview. Use Quick for each new question. Show the higher limits near the composer
+        when Standard or Deep is selected. Keep the depth selector, context checkbox and optional Pod or Node time window in Chat settings.
+        The selected log or history container appears as a reference. Keep its name local. A known tool rejection leaves Text only available
+        when streaming works. Explain interrupted replies, refusals and invalid calls separately. If a batch exceeds the reads left, show
+        that it was skipped. Mark any summary of earlier results as partial.
+      </p>
+      <h3 id="ai-unified">Sift in Ask AI · Phase 2A.3.1</h3>
+      <p>
+        Keep <strong>Ask AI</strong> as the entry point and panel title. Label each assistant reply <strong>Sift</strong> alongside the
+        model used for that turn. When the first approved tool read starts, use <strong>Sift Investigator</strong> for the rest of that
+        reply, including in History. Keep the same label if the read fails. Show the outcome separately.
+      </p>
+      <p>
+        Direct answers, clarifications and requests still waiting for their first approval stay labeled Sift. So do turns with only identity
+        checks or a declined first read and no other dispatch. Each new question starts with Sift. Use the same labels in both layouts. Do
+        not add a role picker, extra confirmation or second conversation. See the
+        <a href="../architecture/ai/index.html#roles">role map</a>.
+      </p>
+      <p>
+        Use <strong>Send</strong> in the composer for every question. Enter does the same thing. Keep Shift+Enter for a line break. Preserve
+        the sidebar, expanded view, History, target, model and Stop. In General, show “No live cluster access”. On an enabled cluster, show
+        scope, optional selection and destination. Explain that Send may share identifying context even if the model answers without a tool.
+        A completed reply without a read shows “No live evidence used”.
+      </p>
+      <p>
+        Put <strong>Allow cluster reads</strong> in Chat settings. Show when it is off. This affects only that chat. Never switch it off
+        automatically to work around a connection or model failure. Preview the checked first request on demand. Show how many earlier
+        exchanges are included, explain omissions and offer <strong>Exclude earlier messages</strong>. Keep the transcript. Follow the
+        <a href="../security/security-model.html#ai-memory">memory boundary</a>.
+      </p>
+      <p>
+        When reads are on, an empty composer follows the visible selection within the pinned cluster. A scope change clears Entire cluster.
+        With a draft, show the mismatch and let the engineer return or adopt the new scope before sending. With reads off, a valid provider
+        assignment allows text even when the pinned cluster disconnects or another workspace is visible.
+      </p>
+      <p>
+        A blocked Send keeps the draft and explains what will restore access. If a live chat belongs to another open workspace, offer to
+        return there or start a separate chat here. Distinguish a disconnected cluster, stale selection, missing model, invalid assignment
+        and rejected tool support. A lost project on a healthy connection offers project selection or turning reads off. Keep activity and
+        decisions with the original chat. Show omitted exchanges on the sent step where they were omitted. Offer Retry after Stop or a
+        retryable failure. See the
+        <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">recovery cases</a> and
+        <a href="mocks/index.html#ai-unified">composer examples</a>.
+      </p>
+      <h3 id="ai-approval">Review a proposed fix · Phase 2A.4</h3>
+      <p>
+        The <a href="../superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md">Sift Operator proposal</a> extends the
+        <a href="#ai-unified">existing conversation</a>. In either layout, when KubeSift accepts a plan for review, label that reply
+        <strong>Sift Operator</strong>. Keep earlier findings visible. Show the intended sequence, current step and target. Explain why a
+        step changed or became unnecessary. Only the current step offers <strong>Review change</strong> and <strong>Reject</strong>.
+      </p>
+      <p>
+        Explain the responsibility at setup and at first use of actions. “AI can make mistakes. Review the target, proposed changes and
+        possible impact before you approve. You are responsible for the operations you authorize.”
+      </p>
+      <p>
+        Show the reason, cluster, namespace, resource, exact diff or action, expected impact and preview result in the existing operation
+        review. Let the engineer confirm or reject it. Preserve stronger confirmations such as typing a resource name. Show submission and
+        observed outcome separately. Keep the investigation usable after a rejection.
+      </p>
+      <p>
+        Return to the same plan after native review. Check approved changes automatically within the remaining limits. If the chat ends
+        while a submitted operation is running, link to its native result. Explain what Stop can still prevent. Offer
+        <strong>Continue</strong> to recheck the result in a new turn without repeating the change.
+      </p>
+      <p>
+        Show <a href="../security/security-model.html#ai-excerpts">sensitive excerpt consent</a> independently of a proposed fix. Let the
+        engineer inspect the exact redacted text and decline sharing without ending the investigation.
+      </p>
+      <h3 id="mcp">External sources in Ask AI · Phases 2B and 2D</h3>
+      <p>
+        Under Settings → AI → MCP Servers, add a local command or remote HTTPS endpoint, configure authentication, test the connection and
+        inspect discovered tools and descriptions. Enable selected reads, assign clusters and choose
+        <a href="../architecture/overview.html#mcp-routing">a mode and preferred source</a>. Show verification status and the effective
+        route for overlapping tools. Allow disabling or removing a server and show affected assignments.
+      </p>
+      <p>
+        In the investigation review, show each destination, the arguments it can receive and what may reach the model. Declining a source
+        leaves independently approved reads available. In External MCP mode, explain unavailable coverage without switching credentials.
+        Show source, time and gaps in activity and citations.
+      </p>
+      <h3>Request inspection from Phase 2A.2 onward</h3>
       <p>
         View redacted payload opens a preview of the sanitized context planned for submission. View sent payload shows the actual submitted
         context for a selected request, including collection times and provider/model metadata. These views never expose API keys or
@@ -481,8 +658,8 @@
       </p>
       <footer>2026-11-12 · Approved workspace refinement · <a href="../index.html">Planning index</a></footer>
       <p>
-        In Kubernetes sources, Choose file opens the macOS file dialog. Selecting a kubeconfig grants the Mac App Store build read-only
-        access to that file. Removing the source forgets its saved grant.
+        In Kubeconfig files, Choose file opens the macOS file dialog. Selecting a kubeconfig grants the Mac App Store build read-only access
+        to that file. Removing the source forgets its saved grant.
       </p>
     </main>
   </body>

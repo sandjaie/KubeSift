@@ -92,19 +92,44 @@
               <td>1A–1F</td>
             </tr>
             <tr>
-              <td><a href="#phase-2a">2A · AI foundation</a></td>
-              <td>Controlled provider access and read-only tools</td>
+              <td><a href="#phase-2a">2A · Ask AI</a></td>
+              <td>Provider profiles and conversations</td>
               <td>Phase 1 services and UX</td>
             </tr>
             <tr>
-              <td><a href="#phase-2b">2B · Investigation</a></td>
-              <td>Evidence-backed diagnosis in the right-side panel</td>
-              <td>2A</td>
+              <td><a href="#phase-2a3">2A.3 · Read-only agent</a></td>
+              <td>Model-led investigation with controlled evidence sharing</td>
+              <td>2A.2 and existing readers</td>
             </tr>
             <tr>
-              <td><a href="#phase-2c">2C · Provider breadth</a></td>
-              <td>Verified OpenAI/OpenRouter support and AI release</td>
-              <td>2A contracts, 2B evaluation</td>
+              <td><a href="#phase-2a3-1">2A.3.1 · Sift</a></td>
+              <td>One Send action, scoped follow-ups and recoverable access failures</td>
+              <td>2A.2 conversations and 2A.3 read-only tools</td>
+            </tr>
+            <tr>
+              <td><a href="#phase-2a4">2A.4 · Approved actions</a></td>
+              <td>Reviewed changes and verification</td>
+              <td>2A.3.1 and native operations</td>
+            </tr>
+            <tr>
+              <td><a href="#phase-2a5">2A.5 · Release readiness</a></td>
+              <td>Verified provider and package compatibility</td>
+              <td>2A.3 and 2A.4</td>
+            </tr>
+            <tr>
+              <td><a href="#mcp-client">2B · MCP client</a></td>
+              <td>Existing Kubernetes MCP servers and optional external sources</td>
+              <td>2A investigation review and qualification</td>
+            </tr>
+            <tr>
+              <td><a href="#mcp-server">2C · Local MCP server</a></td>
+              <td>Downloadable read-only Kubernetes tools for other assistants</td>
+              <td>2A.3 shared readers and 2B interoperability checks</td>
+            </tr>
+            <tr>
+              <td><a href="#phase-2d">2D · Incident investigation</a></td>
+              <td>Correlate Kubernetes and external observations</td>
+              <td>After 2C, using 2B and qualified evidence sources</td>
             </tr>
           </table>
         </div>
@@ -682,103 +707,188 @@
         </p>
       </section>
       <section id="phase-2a">
-        <h2>2A · AI providers, sharing and read-only tools</h2>
-        <p>
-          <strong>Outcome:</strong> securely connect the global AI panel to a configured provider and reusable Kubernetes query services.
-        </p>
+        <h2>2A · Ask AI and model-led operations</h2>
+        <p>Connect the global panel to the selected model, investigate a question and let the engineer approve a proposed fix.</p>
         <ul>
           <li>
-            Application-wide default provider with per-cluster overrides; secure API-key storage, model configuration and clear effective
-            routing. Claude first; design adapters for later providers without embedding Claude assumptions in domain services.
+            <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">2A.1</a> covers Claude, OpenAI and
+            OpenRouter API-key profiles, model discovery and manual entry, secure storage, application defaults and per-cluster routing.
+            Exit requires verified configuration, isolation and explicit destination handling.
           </li>
           <li>
-            Enable Ask AI on every page as a right-side resizable panel. Show explicit target/no-target states; existing investigations do
-            not silently follow navigation.
+            <a href="../superpowers/specs/2026-12-15-phase-2a2-ask-ai-design.md">2A.2-1 · AI conversation foundation</a> builds on 2A.1.
+            Verify streaming text, cancellation, retry, pinned routing and request safeguards for all three providers. Include a resizable
+            sidebar, specialist guidance and bundled app help. No live Kubernetes evidence.
           </li>
           <li>
-            Define read-only tools, RBAC behavior, bounded collection and cancellation. Treat cluster content as untrusted input, not
-            executable model instructions.
-          </li>
-          <li>
-            Apply data-sharing controls and redaction; exclude credentials and Secret values. Preview redacted payload before submission and
-            show the actual sanitized payload afterward. Do not promise perfect sensitive-data detection.
+            2A.2-2 · Conversation experience builds on the same service. Verify isolated session threads, search, rename, deletion, expanded
+            workspace and restoration. Consolidate Settings → AI and simplify cluster navigation.
           </li>
         </ul>
+        <h3 id="phase-2a3">2A.3 · Read-only agent</h3>
         <p>
-          <strong>Plan decisions:</strong> profile binding, unsupported model/tool behavior, token/data budgets, retention, retry/rate-limit
-          behavior and override changes during an investigation. Never silently fall back to another provider or key.
+          Start with a selected resource or a natural-language question. The model chooses the next read through a small set of
+          <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md">shared tools</a>. Cover built-in, OpenShift and
+          installed APIs through existing readers and discovery. Keep General chat independent of any cluster.
         </p>
         <p>
-          <strong>Exit:</strong> synthetic tests prove correct profile routing, denied tools and protected data handling; cancellation and
-          provider errors preserve workspace state. No AI mutation tools.
+          Include the <a href="../security/security-model.html#ai-investigation">minimum sharing controls</a> before the first real evidence
+          leaves the app. Verify evidence citations, missing data, denied access, partial results, scope changes, cancellation and stale
+          targets. No mutation, container execution or local commands in this increment.
         </p>
         <p>
-          <strong>Artifacts:</strong> approved AI foundation spec/plan, tool/provider contracts and security evaluation report linked to the
-          owning security model.
+          <strong>Exit criterion</strong> — demonstrate a real investigation with a configured OpenAI profile and disposable kind fixtures.
+          Verify isolation across both local clusters, answer quality against known evidence and the exact sanitized content sent. Exercise
+          deterministic failure cases with synthetic transports. Demonstrate adaptive multi-step reads, model capability handling, pinned
+          selection and all
+          <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md#investigation-depth">depth limits</a>
+          with controlled responses.
+        </p>
+        <h3 id="phase-2a3-1">2A.3.1 · Sift, the conversational agent in Ask AI</h3>
+        <p>
+          Use <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">Sift</a> for app help and operational questions.
+          Its <a href="../architecture/ai/index.html#roles">Sift Investigator</a> role handles read-only investigation. Separate provider
+          adapters, orchestration and tools. Keep native reads available without an MCP server. Prove the tool boundary with a simulated
+          second source. <a href="#mcp-client">2B</a> owns connections to real servers.
+        </p>
+        <p>
+          <strong>Exit criterion</strong> — demonstrate a direct answer, a cited investigation and a follow-up from the same composer.
+          Verify a clear recovery when access is blocked, isolation across targets and models, and equivalent checks for both tool sources.
+          Exercise all three provider adapters and both desktop packages. Preserve the <a href="#phase-2a3">2A.3</a>
+          live investigation and evidence requirements.
+        </p>
+        <h3 id="phase-2a4">2A.4 · Sift Operator and sensitive evidence</h3>
+        <p>
+          Show the intended remediation plan in Ask AI. Use <a href="../architecture/ai/tools.html#operator">Sift Operator</a> to review one
+          native operation at a time, check the outcome and revise the remaining steps. Follow the
+          <a href="../security/security-model.html#ai-actions">approval rules</a>. Keep credentials and Secret values out of provider
+          requests. The <a href="../superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md">proposed design</a> groups delivery in
+          order.
+        </p>
+        <ol>
+          <li id="phase-2a4-1">
+            <strong>2A.4-1 · Workloads.</strong> Plan, review, execute and verify scale, restart, rollback and deletion.
+          </li>
+          <li id="phase-2a4-2">
+            <strong>2A.4-2 · Configuration and diagnostics.</strong> Extend the review flow to Edit, Create and Apply. Review redacted log
+            and event excerpts independently.
+          </li>
+          <li id="phase-2a4-3">
+            <strong>2A.4-3 · Platform operations.</strong> Cover native node maintenance, Helm and supported OpenShift workflows.
+          </li>
+        </ol>
+        <p>
+          <strong>Exit criterion</strong> — verify rejection, invalidated previews, successful execution, failed or uncertain outcomes and
+          post-change checks. Demonstrate a revised plan, a new decision for each change and safe continuation after a timeout. Test
+          <a href="../security/security-model.html#ai-excerpts">excerpt sharing</a> independently, including refusal, changed content,
+          redaction failure and attempts to reuse consent.
+        </p>
+        <h3 id="phase-2a5">2A.5 · Compatibility and release readiness</h3>
+        <p>
+          Qualify Claude, OpenAI, OpenRouter and compatible gateways by model and operation. Validate streaming, tool calling, cancellation,
+          limits, errors, routing, redaction and approval handling. Evaluate representative configuration, image pull, crash, resource
+          pressure and scheduling failures. Preserve uncertainty when evidence is missing.
+        </p>
+        <p>
+          <strong>Exit criterion</strong> — publish a tested capability matrix, evaluation report and setup guide with direct and sandbox
+          results. Separate simulated and live tests and explain text-only models. Never silently substitute a model, key or provider.
+          Release requires separate authorization.
+        </p>
+        <h4 id="ai-evaluation">Troubleshooting evaluation</h4>
+        <p>
+          Use reproducible synthetic incidents with known evidence, a supported conclusion and a variant with missing or misleading data.
+          Score the findings and citations independently of the order of tool calls. Test these cases across supported models and depths.
+        </p>
+        <ul>
+          <li>CrashLoopBackOff, image or configuration failure and OOMKilled. Separate termination evidence from an inferred cause.</li>
+          <li>Failed rollout, Pending Pods and an HPA that does not scale. Correlate replica state, resource pressure and scheduling.</li>
+          <li>Ingress 503 and OpenShift Route failure. Locate the broken link or report where the verified path ends.</li>
+          <li>
+            Missing Prometheus metrics. Check monitor selection and distinguish an absent target from a failed scrape or missing samples.
+            Use <a href="../architecture/overview.html#monitoring-evidence">reviewed monitor fields and bounded target checks</a> where
+            available. Record unavailable readers as gaps.
+          </li>
+          <li>Known and unknown custom resources and RBAC denial. Preserve uncertainty without exposing restricted data.</li>
+        </ul>
+        <p>
+          Record diagnostic accuracy, citation correctness, unsupported conclusions, unnecessary calls, elapsed time, tokens and cost per
+          case. Mark unavailable usage or pricing explicitly. Compare depth settings before fixing defaults. Any scope violation or
+          cross-cluster disclosure blocks acceptance. Separate controlled fixtures from live provider and platform coverage.
         </p>
       </section>
-      <section id="phase-2b">
-        <h2>2B · Evidence-backed investigation</h2>
+      <section id="mcp-client">
+        <h2>2B · Optional MCP client for Ask AI</h2>
         <p>
-          <strong>Outcome:</strong> select a failing Pod, ask for investigation and receive a likely diagnosis grounded in its actual
-          cluster evidence.
-        </p>
-        <ul>
-          <li>
-            Correlate Pod state, events, relevant workload configuration, bounded logs and available metrics; retain evidence identity and
-            collection time.
-          </li>
-          <li>
-            Show observations, hypotheses, unknowns and next checks with citations that open the captured evidence. Preserve the
-            investigation’s target while the user browses elsewhere.
-          </li>
-          <li>
-            Handle missing/forbidden/stale evidence, provider failures and conflicting sources honestly. Historical metrics are conditional
-            on an existing accessible source; Prometheus metrics are not logs.
-          </li>
-          <li>
-            Evaluate representative missing configuration, image pull, crash, resource pressure and scheduling scenarios using synthetic
-            fixtures.
-          </li>
-        </ul>
-        <p>
-          <strong>Plan decisions:</strong> capture freshness, evidence retention, context refresh/review, citation navigation and criteria
-          for useful versus unsupported diagnoses. AI recommendations do not authorize operations.
+          Connect an existing Kubernetes MCP server after 2A qualification. Apply the
+          <a href="../architecture/overview.html#mcp-routing">routing modes</a> and <a href="../ux/workflows.html#mcp">source review</a>.
+          Qualify each transport and desktop package separately.
         </p>
         <p>
-          <strong>Exit:</strong> the failing-Pod journey produces traceable evidence and useful uncertainty; fabricated citations and
-          unsupported certainty are caught by evaluation. Missing observability does not block basic status/events/log investigation.
+          <strong>Exit criterion</strong> — verify all three modes, distinct clusters, overlapping tools, target mismatch, disabled or
+          missing servers, malformed results, refusal, timeouts and Stop. Inspect what reaches each destination. Demonstrate native use with
+          no MCP setup and external-only use without a native fallback.
         </p>
-        <p><strong>Artifacts:</strong> investigation spec/plan, small scenario corpus and reviewed diagnosis/evidence report.</p>
       </section>
-      <section id="phase-2c">
-        <h2>2C · Provider breadth and AI release readiness</h2>
+      <section id="mcp-server">
+        <h2>2C · Standalone read-only MCP server</h2>
         <p>
-          <strong>Outcome:</strong> users can choose verified providers with their own API keys while retaining the same safeguards and
-          investigation experience.
+          Package the <a href="../product/feature-matrix.html#mcp-tools">shared reads</a> in a downloadable stdio executable with
+          <a href="../security/security-model.html#mcp">independent authorization</a>. Prepare GitHub Releases installation and explicit
+          cluster configuration instructions. Evaluate Homebrew and an in-app installer separately against package restrictions.
         </p>
+        <p>
+          <strong>Exit criterion</strong> — test the package with an external host while the desktop is closed and through the 2B client.
+          Verify built-in and synthetic custom resources, limited disclosure for unknown kinds, denial, isolation across both development
+          clusters, revocation, cancellation and cleanup. Document tested versions, grants and removal. Publication needs release approval.
+        </p>
+      </section>
+      <section id="phase-2d">
+        <h2>2D · Cross-platform incident investigation</h2>
+        <p>
+          Use the Sift Researcher role to combine native observations with approved external sources for the
+          <a href="../product/requirements.html#mcp">rollout investigation</a>.
+        </p>
+        <p>
+          <strong>Exit criterion</strong> — reproduce a synthetic incident with a known revision and time window. Cite workload, deployment
+          and metric evidence. Repeat with a missing revision, contradictory timing and a denied source. Verify that unsupported conclusions
+          stay unresolved.
+        </p>
+      </section>
+      <section id="ai-follow-ups">
+        <h2>Optional AI follow-ups</h2>
+        <p>These candidates have no assigned release and do not block read-only investigation.</p>
         <ul>
           <li>
-            Add OpenAI and OpenRouter adapters; evaluate further APIs against explicit compatibility contracts. An arbitrary API key alone
-            does not guarantee a provider/model supports the necessary operations.
+            Consider a remote enterprise MCP gateway separately after reviewing identity, tenant isolation, auditing and deployment. The
+            local server requires no remote gateway.
           </li>
           <li>
-            Validate streaming, tool calls, cancellation, errors, context limits and model capability negotiation per adapter. Make
-            unsupported models understandable.
+            Extend <a href="../security/security-model.html#ai-actions">reviewed actions</a> to container commands and local CLIs such as
+            kubectl, oc, Helm, az and aws. Verify the exact command, cluster or cloud account, subscription or region, credentials and
+            execution constraints separately for direct and sandbox builds. Keep ordinary resource inspection independent of local CLIs.
           </li>
           <li>
-            Repeat routing/redaction and diagnosis checks across supported providers; document endpoint, model and key setup. Distinguish
-            API access from subscription or CLI credentials.
+            Evaluate Sift Watcher for opt-in, time-limited health watches in a chat. For example, watch a rollout for ten minutes and report
+            readiness changes. Use local observations where possible. Show the scope, duration, interval, provider cost limit and Stop.
+            Verify expiry, lost access, cancellation and cleanup. Never start a watch merely because the engineer asked for current status.
+          </li>
+          <li>
+            If investigations need to survive relaunch, design opt-in encrypted local history after a
+            <a href="../security/security-model.html#future-ai-storage">storage and retention review</a>.
+          </li>
+          <li>
+            If long threads lose important details or help lookup misses common questions, evaluate
+            <a href="../architecture/overview.html#ai-conversations">token budgeting, summaries and richer help retrieval</a> separately.
+          </li>
+          <li>
+            Consider a <a href="../ux/workflows.html#future-ai-ux">detached macOS window and advanced assistant preferences</a>
+            only in response to workflow or answer-quality problems.
+          </li>
+          <li>
+            Subscription sign-in, including ChatGPT access, needs a separate supported authentication design. Assess direct Bedrock access
+            separately if compatible HTTPS gateways prove insufficient.
           </li>
         </ul>
-        <p>
-          <strong>Exit:</strong> tested provider/model support matrix and reviewed AI release evidence; per-cluster overrides remain
-          reliable with no implicit cross-provider fallback.
-        </p>
-        <p>
-          <strong>Artifacts:</strong> adapter specs/plans as needed, provider compatibility report and updated user guide. AI remediation
-          remains a separate future design, not an implicit Phase 2 deliverable.
-        </p>
       </section>
       <section id="numbering">
         <h2>Numbering migration and historical documents</h2>
@@ -818,10 +928,11 @@
             </tr>
           </table>
         </div>
+        <p>Each Phase 2 increment requires a reviewed specification before implementation.</p>
         <p>
-          2A–2C remain proposed subdivisions of the accepted Phase 2 AI scope. Each needs its own reviewed specification before
-          implementation. Future integrations, Windows/Linux, extensions and AI remediation require explicit scope decisions; they are not
-          promised by this sequence.
+          <span id="phase-2b">Historical 2B investigation scope now belongs to <a href="#phase-2a3">2A.3</a>.</span>
+          <span id="phase-2c">Historical 2C provider qualification now belongs to <a href="#phase-2a5">2A.5</a>.</span>
+          The current <a href="#mcp-client">2B client</a> and <a href="#mcp-server">2C server</a> use separate links.
         </p>
       </section>
       <footer>

@@ -28,12 +28,13 @@ type CatalogEntry struct {
 	LabelNeedsReview bool   `json:"labelNeedsReview"`
 }
 type SourceResult struct {
-	SourceID   string         `json:"sourceId"`
-	SnapshotID string         `json:"snapshotId"`
-	Path       string         `json:"path"`
-	Enabled    bool           `json:"enabled"`
-	Contexts   []CatalogEntry `json:"contexts"`
-	Problem    *model.Problem `json:"problem"`
+	DuplicateDefault bool           `json:"duplicateDefault,omitempty"`
+	SourceID         string         `json:"sourceId"`
+	SnapshotID       string         `json:"snapshotId"`
+	Path             string         `json:"path"`
+	Enabled          bool           `json:"enabled"`
+	Contexts         []CatalogEntry `json:"contexts"`
+	Problem          *model.Problem `json:"problem"`
 }
 type record struct {
 	snapshot *config.Snapshot
@@ -57,12 +58,28 @@ func NewRegistry(path string) (*Registry, error) {
 	}
 	return r, nil
 }
+
+// The default entry stores an empty path and resolves it at load time.
+func (r *Registry) matchesDefault(path string, info os.FileInfo) bool {
+	// A missing file can produce an empty snapshot. It must remain possible
+	// to grant access through the native file picker.
+	d := r.records["default"]
+	if d.snapshot == nil || len(d.result.Contexts) == 0 || path == "" {
+		return false
+	}
+	def, original := d.snapshot.SingleFile()
+	return def == path || original != nil && info != nil && os.SameFile(original, info)
+}
 func (r *Registry) List() []SourceResult {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	out := []SourceResult{}
 	for _, s := range r.settings.Sources {
-		v := r.records[s.ID].result
+		rec := r.records[s.ID]
+		v := rec.result
+		if s.ID != "default" && rec.snapshot != nil {
+			v.DuplicateDefault = r.matchesDefault(rec.snapshot.SingleFile())
+		}
 		v.Contexts = append([]CatalogEntry{}, v.Contexts...)
 		out = append(out, v)
 	}
@@ -142,6 +159,10 @@ func (r *Registry) Add(path string) (SourceResult, error) {
 	if p, e := filepath.EvalSymlinks(path); e == nil {
 		path = p
 	}
+	info, _ := os.Stat(path)
+	if r.matchesDefault(path, info) {
+		return SourceResult{}, model.Fail("invalid_source", "This file is already loaded as the default. Use View clusters to connect.")
+	}
 	for _, s := range r.settings.Sources {
 		if s.Path == path {
 			return SourceResult{}, model.Fail("invalid_source", "This source path is already configured")
@@ -218,7 +239,7 @@ func (r *Registry) Remove(id string) error {
 	delete(r.records, id)
 	return nil
 }
-func (r *Registry) SetLabel(id, name, value string) error {
+func (r *Registry) SetLabel(id, snapshot, name, value string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	value = strings.TrimSpace(value)
@@ -226,7 +247,7 @@ func (r *Registry) SetLabel(id, name, value string) error {
 		return model.Fail("invalid_source", "Labels are limited to 30 characters")
 	}
 	rec, ok := r.records[id]
-	if !ok || rec.snapshot == nil || rec.snapshot.LabelIdentity(name) == "" {
+	if !ok || rec.snapshot == nil || rec.result.SnapshotID != snapshot || rec.snapshot.LabelIdentity(name) == "" {
 		return model.Fail("stale_target", "Reload this source before assigning a label")
 	}
 	p := r.copySettings()
@@ -254,4 +275,26 @@ func (r *Registry) SetLabel(id, name, value string) error {
 	}
 	r.records[id] = rec
 	return nil
+}
+
+// ContextIdentity stays native and binds one reviewed context to its source.
+type ContextIdentity struct{ SourceID, SnapshotID, Context, Fingerprint string }
+
+func (r *Registry) WithContextIdentities(fn func([]ContextIdentity) error) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var ids []ContextIdentity
+	for _, source := range r.settings.Sources {
+		rec := r.records[source.ID]
+		if !source.Enabled || rec.result.Problem != nil || rec.snapshot == nil {
+			continue
+		}
+		for _, entry := range rec.result.Contexts {
+			fp := rec.snapshot.LabelIdentity(entry.Context)
+			if fp != "" {
+				ids = append(ids, ContextIdentity{source.ID, rec.result.SnapshotID, entry.Context, fp})
+			}
+		}
+	}
+	return fn(ids)
 }

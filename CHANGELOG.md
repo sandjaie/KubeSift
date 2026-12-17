@@ -5,6 +5,44 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-18
+
+**Experimental AI** — Ask AI and Sift Investigator are still under development. Some conversations and investigations may fail or give incomplete or incorrect answers. Tests used simulated model responses. Live OpenAI investigations on both local clusters remain unverified. Check cited evidence before acting. Sift can read cluster data within the selected scope and cannot apply fixes.
+
+### Added
+
+- configure AI providers and per-cluster assignments (Phase 2A.1) (#43)
+- phase2a2-1 add session-only Ask AI conversations (#44)
+- phase2a2-2 add session chat history and expandable conversations (#45)
+- phase2a3-task1-task8 add read-only Ask AI investigations and simplify cluster access (#46)
+- phase2a3.1-task4-task8 unify Sift conversations and recovery (#48)
+
+### Changed
+
+- phase2a3.1-task1-task3 separate provider and tool contracts (#47)
+
+### Documentation
+
+- define Phase 2A.1 AI provider configuration
+- plan Phase 2A.1 AI provider configuration and record approved workflows
+- record Phase 2A.1 merge and verification checkpoint
+- define Phase 2A.2 conversations and deferred AI work
+- plan Phase 2A.2 conversation foundation and thread experience
+- phase2a2-1-task7 record verified PR 44 merge
+- phase2a2-2-task5 record verified squash merge of PR 45
+- simplify Phase 2 and propose model-led investigations for 2A.3
+- plan Phase 2A.3 read-only AI investigations and live verification
+- plan KubeSift MCP support and cross-platform investigations
+- refine model-led investigations and prioritize existing MCP servers
+- phase2a3-task8 record verified squash merge of PR 46
+- design the Phase 2A.3.1 unified Ask AI agent and thread memory
+- map Ask AI architecture, thread memory, tools and MCP integrations
+- plan Phase 2A.3.1 implementation in two sequential PRs
+- name the Ask AI agent Sift and define its roles in the architecture and plan
+- phase2a3.1-task3 record verified squash merge of PR 47
+- phase2a3.1-task8 record verified squash merge of PR 48
+- propose Phase 2A.4 Sift Operator and reviewed multi-step fixes
+
 ## [0.5.1] - 2026-12-14
 
 ### Added

@@ -1,6 +1,38 @@
 # KubeSift resumable status
 
-Updated 2026-12-14. Current integration branch is `develop`.
+Updated 2026-12-17. Current integration branch is `develop`.
+
+## Phase 2A.4 · Sift Operator
+
+- [Proposed design](../../docs/superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md) · [Approval flow](../../docs/architecture/ai/tools.html#operator) · [Sequence](../../docs/roadmap/roadmap.html#phase-2a4). Selected full native operation coverage and a visible plan with automatic continuation and individual approvals. Design review pending before implementation planning. No implementation started.
+
+## Phase 2A.3.1 · Sift in Ask AI
+
+- [Approved design](../../docs/superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md) · [AI architecture and diagrams](../../docs/architecture/ai/index.html) · One Send action and automatic memory per thread. [Sift Investigator](../../docs/architecture/ai/index.html#roles) is Sift’s read-only role. Only these two labels belong in this phase. Direct macOS is the primary target. App Store acceptance does not block this phase.
+- [Implementation plan](../../docs/superpowers/plans/2026-12-16-phase-2a3-1-unified-agent.md) · Tasks 1–3 passed [contract validation](../../docs/superpowers/validation/phase-2a3-1.html). [PR #47](https://github.com/sandjaie/KubeSift/pull/47) squash-merged at `37b06092d269ccadb74eca6ae57923fc69c58c91` with the reviewed tree of `f771c6fa4445ea182c4be8948fc562ab0704b85a`. Tasks 4–8 implemented unified Send, per-thread memory, evidence labels and access recovery. [PR #48](https://github.com/sandjaie/KubeSift/pull/48) squash-merged at `be4fc4c3f9312c42de07a4ae9c526d7847665154` with the reviewed tree of `90593b0f1d0e575837bda438cd3e3fcaf7aaf72a`. See the [validation report](../../docs/superpowers/validation/phase-2a3-1.html) for deferred checks.
+- [Sequence](../../docs/roadmap/roadmap.html#phase-2a3-1) · Read-only in this increment. Preserve the 2A.3 acceptance gaps below. Real MCP servers start in 2B. Reviewed CLIs and time-limited watches are [future options](../../docs/roadmap/roadmap.html#ai-follow-ups).
+
+## Phase 2A.3 · Read-only AI agent
+
+- [PR #46](https://github.com/sandjaie/KubeSift/pull/46) squash-merged into develop at `00ab30fed941e31937a6fd9f51c5996c0e0be25d`. Its tree matches the final reviewed head `a9a5904ce6941cadc44e44d308a578a80a5407ba`. The roadmap and architecture match the parent `7071470`.
+- [Validation](../../docs/superpowers/validation/phase-2a3.html#investigation-budget) covers read limits, tool replies, the compact chat layout and global text entry. KSF-001 through KSF-019 cleared. Automated and packaging checks passed at ec8439b (0.5.0.229).
+- [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · Full desktop acceptance of both packages, packaged truncation, complete sent-step inspection and three user-deferred live OpenAI cases remain open. Live AKS access remains unverified. No release.
+
+- [Investigation design updated](../../docs/architecture/decisions.html#d15). The active plan covers reviewed context, model capability checks and depth limits. [2A.4](../../docs/roadmap/roadmap.html#phase-2a4) owns optional excerpt sharing. [2A.5](../../docs/roadmap/roadmap.html#ai-evaluation) evaluates diagnostic quality and cost.
+- [MCP sequence](../../docs/roadmap/roadmap.html#mcp-client) now starts with existing servers in 2B, followed by the downloadable server in 2C and cross-platform investigation in 2D. Each still needs a reviewed specification. Planning approval does not authorize implementation.
+
+## Phase 2A.2 · Ask AI conversations
+
+- [Experience plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-2-conversation-experience.md) complete. [PR #45](https://github.com/sandjaie/KubeSift/pull/45) squash-merged into develop at `cd5512f2c51a6059f6ac21a1e853227acccb251f`. Its tree matches the final reviewed head `4362131cb83423baeff822c586ce3d475ba68aaf`.
+- [Experience validation](../../docs/superpowers/validation/phase-2a2-2.html) passed with synthetic fixtures in direct and sandbox packages. KSF-001–005 cleared. The menu shortcut removal, version label and review fixes received automated and packaged checks without another interactive launch. Live inference and distribution signing remain unverified. No release.
+
+- [Foundation plan](../../docs/superpowers/plans/2026-12-15-phase-2a2-1-ai-conversation-foundation.md) complete. [PR #44](https://github.com/sandjaie/KubeSift/pull/44) squash-merged into develop at `729b6f536b88e0c52061da1ab5a98d3aba6e53b2`. Its tree matches the final reviewed head `fb2c104891e5c1f7be52e41e9c92e1a62fdf09ec`.
+- [Validation](../../docs/superpowers/validation/phase-2a2-1.html) passed in direct and sandbox packages with synthetic credentials. Independent review cleared KSF-001–006. Live model behavior and distribution signing remain unverified. No release.
+
+## Phase 2A.1 · AI provider configuration
+
+- [Plan](../../docs/superpowers/plans/2026-12-14-phase-2a1-ai-provider-configuration.md) complete. [PR #43](https://github.com/sandjaie/KubeSift/pull/43) squash-merged into develop at `0e93a8ddb364bb98f743f9d5ca7d65aec746f8cc`. The merged tree matches reviewed head `46585f17bb170d7aac6e5e6320c6c77fd5bfa22b`.
+- [Validation](../../docs/superpowers/validation/phase-2a1.html) passed with synthetic credentials. Assignment desktop checks used the direct build. Live provider accounts and distribution-signed behavior remain unverified. No inference or release.
 
 ## Phase 1G · macOS release readiness
 

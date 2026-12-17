@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI provider settings · KubeSift design reference</title>
+    <link rel="stylesheet" href="../../../frontend/src/styles.css" />
+    <style>
+      .settings-page h1 {
+        margin: 10px 0 0;
+      }
+      .settings-page h2,
+      .settings-page p {
+        margin: 5px 0;
+      }
+      .settings-page section {
+        padding: 19px 0;
+      }
+      .row,
+      .examples {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .row > :first-child {
+        flex: 1;
+        min-width: 140px;
+      }
+      .group,
+      article {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        margin-top: 14px;
+      }
+      .group .row {
+        padding: 13px 16px;
+      }
+      .group .row + .row {
+        border-top: 1px solid var(--line);
+      }
+      small {
+        font-size: 12px;
+        color: var(--muted);
+        display: block;
+        margin-top: 5px;
+      }
+      .label {
+        font-size: 11px;
+        color: var(--accent-ink);
+        background: var(--selection);
+        padding: 3px 7px;
+        border-radius: 5px;
+        margin-left: 6px;
+      }
+      a,
+      .link {
+        color: var(--accent-ink);
+        font-weight: 600;
+      }
+      .field {
+        background: var(--panel);
+        padding: 9px 11px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-width: 208px;
+      }
+      .examples {
+        align-items: flex-start;
+        gap: 20px;
+      }
+      article {
+        flex: 1 1 300px;
+        padding: 16px 21px;
+      }
+      article strong,
+      article .field {
+        display: block;
+        margin: 14px 0 7px;
+      }
+      article footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding-top: 15px;
+        margin-top: 20px;
+        border-top: 1px solid var(--line);
+      }
+      button {
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="settings-page">
+      <p class="muted">
+        <a href="index.html">Visual references</a> · Cluster access · Separate screens illustrated with sample data. See
+        <a href="../workflows.html#ai-providers">interaction rules</a>.
+      </p>
+      <section>
+        <span class="eyebrow">Workspace preferences</span>
+        <div class="row">
+          <h1>Settings</h1>
+          <button inert>View clusters</button>
+        </div>
+        <p class="muted">Make this workspace yours. Resource and session targets stay unchanged.</p>
+        <div class="row">
+          <h2>AI Providers</h2>
+          <button class="primary" inert>＋ Add API Key</button>
+        </div>
+        <p class="muted">Choose a default model for each profile. API keys stay in macOS Keychain.</p>
+        <div class="group">
+          <div class="row">
+            <div>
+              <strong>OpenAI <span class="label">Default</span></strong
+              ><small>OpenAI · gpt-5-mini</small>
+            </div>
+            <button inert>Edit</button>
+          </div>
+          <div class="row">
+            <div><strong>Office Claude</strong><small>Claude · team-sonnet · Custom gateway</small></div>
+            <span class="link">Make default</span>
+            <button inert>Edit</button>
+          </div>
+        </div>
+      </section>
+      <section>
+        <span class="eyebrow">Separate page · View clusters</span>
+        <h2>Clusters</h2>
+        <p class="muted">Select a cluster to connect. Choose Manage to edit its label or AI model.</p>
+        <div class="group">
+          <div class="row">
+            <div><strong>kind-dev-local-a</strong><small>shop · Development</small><small>Default · OpenAI · gpt-5-mini</small></div>
+            <button inert>Manage</button>
+          </div>
+          <div class="row">
+            <div><strong>kind-dev-local-b</strong><small>billing</small><small>AI disabled</small></div>
+            <button inert>Manage</button>
+          </div>
+        </div>
+        <h2>Manage cluster</h2>
+        <article>
+          <strong>kind-dev-local-a</strong><small>Default · ~/.kube/config</small>
+          <p>Custom label</p>
+          <div class="row"><span class="field">Development</span><button inert>Save label</button></div>
+          <p>AI profile</p>
+          <div class="field">OpenAI · gpt-5-mini ▾</div>
+          <p>Model</p>
+          <div class="field">Search or enter a model ID</div>
+          <p class="muted">Using the profile model · gpt-5-mini</p>
+          <button class="primary" inert>Save</button>
+        </article>
+      </section>
+      <section>
+        <span class="eyebrow">Dialog examples · shown separately in the app</span>
+        <div class="examples">
+          <article>
+            <h2>Add API Key</h2>
+            <strong>Provider</strong><span class="field">Claude ▾</span> <strong>API key</strong><span class="field">••••••••••••</span>
+            <strong>Model</strong><span class="field muted">Search or enter model ID　 ↻</span>
+            <strong>▸ Advanced settings</strong>
+            <footer><button inert>Cancel</button><button class="primary" disabled>Save</button></footer>
+          </article>
+          <article>
+            <h2>Edit profile</h2>
+            <strong>Provider</strong><span class="field">Claude ▾</span> <strong>API key</strong
+            ><span class="field">Key stored　 Replace</span> <strong>Model</strong><span class="field">team-sonnet　 ↻</span>
+            <small>This gateway does not list models. Enter a model ID manually.</small>
+            <strong>▾ Advanced settings</strong>
+            <strong>Profile name</strong><span class="field">Office Claude</span> <strong>Base URL</strong
+            ><span class="field">https://gateway.example.invalid</span> <strong>Authentication</strong
+            ><span class="field">Bearer token ▾</span>
+            <footer><button inert>Cancel</button><button class="primary" inert>Save</button></footer>
+          </article>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

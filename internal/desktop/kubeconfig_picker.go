@@ -29,6 +29,9 @@ func (s *ExplorerService) ChooseKubeconfig() error {
 }
 
 func (s *ExplorerService) registerChosenFile(path string, remember func(string, string) bool) error {
+	if s.sourcesChanged != nil {
+		defer s.sourcesChanged()
+	}
 	c, err := s.get()
 	if err != nil {
 		return err

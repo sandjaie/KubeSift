@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sift in Ask AI · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a
+      ><a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>Index</h2>
+      <a href="../../index.html">Planning index</a>
+      <h2>Product</h2>
+      <a href="../../product/requirements.html">Requirements</a><a href="../../product/feature-matrix.html">Capabilities</a>
+      <h2>Architecture</h2>
+      <a href="../../architecture/overview.html">Overview</a><a href="../../architecture/decisions.html">Decisions</a>
+      <h2>Safeguards</h2>
+      <a href="../../security/security-model.html">Security and AI</a>
+      <h2>Delivery</h2>
+      <a href="../../roadmap/roadmap.html">Roadmap</a><a href="../../ux/workflows.html">UX workflows</a
+      ><a href="../../ux/mocks/index.html">Mockups</a>
+      <h2>Engineering</h2>
+      <a href="../../engineering/engineering.html">Playbook</a><a href="../../engineering/local-development.html">Local development</a
+      ><a href="../../engineering/toolchain.html">Toolchain</a
+      ><a href="../../engineering/kubernetes-development.html">Kubernetes references</a>
+      <h2>Superpowers</h2>
+      <a href="../index.html">Overview</a><a href="../specs/index.html">Specs</a><a href="../plans/README.html">Plans</a
+      ><a href="index.html" aria-current="page">Validation</a><a href="../evidence/index.html">Evidence</a>
+    </aside>
+    <header>
+      <a href="index.html">KubeSift / Validation</a>
+      <h1>Phase 2A.3.1 · Sift in Ask AI</h1>
+      <p>16 December 2026 · Local macOS acceptance</p>
+    </header>
+    <main id="content">
+      <p>
+        Follow the <a href="../plans/2026-12-16-phase-2a3-1-unified-agent.md">implementation plan</a>,
+        <a href="../specs/2026-12-16-phase-2a3-1-unified-agent-design.md">approved design</a> and
+        <a href="../../architecture/ai/index.html">architecture</a>. The
+        <a href="phase-2a3.html#investigation-budget">earlier acceptance gaps</a> remain open. These checks use synthetic inference. No
+        personal provider, company gateway, corporate cluster or live OpenAI test is part of this report.
+      </p>
+      <h2 id="contracts">2A.3.1-1 · Provider and tool contracts</h2>
+      <p>
+        On develop base 6f1c04d, 673b09c moved closed schemas beside native parsing. At 19090f4 controlled Claude Messages and
+        OpenAI-compatible streams covered Claude with both authentication methods, OpenAI, OpenRouter, gateway URLs, byte-split calls,
+        usage, correlation, refusal, incomplete replies and secret-shaped text. At 6471286 the registry admitted a complete batch before
+        dispatch. Tests used native and simulated sources and checked duplicate IDs, unknown calls, cancellation, forged identifiers,
+        invalid result fields and unavailable sources. The simulated source supports a narrow status subset. No MCP transport is present.
+      </p>
+      <p>
+        At 6471286 (0.5.0.194), both generations of the Wails bindings left the tree unchanged. The production build, repository checks
+        including 235 frontend tests, and race tests for AI, investigation, desktop, kube, helmreader, explorer and sources passed. Tests
+        with the macappstore tag passed for AI, investigation and desktop. Wails packaged the direct application and strict local signature
+        verification passed. The Go notices came from a local toolchain mirror with its license files. The linker and large bundle warnings
+        remain.
+      </p>
+      <p>
+        In the isolated direct package, General returned a text answer. A second chat opened empty. The cluster sidebar and expanded view
+        retained the old controls. Live and text gateway confirmations were separate. The fixture answered a concept without a read.
+        Declining a Node list produced a gap. Stop offered Retry. Text only sent no tools.
+      </p>
+      <p>
+        Independent kubectl reads and real app reads agreed. On kind-dev-local-a, shop/web-frontend had two of two replicas ready and
+        kubesift-explorer/missing-image reported ImagePullBackOff. On kind-dev-local-b, unselected discovery and list showed
+        billing/invoice-api at two of two. All three Sent views opened. The local HTTPS responder checked full requests for private markers
+        and recorded no prior turns on B.
+      </p>
+      <p>
+        The first aitest launch attempted synthetic profile setup on each failed open under an isolated home. macOS reported a missing
+        Keychain. No references or pending entries remained. The repeat test used a process-local fixture vault to avoid further system
+        dialogs. It verified chat behavior only. Native credential storage and sandbox interaction remain unverified. The sandbox copy built
+        and passed signature checks. The responder stopped, temporary certificates and copies were removed, and the isolated settings held
+        no fixture key.
+      </p>
+      <h3>Independent review of the contracts</h3>
+      <p>
+        Reviewer <code>contracts_review</code> compared base and merge base <code>6f1c04dca883f1dd2c5cfedcec047d1ff359a5f2</code> with
+        <code>546b88c12c8e12c1c58cae0259b493e8c73ae840</code>. Three findings blocked the initial candidate. Each correction has a
+        regression test.
+      </p>
+      <ul>
+        <li>
+          KSF-001 (P1). A nested key echo was blocked before transport but appeared in Sent. Screening now runs before recording. The test
+          verifies no request, retained turn or reservation.
+        </li>
+        <li>
+          KSF-002 (P2). Duplicate or unknown calls had counted as capability evidence. The worker now checks semantics first. A well-formed
+          batch over budget still demonstrates capability without dispatch.
+        </li>
+        <li>
+          KSF-003 (P2). The alternate fixture now rejects unknown fields, checks projection errors and verifies capture time and the
+          resolved target. The registry rejects missing attribution.
+        </li>
+        <li>KSF-004 (P3). Usage tracks each counter independently so that missing values stay distinct from zero.</li>
+      </ul>
+      <p>
+        For the corrections at <code>fe15bd29e237616fe87421ad7ea9dc41145d24ff</code>, focused regressions, all Go tests, AI vet, and AI,
+        investigation and desktop race and App Store tag tests passed. The packaged smoke above predates these backend corrections.
+      </p>
+      <p>
+        The same reviewer verified the changes through <code>9a928dc6a48b5ccd77185b86e817cc26342af7ff</code> and cleared KSF-001 through
+        KSF-004. No blocking findings remained.
+      </p>
+      <p>
+        <a href="https://github.com/sandjaie/KubeSift/pull/47">PR #47</a> merged into develop at
+        <code>37b06092d269ccadb74eca6ae57923fc69c58c91</code>. Its tree matched the final reviewed head
+        <code>f771c6fa4445ea182c4be8948fc562ab0704b85a</code>, including the targeted documentation follow-up.
+      </p>
+      <h2 id="conversation">2A.3.1-2 · Unified conversation and recovery</h2>
+      <p>
+        From develop base <code>a3ecaae02eb9f46e513888b5ed967a07de6daee7</code>, 1397b0b isolated the replay window, 969e648 introduced one
+        turn controller, 987160d added typed readiness and c00833d removed the former desktop send methods. See the
+        <a href="../../ux/workflows.html#ai-unified">composer</a> and <a href="../../architecture/ai/agent.html#memory">memory rules</a>.
+      </p>
+      <p>
+        At c6a67de the four-question Go fixture ran against Claude, OpenAI, OpenRouter and an OpenAI-compatible gateway, each with native
+        and simulated registry routes. The model fixture answered a concept directly, inspected a selected Pod, used the earlier OOMKilled
+        diagnosis without replaying its citation, then asked for clarification about billing. A fresh read returned Running. Each E1
+        resolved to its own snapshot. A second chat could neither replay the first diagnosis nor retrieve its evidence. Sent steps matched
+        the captured synthetic bodies. Additional cases covered blocked reader cancellation and a first request that fits but overflows
+        after adding a result.
+      </p>
+      <p>
+        Completed replies without reads now show “No live evidence used”, including text replies. A mounted regression at 65f16eb also
+        caught and corrected the sharing notice during a pending read. It stays visible until the run ends.
+      </p>
+      <h3>Keychain recovery</h3>
+      <p>
+        During the earlier direct test, seeding an isolated profile could prompt for a missing default keychain on every initialization
+        attempt. The test harness now uses a process-local vault. The shipped macOS save path checks the default keychain before adding an
+        item. Missing, locked or unwritable storage and cancellation leave the prior settings in place and require explicit Save. The
+        missing-keychain regression used a fake vault to verify one attempted write, no cleanup lookup and successful manual retry. No real
+        keychain was reset by the test runner. A live system repair and the effect of any user interaction with the macOS dialog were
+        outside these checks.
+      </p>
+      <h3>Automated checks</h3>
+      <p>
+        Two Wails binding generations matched the committed files. At c6a67de the production build, repository checks (Go tests, vet,
+        frontend suite, lint and type checks), race tests for AI, investigation, desktop, kube, helmreader, explorer and sources and
+        macappstore tests for AI, investigation and desktop passed. At 65f16eb the corrected frontend passed all 245 tests, lint, type
+        checking and production build. Regression coverage includes deadline and read ceilings, whole-batch rejection, output filtering
+        across chunks, unsupported tools, stale identity, decisions, late events, deletion and independent evidence lookups.
+      </p>
+      <h3>Direct macOS acceptance at 65f16eb · 0.5.0.199</h3>
+      <p>
+        Wails packaged the app with the toolchain notices described above. The direct package and ad-hoc test copies passed strict signature
+        verification. The isolated test build used loopback HTTPS, a synthetic OpenAI-compatible responder, process-local credentials and
+        the two local kind contexts. No fixture trust or private key went into the product. The following results combine real read-only
+        Kubernetes data and simulated inference.
+      </p>
+      <ul>
+        <li>
+          In the dark sidebar on kind-dev-local-a, cancelling Preview kept the question. Injecting a different expected UID for
+          shop/web-frontend simulated same-name replacement. Sift asked for reselection and the responder received zero requests. After
+          clearing the test condition, the Deployment reported 2 of 2, matching kubectl. Both Sent steps and the native E1 snapshot opened.
+        </li>
+        <li>
+          Expanded chat on A answered the concept with Sift, used Sift Investigator for kubesift-explorer/missing-image and cited
+          ImagePullBackOff, matching the independent Pod read. The direct fix follow-up referenced that diagnosis with one submission and
+          the Sift label. The billing follow-up asked for one additional Deployment list after discovery. Decline left partial coverage and
+          three inspectable requests. The fixture recorded 0, 1, 2 and 3 earlier exchanges for the successive questions.
+        </li>
+        <li>
+          A batch of eight calls with seven remaining was skipped in full. Only earlier discovery was summarized with a coverage warning and
+          three inspectable submissions. A synthetic 429 recovered on Retry. Stop cancelled an in-progress request. The next draft showed
+          six exchanges included and three omitted. Changing scope blocked Send until an explicit choice. Return to A kept the draft and
+          original Pod. New chat here on kind-dev-local-b opened an empty composer.
+        </li>
+        <li>
+          Unselected inventory on B used three steps with no history and returned billing/invoice-api at 2 of 2, matching kubectl. In the
+          light sidebar a tool-rejecting fixture required an explicit change. After separate gateway confirmation for reads off, two text
+          replies received zero then one earlier exchange. The text payload opened. Light expanded History restored the original model and
+          role labels after switching chats. An empty test thread was deleted. Disabling B blocked a new chat with Manage cluster and Try
+          again. The test assignment was restored.
+        </li>
+      </ul>
+      <h3>Recovery follow-up at 757e9f8 · 0.5.0.200</h3>
+      <p>
+        The desktop run exposed repeated tool warnings, a stale reads-off action and Try again reopening a blocked thread after a failed New
+        chat. Failing regressions reproduced these issues and a mismatch between activity and recovery errors. The controller now returns
+        one safe reason. The UI removes obsolete recovery actions and retries the intended operation.
+      </p>
+      <p>
+        Go tests and vet, 247 frontend tests, lint, type checking, production build, uncached race tests for AI, investigation and desktop,
+        macappstore tag tests for the same packages and strict signature verification passed. The rebuilt direct copy reopened with only an
+        empty Chat 1. Tool rejection showed once, the reads-off action disappeared after use and text succeeded with zero prior exchanges.
+        After disabling and restoring the isolated B assignment, Try again opened a fresh chat with an enabled composer.
+      </p>
+      <p>
+        Both sandbox copies built and verified with the sandbox entitlements. Interactive acceptance used direct macOS only. Live providers,
+        hosted Kubernetes, real credentials, a live missing Keychain and sandbox runtime behavior remain unverified. The linker and large
+        frontend bundle warnings remain. The fixtures checked complete synthetic requests in memory. Desktop payload inspection covered
+        representative single and multi-step paths. Byte truncation and controlled-clock limits were automated.
+      </p>
+      <p>
+        Both clean quits left no credential references or pending journal entries. Fixture settings and diagnostics contained no sampled
+        question or private markers. The listener stopped and the test copies, isolated test home, trust certificate and private key were
+        removed.
+      </p>
+      <h3>Independent review of the conversation</h3>
+      <p>
+        Reviewer <code>conversation_review</code> reviewed all 59 files from develop and merge base
+        <code>a3ecaae02eb9f46e513888b5ed967a07de6daee7</code> to <code>0a29a1aa0bff86aac9d60ada128ffa2a17ae31ab</code>. Six findings blocked
+        that candidate.
+      </p>
+      <ul>
+        <li>
+          KSF-001 (P1). Renaming the selected chat left a stale version. The UI now refreshes it before the next Send. The mounted
+          regression sends the retained draft on the updated version.
+        </li>
+        <li>
+          KSF-002 (P2). A model could echo a read handle in its answer. The replay check now compares possible handles with the original
+          projected results. A matching exchange stays local even with Markdown emphasis. Unrelated hexadecimal text alone does not exclude
+          an exchange. A synthetic page token reached the original answer and was absent from the follow-up.
+        </li>
+        <li>
+          KSF-003 (P2). Sent-step inspection now reports omitted exchanges. With a near-limit question, the first request kept history and
+          the second omitted one pair after the read.
+        </li>
+        <li>
+          KSF-004 (P2). Changed identities and invalid assignments now offer Manage cluster before a thread exists. The fingerprint and
+          mounted recovery tests cover this path.
+        </li>
+        <li>
+          KSF-005 (P2). Native turn policy permits Retry after a manual Stop or an eligible failure such as rate limiting. Refusal and hard
+          limits require changing the request. Both the bridge path and UI honor that distinction.
+        </li>
+        <li>
+          KSF-006 (P2). The mounted OpenShift case distinguishes project loss from disconnection. Select another project and Turn off
+          cluster reads avoid closing a healthy workspace.
+        </li>
+      </ul>
+      <p>
+        The six corrections passed the full repository check including 253 frontend tests, production build, two matching binding
+        generations and race and macappstore tests for AI, investigation and desktop. The credential rollback test passed for missing and
+        locked storage and cancelled Save. The desktop journeys above predate this review delta. The targeted UI regressions used mounted
+        controls.
+      </p>
+      <p>
+        The reviewer cleared KSF-001 and KSF-003 through KSF-006 at <code>fc1331959ec853fa4dce2893f21b9a16715024d0</code>. Direct packaging
+        and strict signature verification passed. KSF-002 remained open for a token surrounded by Markdown underscores. That case failed
+        before the correction. Comparing against the turn’s projected data preserved unrelated long hexadecimal text while blocking the
+        echoed reference. The AI suite, vet, targeted race tests and the tagged regression passed.
+      </p>
+      <p>
+        The same reviewer cleared KSF-002 at <code>a571bc5996f3d9e0076a493b9271dbeb0d9ac877</code>. No blocking findings remained. Wails
+        packaged the corrected direct application, strict signature verification passed and the checkout remained clean.
+      </p>
+      <p>
+        <a href="https://github.com/sandjaie/KubeSift/pull/48">PR #48</a> merged into develop at
+        <code>be4fc4c3f9312c42de07a4ae9c526d7847665154</code>. Its tree matched the final reviewed head
+        <code>90593b0f1d0e575837bda438cd3e3fcaf7aaf72a</code>, including the targeted documentation follow-up.
+      </p>
+    </main>
+  </body>
+</html>

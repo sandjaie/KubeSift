@@ -16,7 +16,8 @@
       <h2>Product</h2>
       <a href="../product/requirements.html">Requirements</a><a href="../product/feature-matrix.html">Capabilities</a>
       <h2>Architecture</h2>
-      <a href="../architecture/overview.html" aria-current="page">Overview</a><a href="../architecture/decisions.html">Decisions</a>
+      <a href="../architecture/overview.html" aria-current="page">Overview</a><a href="ai/index.html">AI architecture</a
+      ><a href="../architecture/decisions.html">Decisions</a>
       <h2>Safeguards</h2>
       <a href="../security/security-model.html">Security and AI</a>
       <h2>Delivery</h2>
@@ -76,7 +77,11 @@
           </tr>
           <tr>
             <td>AI services, Phase 2</td>
-            <td>Separate read-only evidence service, policy/redaction, provider adapters and citations</td>
+            <td>
+              <a href="../superpowers/specs/2026-12-14-phase-2a1-ai-provider-configuration-design.md">Native profile service</a> with a
+              credential vault, source-bound routing and provider catalogs. The <a href="#ai-conversations">conversation service</a> owns
+              text inference. The planned <a href="#ai-agent">agent loop</a> reuses these services and native operations.
+            </td>
           </tr>
         </table>
       </div>
@@ -154,6 +159,153 @@
         Discovery suggests candidates; users can configure an endpoint when discovery is unavailable. Connections may use authorized API
         proxy, temporary port forwarding or configured HTTPS. Never forward cluster tokens to arbitrary discovered URLs. Bound query range,
         resolution, concurrency, timeout and response size. No metrics stack is installed by KubeSift.
+      </p>
+      <h2 id="ai-conversations">Ask AI conversations · Phase 2A.2</h2>
+      <p>
+        Keep the native conversation service independent of the desktop bridge. Resolve the existing profile and explicit target for each
+        request. Own thread state, request checks, bounded replay, cancellation and provider adapters here. Route streamed text by thread
+        and request ID. The panel and expanded workspace share a presentation state. Neither needs credentials, Kubernetes tools or a
+        separate backend deployment.
+      </p>
+      <p>
+        Package a small versioned set of reviewed Markdown help passages with the app. Select relevant sections locally. Consider indexed
+        retrieval or embeddings only if measured help gaps justify the cost and a privacy review. Revisit token-aware budgeting and optional
+        summaries only if long investigations routinely lose needed context. Evaluate a model-specific threshold such as 75% with six recent
+        exchanges retained against simpler replay. Follow the
+        <a href="../security/security-model.html#future-ai-storage">summary safeguards</a>.
+      </p>
+      <h2 id="ai-agent">Model-led investigations and approved changes</h2>
+      <p class="callout">
+        Open the <a href="ai/index.html">Sift system map</a> to trace a question through
+        <a href="ai/agent.html">the agent and its memory</a>, <a href="ai/providers.html">provider adapters</a> and
+        <a href="ai/tools.html">native tools</a>. The <a href="ai/mcp.html">MCP diagrams</a> show the client and standalone server
+        separately.
+      </p>
+      <p>
+        The selected model plans an investigation and interprets observations. KubeSift supplies the current app capabilities, explicit
+        target and a small set of structured tools. Reuse native discovery, resource readers, logs, metrics and operation previews. Keep one
+        interface per capability across resource kinds. Avoid a diagnostic rules engine or a second copy of RBAC.
+      </p>
+      <p>
+        The native conversation service runs a bounded sequence of provider requests and tool results within one thread. Normalize complete
+        tool calls across adapters, validate scope locally, and return only permitted evidence with source IDs. Stop on cancellation,
+        expired bindings or budget exhaustion. Leave text chat available for models without tool support. The desktop bridge presents
+        activity and collects decisions. Only the app can authorize execution under the
+        <a href="../security/security-model.html#ai-actions">operation safeguards</a>.
+      </p>
+      <h3 id="ai-layers">Sift · One conversation, three responsibilities · Phase 2A.3.1</h3>
+      <p>
+        Sift is the agent behind Ask AI. <a href="ai/index.html#roles">Sift Investigator</a> names its read-only work. Both use one
+        controller, one thread history and one budget per turn. The provider adapter, controller and registry are software components.
+        Changing roles requires no second model or handoff.
+      </p>
+      <p>
+        Both chat layouts submit the same turn to the native service. General has no cluster tools. A cluster turn offers the selected model
+        the read capabilities permitted for that turn. The model may answer immediately, clarify or request evidence. There is no separate
+        model request to classify the question.
+      </p>
+      <ul>
+        <li>
+          <strong>Provider adapters</strong> translate checked messages, tool schemas and results to each protocol. Return text, complete
+          calls, usage when supplied, completion reasons and safe errors. Authentication stays in the native transport.
+        </li>
+        <li>
+          <strong>Orchestration</strong> owns readiness, conversation context, the pinned target and route, decisions, deadlines, budgets,
+          cancellation and evidence references. The model proposes each next step. The service authorizes it.
+        </li>
+        <li>
+          <strong>Tools</strong> publish reviewed schemas, resolve arguments, check resource access and project results for sharing. Bind
+          one source per capability before the turn starts. Native readers use the existing connection. A future
+          <a href="#mcp-routing">MCP adapter</a> must satisfy the same contract and its own trust checks.
+        </li>
+      </ul>
+      <p>
+        Keep the three responsibilities in process. The
+        <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">turn design</a>
+        defines the handoffs, access failures and compatibility checks. Apply the same limits regardless of provider or source.
+      </p>
+      <h3 id="ai-capabilities">Model capabilities and investigation context</h3>
+      <p>
+        Track text, streaming, tool calls, multiple calls per turn and structured output separately for the exact provider, destination,
+        profile revision and model. Distinguish unknown, supported and unsupported using declared capabilities and observed behavior. A
+        catalog entry proves only discoverability. Invalidate stale results when the binding changes. Require only the features used by the
+        adapter. A single tool call per turn can support a multi-step investigation.
+      </p>
+      <p>
+        Capture the matching workspace selection once. Keep connection identity, generation, project and object UIDs and credentials local.
+        Build a reviewed description from namespace, resource type and name, verified platform when known, view, selected container
+        reference and time window when relevant. Resolve relative times once. Never serialize workspace state wholesale. Use the existing
+        authenticated connection, including approved credential helpers. The model cannot choose a context.
+      </p>
+      <p>
+        After each result, the model can follow a verified link, test a different hypothesis, ask for missing context or finish. KubeSift
+        checks every call and returns only the permitted evidence. Stop with explicit gaps when a permission, source or
+        <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md#investigation-depth">run limit</a> prevents a
+        conclusion. Keep diagnostic examples in the evaluation suite, outside the execution logic.
+      </p>
+      <h2 id="mcp">Model Context Protocol (MCP) architecture</h2>
+      <p>
+        Keep the <a href="#ai-agent">native investigation loop</a> independent of MCP. The Go investigation services validate targets,
+        dispatch bounded reads to existing Kubernetes services and select the evidence fields a caller may receive. Keep Wails, provider
+        protocols and MCP outside those services. The desktop and standalone process reuse the same code with separate sessions and grants.
+      </p>
+      <h3 id="mcp-resources">One tool per capability across resource kinds</h3>
+      <p>
+        Keep five tool families stable across clusters. Discover returns a filtered page of resource types from the bound connection.
+        Resolve group, version and kind to the resource endpoint and scope locally using
+        <a href="https://kubernetes.io/docs/concepts/overview/kubernetes-api/">Kubernetes API discovery</a>. Refresh stale discovery when
+        installed APIs change. Report ambiguous matches, missing versions and partial discovery explicitly.
+      </p>
+      <p>
+        List and Inspect use a dedicated reader where available and a guarded dynamic reader for other eligible resources. For example,
+        Inspect can handle both an apps/v1 Deployment and an argoproj.io/v1alpha1 Application. A reviewed mapping for a specific API version
+        can add status fields and verified relationships to the same result. Without that mapping, return only permitted identity and
+        creation time. A schema alone cannot establish health or authorize sharing a field.
+      </p>
+      <p>
+        Logs and Metrics require a supported target. For a custom workload, follow a verified relationship to an eligible Pod within scope
+        or report the missing link. Never guess by name. Add a tool only for a distinct operation with its own inputs, limits and permission
+        checks. Adding a custom resource definition alone leaves the tool list unchanged.
+      </p>
+      <h3 id="monitoring-evidence">Monitoring coverage</h3>
+      <p>
+        Compare the Prometheus instance's namespace and monitor selectors with ServiceMonitor and PodMonitor selectors for workloads.
+        Evaluate matches locally using reviewed API versions. Return match results and references within scope. For an authorized Prometheus
+        source, check target discovery, last scrape outcome and sample freshness separately. Keep raw labels and endpoints local. Missing
+        access to a monitoring namespace or target API leaves that step unverified.
+      </p>
+      <h3 id="mcp-routing">KubeSift calls existing servers</h3>
+      <p>
+        Use a client per approved server. Support a local process over stdio and remote Streamable HTTP over HTTPS where qualified. Resolve
+        a tool registry for the pinned cluster and investigation. Filter by enabled tools, validated schema, approved scope and source
+        assignment before exposing capabilities to the model. Apply the
+        <a href="../security/security-model.html#mcp">sharing rules</a> to arguments and results. Attribute every observation to its source
+        and charge all calls to the same investigation budget.
+      </p>
+      <ul>
+        <li><strong>Native</strong> is the default. Use existing Go readers without an MCP process.</li>
+        <li>
+          <strong>External MCP</strong> routes investigation reads only to assigned servers verified for that cluster. If verification fails
+          or access is lost, stop the affected reads. Never silently use the desktop credential.
+        </li>
+        <li>
+          <strong>Hybrid</strong> combines sources. For overlapping operations use the cluster's reviewed preference, defaulting to native
+          reads. Expose one route per capability. If a source fails, independent approved reads may continue. Changing the route requires a
+          fresh review.
+        </li>
+      </ul>
+      <h3>Other assistants call KubeSift</h3>
+      <p>
+        An external host launches the standalone Go executable over stdio. The server maps validated requests to the
+        <a href="../product/feature-matrix.html#mcp-tools">shared read capabilities</a>. The host runs its own model loop. The server works
+        without the desktop, a KubeSift model profile, a network listener or a cluster installation. Cancel outstanding reads and release
+        session state on disconnect.
+      </p>
+      <p>
+        For a restart investigation, match a deployment revision to a source commit when a verified mapping exists. Compare rollout times,
+        restart observations and metric windows. Preserve conflicting evidence and gaps when revisions or timestamps disagree. See
+        <a href="decisions.html#d14">decision D14</a> and the
+        <a href="https://modelcontextprotocol.io/docs/learn/architecture">MCP architecture reference</a>.
       </p>
       <h2>Packaging and storage</h2>
       <p>

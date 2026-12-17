@@ -16,7 +16,8 @@
       <h2>Product</h2>
       <a href="../product/requirements.html">Requirements</a><a href="../product/feature-matrix.html">Capabilities</a>
       <h2>Architecture</h2>
-      <a href="../architecture/overview.html">Overview</a><a href="../architecture/decisions.html" aria-current="page">Decisions</a>
+      <a href="../architecture/overview.html">Overview</a><a href="ai/index.html">AI architecture</a
+      ><a href="../architecture/decisions.html" aria-current="page">Decisions</a>
       <h2>Safeguards</h2>
       <a href="../security/security-model.html">Security and AI</a>
       <h2>Delivery</h2>
@@ -124,6 +125,34 @@
               <a href="../superpowers/validation/phase-1a.html">Evidence and validation</a>.
             </td>
           </tr>
+          <tr id="d14">
+            <td>D14</td>
+            <td>Native investigations with optional Model Context Protocol (MCP) support</td>
+            <td>
+              Accepted on 15 December 2026. Native investigations work with the user's provider key and existing cluster access. Support
+              existing MCP servers first, then expose shared reads through a separate local server for other assistants.
+              <a href="overview.html#mcp">Architecture</a> · <a href="../roadmap/roadmap.html#mcp-client">Delivery sequence</a>
+            </td>
+          </tr>
+          <tr id="d15">
+            <td>D15</td>
+            <td>Model-led troubleshooting within a reviewed scope</td>
+            <td>
+              Accepted on 15 December 2026. Let the selected model follow evidence across layers. KubeSift owns target identity,
+              permissions, evidence quality and limits. Evaluate known incidents without prescribing a read sequence.
+              <a href="overview.html#ai-agent">Investigation loop</a> · <a href="../roadmap/roadmap.html#ai-evaluation">Evaluation</a>
+            </td>
+          </tr>
+          <tr id="d16">
+            <td>D16</td>
+            <td>Sift · One conversational agent with interchangeable providers and tools</td>
+            <td>
+              Accepted on 16 December 2026. Use one Send action in Ask AI. <a href="ai/index.html#roles">Sift and its named roles</a> share
+              one conversation. Separate provider protocols, the conversation loop and tools inside the existing desktop application. This
+              lets a provider change independently of how KubeSift reads a cluster. <a href="overview.html#ai-layers">Responsibilities</a> ·
+              <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">Design and alternatives</a>
+            </td>
+          </tr>
         </table>
       </div>
       <h2>License</h2>
@@ -168,6 +197,14 @@
           <tr>
             <td>Provider protocols, exact models and evidence-sharing policy</td>
             <td>Before Phase 2 integration with real data</td>
+          </tr>
+          <tr>
+            <td>Local grant and revocation flow, tool schemas, protocol version, host compatibility and standalone packaging</td>
+            <td>Review in the 2C specification before server implementation.</td>
+          </tr>
+          <tr>
+            <td>Trusted server identity, cluster verification, transport compatibility and direct and sandbox package support</td>
+            <td>Review in the 2B specification before client implementation.</td>
           </tr>
           <tr>
             <td>Code signing, updater and release publication</td>

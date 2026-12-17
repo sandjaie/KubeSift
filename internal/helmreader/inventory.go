@@ -46,11 +46,12 @@ func (rows *metadataRecords) UnmarshalJSON(raw []byte) error {
 }
 
 type snapshot struct {
-	id      string
-	scope   Scope
-	fetched time.Time
-	history map[string][]ReleaseSummary
-	latest  []ReleaseSummary
+	captured map[string]CapturedRelease
+	id       string
+	scope    Scope
+	fetched  time.Time
+	history  map[string][]ReleaseSummary
+	latest   []ReleaseSummary
 }
 
 func plural(driver string) string {
@@ -288,7 +289,25 @@ func (s *Service) ListReleases(ctx context.Context, req ListRequest) (ReleasePag
 		return ReleasePage{}, err
 	}
 	page := ReleasePage{SnapshotID: current.id, Items: items, Page: req.Page, Total: len(current.latest), FetchedAt: current.fetched}
-	return page, checkSize(page)
+	if err := checkSize(page); err != nil {
+		return ReleasePage{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.snapshots[key] != current || ctx.Err() != nil {
+		return ReleasePage{}, changedRecord()
+	}
+	if current.captured == nil {
+		current.captured = map[string]CapturedRelease{}
+	}
+	for _, row := range items {
+		name := row.Record.ReleaseName
+		delete(current.captured, name)
+		if row.Problem == nil && row.Status != "" {
+			current.captured[name] = CapturedRelease{name, row.Record.Revision, row.Status, time.Now().UTC()}
+		}
+	}
+	return page, nil
 }
 
 func (s *Service) current(ctx context.Context, key scopeKey, value *snapshot) error {

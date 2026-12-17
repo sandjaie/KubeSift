@@ -4,13 +4,13 @@ Used by: The production React entry point.
 Responsibilities: Preserve appearance/layout and keep global navigation separate from connection targets.
 Important: Startup loads local summaries only; development validation and synthetic fixtures are excluded.
 */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Events } from "@wailsio/runtime";
 import { Service } from "../bindings/internal/desktop";
 import { useConnections } from "./connections/useConnections";
 import { ClusterList } from "./connections/ClusterList";
 import { ConnectionControls } from "./connections/ConnectionControls";
-import type { CatalogEntry } from "./connections/api";
+import { api as connectionAPI, type CatalogEntry } from "./connections/api";
 import { HelmSourcesSettings } from "./settings/HelmSourcesSettings";
 import { SettingsPage } from "./settings/SettingsPage";
 import { SourcesSettings } from "./settings/SourcesSettings";
@@ -52,7 +52,12 @@ import { applyEditorHidden, settleApplyEditor } from "./operations/applyState";
 import { EditDialog } from "./operations/EditDialog";
 import { listOperationResults, closeApply, closeEdit, type CreatedResourceOpening } from "./operations/api";
 import { OperationResults, useOperationResults } from "./operations/OperationResults";
+import { useAISettings } from "./ai/useAISettings";
+import { AIProvidersSettings } from "./settings/AIProvidersSettings";
+import { UnavailableAssignments, AssignmentDialog } from "./settings/ClusterAssignments";
+import { general, useChat } from "./ai/useChat";
 import "./styles.css";
+type ChatMode = "hidden" | "sidebar" | "expanded";
 export default function App() {
   const controller = useConnections();
   const logs = useLogSessions();
@@ -61,8 +66,20 @@ export default function App() {
   const [dockSession, setDockSession] = useState("");
   const [startSession, setStartSession] = useState<{ kind: "terminal" | "forward"; data: ResourceDetail; tab: string; cluster: string }>();
   const { state } = controller;
-  const [page, setPage] = useState<"clusters" | "workspace" | "settings">("clusters");
-  const [aiOpen, setAiOpen] = useState(false);
+  const [manageTarget, setManageTarget] = useState<CatalogEntry>();
+  const aiSettings = useAISettings(state.sources);
+  const [page, changePage] = useState<"clusters" | "workspace" | "settings">("clusters");
+  const [chatMode, setChatMode] = useState<ChatMode>("hidden");
+  const aiOpen = chatMode !== "hidden",
+    expanded = chatMode === "expanded";
+  function setPage(next: typeof page) {
+    setChatMode((mode) => (mode === "expanded" ? "sidebar" : mode));
+    changePage(next);
+  }
+  function hideChat() {
+    setChatMode("hidden");
+    aiButton.current?.focus();
+  }
   const [collapsedResourceGroups, setCollapsedResourceGroups] = useState<string[]>([]);
   const [hiddenNavigation, setHiddenNavigation] = useState<Record<string, boolean>>({});
   const aiButton = useRef<HTMLButtonElement>(null);
@@ -120,14 +137,14 @@ export default function App() {
   }, []);
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
-      if (commandForKey(event) === "palette") {
+      if (!expanded && commandForKey(event) === "palette") {
         event.preventDefault();
         setPalette(true);
       }
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, []);
+  }, [expanded]);
   const active = state.active ? state.tabs[state.active] : null;
   const [helmDestinations, setHelmDestinations] = useState<
     Record<string, { mode: "helm" | "resource" | "projects"; source?: string; projectKey?: string; workflow?: Workflow }>
@@ -200,6 +217,61 @@ export default function App() {
     page === "workspace" && !showingHelm && !showingProjects && !workflow,
     (tab, namespace) => void controller.selectNamespace(tab, namespace),
     active?.projectUID,
+  );
+  const chatTarget =
+    page === "workspace" && active
+      ? { general: false, cluster: { sourceID: active.entry.sourceId, snapshotID: active.entry.snapshotId, context: active.entry.context } }
+      : general;
+  const showHints = !chatTarget.general && !showingHelm && !showingProjects && !workflow;
+  const [visibleResource, setVisibleResource] = useState<{ resource: ResourceRef; plural: string }>();
+  const onVisibleResource = useCallback(
+    (resource?: ResourceRef, plural = "") => setVisibleResource(resource ? { resource, plural } : undefined),
+    [],
+  );
+  const dedicated = showHints && workloads.kind !== "APIResources";
+  const visible = showingHelm ? undefined : dedicated ? workloads.selection?.resource : visibleResource?.resource;
+  const investigationScope =
+    active &&
+    helmConnection &&
+    !chatTarget.general &&
+    !active.projectUnavailable &&
+    (!visible || sameConnection(visible.connection, helmConnection))
+      ? {
+          connection: helmConnection,
+          namespace: showingHelm ? helmNamespace : active.namespace,
+          projectUID: active.projectUID ?? "",
+          selection: visible ?? null,
+          selectionPlural: dedicated || !visible ? "" : (visibleResource?.plural ?? ""),
+          clusterWide: false,
+        }
+      : undefined;
+  const [logHint, setLogHint] = useState<{ resource: ResourceRef; name: string }>();
+  const [historyHint, setHistoryHint] = useState<import("./metrics/HistoricalUsage").HistoryHint>();
+  const inputHint = workloads.activeSection === "Logs" ? logHint : workloads.activeSection === "Overview" ? historyHint : undefined;
+  const matchedHint =
+    dedicated &&
+    inputHint &&
+    visible &&
+    visible.kind === inputHint.resource.kind &&
+    visible.apiVersion === inputHint.resource.apiVersion &&
+    visible.uid === inputHint.resource.uid &&
+    visible.name === inputHint.resource.name &&
+    visible.namespace === inputHint.resource.namespace &&
+    sameConnection(visible.connection, inputHint.resource.connection)
+      ? inputHint
+      : undefined;
+  const chat = useChat(
+    aiSettings,
+    chatTarget,
+    {
+      target: chatTarget,
+      screen: dedicated ? workloads.activeSection : "",
+      kind: showHints ? workloads.kind : "",
+    },
+    investigationScope,
+    matchedHint?.name,
+    matchedHint && matchedHint === historyHint ? historyHint.window : "",
+    !!helmConnection && !!active?.projectUnavailable,
   );
   const clusterScoped = showingProjects || (!workflow && !showingHelm && workloads.clusterScoped);
   function leaveHelm(tab: string) {
@@ -389,12 +461,12 @@ export default function App() {
   useEffect(
     () =>
       Events.On("open-settings", () => {
-        if (page !== "settings") settings();
+        settings();
       }),
     [page],
   );
   function settings() {
-    setTrustTarget(null);
+    if (page !== "settings") setTrustTarget(null);
     setPage("settings");
   }
   return (
@@ -421,12 +493,12 @@ export default function App() {
           }}
           onClose={close}
         />
-        <button onClick={() => setPage("clusters")}>Choose cluster</button>
         {page === "workspace" && helmDestination?.mode === "resource" && (
           <button
             onClick={() => {
               const tab = state.active;
               if (!tab) return;
+              setPage("workspace");
               setHelmDestinations((old) => ({ ...old, [tab]: { mode: "helm", source: helmDestination.source } }));
               if (helmDestination.source && active?.namespace !== helmDestination.source) {
                 void controller.selectNamespace(tab, helmDestination.source);
@@ -463,6 +535,9 @@ export default function App() {
               ? ` (${operationResults.results.length + helmResults.results.length})`
               : ""}
         </button>
+        <button aria-pressed={page === "clusters"} onClick={() => setPage("clusters")}>
+          View clusters
+        </button>
         <button
           aria-pressed={page === "settings"}
           onClick={() => (page === "settings" ? setPage(active ? "workspace" : "clusters") : settings())}
@@ -474,7 +549,14 @@ export default function App() {
           className="primary"
           aria-expanded={aiOpen}
           aria-controls="ai-investigation-panel"
-          onClick={() => setAiOpen(!aiOpen)}
+          onClick={() => {
+            if (!aiOpen) {
+              void chat.open();
+              requestAnimationFrame(() => document.querySelector<HTMLElement>(".chat-panel")?.focus());
+            }
+            if (aiOpen) hideChat();
+            else setChatMode("sidebar");
+          }}
         >
           {aiOpen ? "Hide AI" : "Ask AI"}
         </button>
@@ -596,7 +678,7 @@ export default function App() {
           />
         </OperationResults>
       )}
-      <div className="identity-bar compact-identity">
+      <div hidden={expanded} className="identity-bar compact-identity">
         {page === "workspace" && active ? (
           <>
             <button
@@ -695,10 +777,12 @@ export default function App() {
             }}
           />
         ))}
-      <div className="main-columns">
-        <div className="page-body">
+      <div className={expanded ? "main-columns chat-expanded" : "main-columns"}>
+        <div className="page-body" {...(expanded ? { inert: "" } : {})}>
           {page === "settings" ? (
             <SettingsPage
+              ai={<AIProvidersSettings controller={aiSettings} />}
+              onClusters={() => setPage("clusters")}
               preferences={preferences}
               error={settingsError}
               saving={saving || !loaded}
@@ -745,6 +829,8 @@ export default function App() {
                 </p>
               )}
               <Workspace
+                onHistory={setHistoryHint}
+                onVisibleResource={onVisibleResource}
                 key={state.active}
                 tab={active}
                 navigationOpen={!hiddenNavigation[state.active!]}
@@ -762,6 +848,7 @@ export default function App() {
                 projectsPane={
                   workflow && helmConnection ? (
                     <WorkflowWorkspace
+                      onVisibleResource={onVisibleResource}
                       openGeneric={(d) => {
                         leaveHelm(state.active!);
                         workloads.selectKind("APIResources");
@@ -789,6 +876,7 @@ export default function App() {
                     projectBrowser.inventory &&
                     projectCaps && (
                       <ProjectsWorkspace
+                        onVisibleResource={onVisibleResource}
                         key={projectKey}
                         unavailableUID={active?.projectUnavailable ? active.projectUID : undefined}
                         connection={helmConnection}
@@ -899,6 +987,7 @@ export default function App() {
                 logs={
                   workloads.selection?.resource.kind === "Pod" && workloads.activeSection === "Logs" ? (
                     <PodLogs
+                      onContainer={setLogHint}
                       key={JSON.stringify(workloads.selection.resource)}
                       resource={workloads.selection.resource}
                       tab={state.active!}
@@ -916,45 +1005,93 @@ export default function App() {
               />
             </>
           ) : (
-            <ClusterList
-              sources={state.sources}
-              connections={state.tabs}
-              loading={state.loading}
-              error={state.error}
-              onSelect={choose}
-              onSettings={settings}
-            />
+            <>
+              {" "}
+              <ClusterList
+                aiView={aiSettings.view}
+                onManage={setManageTarget}
+                sources={state.sources}
+                connections={state.tabs}
+                loading={state.loading}
+                error={state.error}
+                onSelect={choose}
+                onSettings={settings}
+              />
+              <UnavailableAssignments controller={aiSettings} />{" "}
+            </>
           )}
         </div>
         <div id="ai-investigation-panel" hidden={!aiOpen} className="ai-host">
-          <ResizeHandle
-            label="AI panel width"
-            reverse
-            value={preferences.aiWidth}
-            min={300}
-            max={560}
-            onChange={(n) => resize("aiWidth", n)}
-            onCommit={commitSize}
-          />
+          {!expanded && (
+            <ResizeHandle
+              label="AI panel width"
+              reverse
+              value={preferences.aiWidth}
+              min={300}
+              max={560}
+              onChange={(n) => resize("aiWidth", n)}
+              onCommit={commitSize}
+            />
+          )}
           <InvestigationPanel
-            onClose={() => {
-              setAiOpen(false);
-              aiButton.current?.focus();
+            visible={aiOpen}
+            expanded={expanded}
+            onExpand={(on) => setChatMode(on ? "expanded" : "sidebar")}
+            chat={chat}
+            onRecover={(action) => {
+              const pinned = chat.current?.view.target ?? chat.wanted;
+              const found = Object.entries(state.tabs).find(
+                ([, tab]) => tab.entry.sourceId === pinned.cluster.sourceID && tab.entry.context === pinned.cluster.context,
+              );
+              if (!found) {
+                setPage("clusters");
+                setChatMode("sidebar");
+                return;
+              }
+              const [id, tab] = found;
+              if (action === "manage") {
+                setManageTarget(tab.entry);
+                return;
+              }
+              controller.commit({ type: "focus", key: id });
+              setPage("workspace");
+              setChatMode("sidebar");
+              if (action === "reconnect") closeTab(id, true);
             }}
+            settings={aiSettings}
+            onSettings={() => {
+              setChatMode("hidden");
+              settings();
+              requestAnimationFrame(() => document.getElementById("ai-providers")?.focus());
+            }}
+            onClose={hideChat}
           />
         </div>
       </div>
-      <InteractiveSessions
-        controller={interactive}
-        logs={logs}
-        expanded={dockOpen}
-        selected={dockSession}
-        height={preferences.dockHeight}
-        onResize={(height) => resize("dockHeight", height)}
-        onCommit={commitSize}
-        onToggle={() => setDockOpen((value) => !value)}
-        onSelect={setDockSession}
-      />
+      {manageTarget && (
+        <AssignmentDialog
+          controller={aiSettings}
+          entry={manageTarget}
+          onLabel={async (entry, label) => {
+            await connectionAPI.SetLabel(entry.sourceId, entry.snapshotId, entry.context, label);
+            await controller.refreshSources();
+          }}
+          onClose={() => setManageTarget(undefined)}
+        />
+      )}
+      <div className="chat-dock-host" hidden={expanded}>
+        <InteractiveSessions
+          controller={interactive}
+          logs={logs}
+          expanded={dockOpen}
+          selected={dockSession}
+          height={preferences.dockHeight}
+          onResize={(height) => resize("dockHeight", height)}
+          onCommit={commitSize}
+          onToggle={() => setDockOpen((value) => !value)}
+          onSelect={setDockSession}
+        />
+      </div>
       {closeTarget && (
         <Modal title={closeTarget.reconnect ? "Reconnect cluster?" : "Close cluster tab?"} onCancel={() => setCloseTarget(null)}>
           <p>

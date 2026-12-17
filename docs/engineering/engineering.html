@@ -321,8 +321,9 @@ npx tsc --noEmit</code></pre>
         </li>
         <li>Use synthetic fixtures and follow the security model for credential handling.</li>
         <li>
-          Phase 2 AI tools are read-only. Evidence is untrusted data. A missing or invalid provider override fails clearly. There is no
-          silent fallback to another provider, and there are no AI write tools in that phase.
+          Keep <a href="../roadmap/roadmap.html#phase-2a3">2A.3 investigations</a> read-only. Follow the
+          <a href="../security/security-model.html#ai-actions">approval rules</a> for later operations. Evidence is untrusted data. A
+          missing or invalid provider override fails clearly. Never silently change providers.
         </li>
         <li>KubeSift installs no agent, metrics stack, or other cluster component for its own functionality.</li>
       </ul>
@@ -825,8 +826,9 @@ npx tsc --noEmit</code></pre>
           forward cluster tokens to an arbitrary discovered URL.
         </li>
         <li>
-          AI starts in Phase 2: Claude first, then other adapters behind one contract. Profiles support an application default and
-          per-cluster overrides, with no silent cross-provider fallback.
+          Keep AI profile configuration separate from inference. Follow the
+          <a href="../security/security-model.html#ai-provider-routing">provider routing safeguards</a> and
+          <a href="../roadmap/roadmap.html#phase-2a">Phase 2 sequence</a>.
         </li>
         <li>
           Disposable local clusters for mutation tests. The local-cluster tool is still an open choice. External integration environments

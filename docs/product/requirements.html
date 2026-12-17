@@ -48,7 +48,7 @@
           Phase 1: full operations client delivered incrementally, with independent cluster tabs and clearly visible cluster/namespace
           identity.
         </li>
-        <li>Phase 2: AI investigation based on actual cluster evidence; AI is a core product capability.</li>
+        <li>Phase 2 covers evidence-backed AI investigation and engineer-approved actions.</li>
         <li>macOS first; Windows/Linux later. OpenShift, EKS and AKS are compatibility targets.</li>
         <li>Reuse local kubeconfigs and existing oc login, AWS CLI SSO and Azure CLI authentication workflows.</li>
         <li>
@@ -56,6 +56,67 @@
         </li>
         <li>Open-source project licensed under Apache-2.0.</li>
       </ul>
+      <h2 id="ai-scope">Ask AI scope</h2>
+      <p>
+        Ask AI is a cloud-native and DevOps specialist, including in General chat. Help with KubeSift, Kubernetes, OpenShift, Docker, Helm,
+        cloud infrastructure, networking, CI/CD, GitOps, observability and related build, deployment or application troubleshooting. A
+        failing payment service's readiness probe and an incident update both belong here.
+      </p>
+      <p>
+        Redirect unrelated requests such as travel planning, entertainment or general coding projects. Answer only the operational part of a
+        mixed request. Use thread context for follow-ups and ask for clarification when the operational link is unclear. General chat can
+        explain actions without accessing a cluster.
+      </p>
+      <p>
+        In a cluster conversation, start from a selected resource or a natural-language question. The selected model chooses what to
+        inspect, interprets evidence and proposes a fix. Support namespaced and cluster-scoped resources across the
+        <a href="feature-matrix.html#ai-investigation">resource inventory</a>, including installed APIs. Describe gaps in coverage and
+        distinguish evidence from inference. A partial scan cannot establish cluster health.
+      </p>
+      <p>
+        Let the engineer authorize a specific proposed action and inspect the outcome. Apply the
+        <a href="../security/security-model.html#ai-actions">approval rules</a> and
+        <a href="../roadmap/roadmap.html#phase-2a">phased delivery sequence</a>.
+      </p>
+      <p>
+        Engineers open Ask AI to talk to <a href="../architecture/ai/index.html#roles">Sift</a>. Use
+        <a href="../ux/workflows.html#ai-unified">one Send action</a> for help and investigations. Each thread remembers its own recent
+        conversation automatically within the <a href="../security/security-model.html#ai-memory">same access boundary</a>. Let engineers
+        ask “How do I fix it?” without restating the previous diagnosis. Verify current state with fresh evidence. Explain what the agent
+        could access and what to do when a required source is unavailable.
+      </p>
+      <h3 id="ai-diagnostics">From a connected cluster to an investigation</h3>
+      <p>
+        An engineer with a connected cluster can supply an Anthropic, OpenAI or OpenRouter API key, choose a compatible model and start
+        read-only investigations directly on an AI-enabled cluster. Support compatible enterprise gateways and per-cluster assignments.
+        Explain
+        <a href="../architecture/overview.html#ai-capabilities">model capabilities</a> before investigation. Native use requires no separate
+        MCP installation.
+      </p>
+      <p>
+        Resolve “this” from the visible selection. Let the model follow evidence across rollout history, container start times, restart
+        reasons, current and historical usage, autoscaling and scheduling. Distinguish Pod age from service uptime. Let the engineer choose
+        investigation depth, inspect the evidence and stop. Ask for clarification when the target is ambiguous.
+      </p>
+      <p>
+        For an Ingress or OpenShift Route, trace the relevant controller or admission state, backend Service, port, EndpointSlices and Pod
+        readiness where accessible. For monitoring, distinguish operator presence, monitor selection, target discovery, scrape health and
+        recent samples. State which layers remain unverified. See the
+        <a href="../roadmap/roadmap.html#ai-evaluation">incident evaluation criteria</a>.
+      </p>
+      <h3 id="mcp">Optional MCP integrations</h3>
+      <p>
+        Let engineers connect existing Kubernetes Model Context Protocol (MCP) servers and select
+        <a href="../architecture/overview.html#mcp-routing">Native, External MCP or Hybrid</a> per cluster. Offer an independently
+        downloadable, read-only KubeSift MCP server for compatible assistants. It can also be selected through the same client configuration
+        after compatibility checks.
+      </p>
+      <p>
+        For example, when a service starts restarting after a rollout, show which revision was deployed, when restarts began and what
+        metrics changed, where available. Cite each source and explain what would confirm the suspected cause. Timing alone cannot establish
+        that a commit caused the incident. See <a href="feature-matrix.html#mcp-client">planned coverage</a> and the
+        <a href="../roadmap/roadmap.html#mcp-client">delivery sequence</a>.
+      </p>
       <h2>Phase 1 capabilities</h2>
       <div class="table-scroll">
         <table>
