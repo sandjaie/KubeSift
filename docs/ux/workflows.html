@@ -530,6 +530,12 @@
       </p>
       <h3 id="ai-approval">Review a proposed fix · Phase 2A.4</h3>
       <p>
+        The <a href="../superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md">Sift Operator proposal</a> extends the
+        <a href="#ai-unified">existing conversation</a>. In either layout, when KubeSift accepts a plan for review, label that reply
+        <strong>Sift Operator</strong>. Keep earlier findings visible. Show the intended sequence, current step and target. Explain why a
+        step changed or became unnecessary. Only the current step offers <strong>Review change</strong> and <strong>Reject</strong>.
+      </p>
+      <p>
         Explain the responsibility at setup and at first use of actions. “AI can make mistakes. Review the target, proposed changes and
         possible impact before you approve. You are responsible for the operations you authorize.”
       </p>
@@ -537,6 +543,11 @@
         Show the reason, cluster, namespace, resource, exact diff or action, expected impact and preview result in the existing operation
         review. Let the engineer confirm or reject it. Preserve stronger confirmations such as typing a resource name. Show submission and
         observed outcome separately. Keep the investigation usable after a rejection.
+      </p>
+      <p>
+        Return to the same plan after native review. Check approved changes automatically within the remaining limits. If the chat ends
+        while a submitted operation is running, link to its native result. Explain what Stop can still prevent. Offer
+        <strong>Continue</strong> to recheck the result in a new turn without repeating the change.
       </p>
       <p>
         Show <a href="../security/security-model.html#ai-excerpts">sensitive excerpt consent</a> independently of a proposed fix. Let the

@@ -139,7 +139,7 @@
       <details>
         <summary>The engineer asks for a fix</summary>
         <p>
-          Sift can explain a fix. The planned <strong>Sift Operator</strong> role covers approved actions.
+          Sift can explain a fix. The planned <a href="#operator">Sift Operator</a> role covers approved actions.
           <a href="../../security/security-model.html#ai-actions">Phase 2A.4</a> introduces a separate review of the exact operation and
           verification of its outcome. Sharing a redacted excerpt has its own decision.
         </p>
@@ -151,6 +151,51 @@
           data still passes the model-sharing boundary. Phase 2A.3.1 tests this separation with a simulated source.
         </p>
       </details>
+      <h2 id="operator">Sift Operator · Phase 2A.4 proposal</h2>
+      <p>
+        One conversation can cover several changes. The model outlines the sequence. KubeSift prepares only the next operation the engineer
+        chooses to review. Each result can change what comes next.
+      </p>
+      <figure>
+        <figcaption>From a proposed fix to an observed outcome</figcaption>
+        <a class="node" href="../../superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md">
+          <strong>Model proposes a plan</strong>
+          <small>Update a setting · Restart checkout if needed · Check recovery</small>
+        </a>
+        <div class="edge"><b>↓</b> Sift validates the current step against the pinned scope</div>
+        <a class="node core" href="../../ux/workflows.html#ai-approval">
+          <strong>Engineer opens Review change</strong>
+          <small>Existing native review · Exact target · Local diff or impact · Required acknowledgements</small>
+        </a>
+        <div class="pair">
+          <div>
+            <div class="edge"><b>↓</b> Reject or stale preview</div>
+            <div class="node"><strong>Discard the review</strong><small>Pause the plan. Investigation remains available.</small></div>
+          </div>
+          <div>
+            <div class="edge"><b>↓</b> Confirm this operation</div>
+            <a class="node" href="../../security/security-model.html#ai-actions">
+              <strong>Native service executes once</strong><small>Record the request outcome against the original step.</small>
+            </a>
+          </div>
+        </div>
+        <div class="edge"><b>↓</b> After submission · Check the original target</div>
+        <div class="node core">
+          <strong>Sift checks fresh evidence</strong><small>“The rollout is ready. Redis connectivity is still unverified.”</small>
+        </div>
+        <div class="edge"><b>↺</b> Finish, pause on uncertainty or revise the plan and review the next change</div>
+        <p class="note">
+          Only approved evidence and bounded status fields can return to the model. Native reviews, tokens and configuration contents stay
+          local. A <a href="../../security/security-model.html#ai-excerpts">redacted excerpt</a> needs a separate decision.
+        </p>
+      </figure>
+      <p>
+        The chat deadline limits new requests. A confirmed native operation can outlast it. Keep its status in Results and let the engineer
+        <a href="../../superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md#limits-and-continuation"
+          >continue with fresh checks</a
+        >
+        without sending the change again.
+      </p>
       <footer><a href="mcp.html">Next · MCP integrations →</a></footer>
     </main>
   </body>

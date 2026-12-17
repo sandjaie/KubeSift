@@ -757,16 +757,29 @@
           Exercise all three provider adapters and both desktop packages. Preserve the <a href="#phase-2a3">2A.3</a>
           live investigation and evidence requirements.
         </p>
-        <h3 id="phase-2a4">2A.4 · Approval-based actions and sensitive evidence</h3>
+        <h3 id="phase-2a4">2A.4 · Sift Operator and sensitive evidence</h3>
         <p>
-          The Sift Operator role extends an investigation with proposed fixes, explicit confirmation, execution through existing operations
-          and outcome checks. Review sensitive evidence categories separately before permitting any additional sharing. Follow the
+          Show the intended remediation plan in Ask AI. Use <a href="../architecture/ai/tools.html#operator">Sift Operator</a> to review one
+          native operation at a time, check the outcome and revise the remaining steps. Follow the
           <a href="../security/security-model.html#ai-actions">approval rules</a>. Keep credentials and Secret values out of provider
-          requests.
+          requests. The <a href="../superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md">proposed design</a> groups delivery in
+          order.
         </p>
+        <ol>
+          <li id="phase-2a4-1">
+            <strong>2A.4-1 · Workloads.</strong> Plan, review, execute and verify scale, restart, rollback and deletion.
+          </li>
+          <li id="phase-2a4-2">
+            <strong>2A.4-2 · Configuration and diagnostics.</strong> Extend the review flow to Edit, Create and Apply. Review redacted log
+            and event excerpts independently.
+          </li>
+          <li id="phase-2a4-3">
+            <strong>2A.4-3 · Platform operations.</strong> Cover native node maintenance, Helm and supported OpenShift workflows.
+          </li>
+        </ol>
         <p>
           <strong>Exit criterion</strong> — verify rejection, invalidated previews, successful execution, failed or uncertain outcomes and
-          post-change checks. Require a fresh decision on a revised proposal. Test
+          post-change checks. Demonstrate a revised plan, a new decision for each change and safe continuation after a timeout. Test
           <a href="../security/security-model.html#ai-excerpts">excerpt sharing</a> independently, including refusal, changed content,
           redaction failure and attempts to reuse consent.
         </p>

@@ -1,6 +1,10 @@
 # KubeSift resumable status
 
-Updated 2026-12-16. Current integration branch is `develop`.
+Updated 2026-12-17. Current integration branch is `develop`.
+
+## Phase 2A.4 · Sift Operator
+
+- [Proposed design](../../docs/superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md) · [Approval flow](../../docs/architecture/ai/tools.html#operator) · [Sequence](../../docs/roadmap/roadmap.html#phase-2a4). Selected full native operation coverage and a visible plan with automatic continuation and individual approvals. Design review pending before implementation planning. No implementation started.
 
 ## Phase 2A.3.1 · Sift in Ask AI
 
