@@ -4,7 +4,8 @@ Updated 2026-12-18. Current integration branch is `develop`.
 
 ## Phase 2A.4 · Sift Operator
 
-- [Approved design](../../docs/superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md) · [Approval flow](../../docs/architecture/ai/tools.html#operator) · [Implementation plan](../../docs/superpowers/plans/2026-12-18-phase-2a4-sift-operator.md). PR 2A.4-1 on `feature/phase-2a4-1-sift-workloads` from `c83a63c`. Tasks 1–5 implemented. The three-provider workload journey, 149 focused UI tests and typecheck passed. Next are repository checks, both kind contexts, direct package acceptance and independent review.
+- [Approved design](../../docs/superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md) · [Approval flow](../../docs/architecture/ai/tools.html#operator) · [Implementation plan](../../docs/superpowers/plans/2026-12-18-phase-2a4-sift-operator.md). PR 2A.4-1 on `feature/phase-2a4-1-sift-workloads` from `c83a63c`. Tasks 1–5 implemented through `64fdd25`. Repository checks, 257 frontend tests, race and sandbox-tagged checks, four kind suites and package signatures passed. [Workload validation](../../docs/superpowers/validation/phase-2a4.html#workloads) records the dark sidebar journey and remaining gates. Both desktop fixture namespaces and test home removed.
+- Resume PR 1 packaged acceptance on an unlocked Mac. Close the earlier SiftFixture if still running, recreate isolated fixtures and verify the fixes, both layouts and themes, navigation and interruption cases. Complete the independent review and verified squash merge before Task 6.
 - [Three sequential PRs](../../docs/roadmap/roadmap.html#phase-2a4) · 2A.4-1 workload actions and plan review, 2A.4-2 configuration and diagnostic excerpts, 2A.4-3 node, Helm and OpenShift operations. Each requires separate verification and independent review.
 
 ## Phase 2A.3.1 · Sift in Ask AI

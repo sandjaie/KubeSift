@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sift Operator validation · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a
+      ><a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>Index</h2>
+      <a href="../../index.html">Planning index</a>
+      <h2>Product</h2>
+      <a href="../../product/requirements.html">Requirements</a><a href="../../product/feature-matrix.html">Capabilities</a>
+      <h2>Architecture</h2>
+      <a href="../../architecture/overview.html">Overview</a><a href="../../architecture/decisions.html">Decisions</a>
+      <h2>Safeguards</h2>
+      <a href="../../security/security-model.html">Security and AI</a>
+      <h2>Delivery</h2>
+      <a href="../../roadmap/roadmap.html">Roadmap</a><a href="../../ux/workflows.html">UX workflows</a
+      ><a href="../../ux/mocks/index.html">Mockups</a>
+      <h2>Engineering</h2>
+      <a href="../../engineering/engineering.html">Playbook</a><a href="../../engineering/local-development.html">Local development</a
+      ><a href="../../engineering/toolchain.html">Toolchain</a
+      ><a href="../../engineering/kubernetes-development.html">Kubernetes references</a>
+      <h2>Superpowers</h2>
+      <a href="../index.html">Overview</a><a href="../specs/index.html">Specs</a><a href="../plans/README.html">Plans</a
+      ><a href="index.html" aria-current="page">Validation</a><a href="../evidence/index.html">Evidence</a>
+    </aside>
+    <header>
+      <a href="../../index.html">KubeSift / Planning</a>
+      <h1>Sift Operator validation</h1>
+      <p>Phase 2A.4 · Direct macOS · 18 December 2026</p>
+    </header>
+    <main id="content">
+      <p>
+        <a href="../plans/2026-12-18-phase-2a4-sift-operator.md">Implementation plan</a> ·
+        <a href="../specs/2026-12-17-phase-2a4-sift-operator-design.md">Approved design</a> ·
+        <a href="phase-2a3-1.html">Earlier coverage and gaps</a>
+      </p>
+      <h2 id="workloads">Workload changes</h2>
+      <p>
+        At <code>e583123</code>, Wails regenerated identical bindings. The production frontend built. Source descriptions, local links,
+        formatting, Go tests and vet, binding normalization, all 255 frontend tests, lint and TypeScript passed.
+      </p>
+      <p>
+        Controlled Claude, OpenAI and OpenRouter responses covered an advisory answer, a native scale approval, a fresh count, an obsolete
+        step, a revised proposal and a rejection followed by another read. Only one change was dispatched. The layout test kept one native
+        scale review across a layout switch and confirmed once on a double click. No live inference or quality evaluation was performed.
+      </p>
+      <h3>Local Kubernetes</h3>
+      <p>
+        TestReviewedScaling, TestReviewedRestart, TestReviewedDeletion and TestWorkloadRollback all passed without skips on kind-dev-local-a
+        and kind-dev-local-b. The suites used isolated configurations, real controllers and synthetic data, including permission
+        differences, UID and version races and lost responses. The tests cleaned their own deletion and rollback namespaces. The runner
+        checked ownership and verified removal of both scaling and restart namespaces on both clusters. The rollback suite checks template
+        acceptance independently of Pod convergence.
+      </p>
+      <h3>Direct macOS package</h3>
+      <p>
+        Wails packaging and strict signature verification passed using a private Go 1.27.3 toolchain mirror with the matching Homebrew
+        license. The direct executable at <code>e583123</code> had SHA-256
+        <code>73ce8bfc6cc16c788abc0d720dbb81881ae17f4124d0fd7eb2db1e53eb5a874d</code>. Desktop checks used a separately signed
+        <code>production,aitest</code> copy with executable SHA-256
+        <code>bcfa5d0cae724cab5a6ce55853f2755c965a73be2e9345a7ed8e6bf6f2a58252</code>. Only the test copy used an isolated home, a
+        process-local vault, a synthetic profile and a loopback TLS responder for the OpenAI protocol. The app used real Kubernetes
+        services. The fixture read only the two explicit kind configurations.
+      </p>
+      <ul>
+        <li>
+          Dark sidebar on A, Deployment <code>operator-web</code>. The zero-replica dry run displayed the termination warning, disabled
+          confirmation and requested the Deployment name. Closing the dialog paused the plan. Stop removed the review. The next dry run
+          still showed one replica.
+        </li>
+        <li>
+          After confirming a change to two replicas, the app showed acceptance and an observed desired count while only one replica was
+          ready. It skipped the redundant count check and asked separately about a restart. Reject left one operation in Results. The three
+          requests were listed and the second payload opened.
+        </li>
+        <li>
+          A separately approved restart reported the marker and two ready replicas before the delayed chat response timed out. Independent
+          reads confirmed two replicas, revision 2 and the exact reviewed restart marker. The same name on B retained one replica, revision
+          1 and no marker.
+        </li>
+        <li>
+          The rollback selector opened revision 1. Its native diff removed the restart marker. After confirmation, the original ReplicaSet
+          was active at revision 3 with two replicas and no marker. Independent reads matched.
+        </li>
+        <li>
+          The Pod deletion review matched the independently read UID and required typing the Pod name. Sift showed accepted and terminating
+          separately. A later read found a new Pod and no original UID. A new thread opened with no conversation and History listed both
+          threads.
+        </li>
+      </ul>
+      <p>
+        Both disposable desktop namespaces were deleted after UID checks. Independent reads confirmed their absence. The temporary home and
+        isolated kind configurations were removed. The Mac was locked, so closing the test process could not be verified.
+      </p>
+      <h3>Follow-up and remaining checks</h3>
+      <p>
+        For <code>64fdd25</code>, repository checks passed with 257 frontend tests. Race checks passed for AI, investigation, desktop,
+        operation, Kubernetes and Helm. The combined expiry and Stop regression passed five times under the race detector. The
+        macappstore-tagged AI, investigation, desktop, operation and Helm checks passed. The direct package passed strict signature checks
+        with executable SHA-256 <code>933c2f7234b69277aee8eb97974c7eaf6c04f39c4d5717243c693fbc63930a60</code>. Separate direct and sandbox
+        fixtures built and passed local signature checks, the latter with AppStore.entitlements. Neither follow-up fixture has been
+        exercised interactively.
+      </p>
+      <p>
+        Desktop checks exposed an omitted initial replica count, generic retry advice after timeout and a Results link before submission.
+        The follow-up supplies just the desired count, gives specific timeout guidance and links each recorded step to its own local result.
+        After a rejection the provider retains read tools only. Automated checks cover draft preservation during Continue, result isolation,
+        expiry, Stop after claim and suppression of late events.
+      </p>
+      <p>
+        The Mac locked during History navigation. Expanded and light-theme workload checks, original Results after navigation, packaged Stop
+        after dispatch, expiry, duplicate activation, retry behavior, relaunch and desktop rechecks of the fixes remain open. Sandbox
+        runtime, live model inference, hosted Kubernetes and distribution signing remain unverified. The large frontend chunk and macOS
+        linker warnings remain. Independent review and publication are pending.
+      </p>
+    </main>
+  </body>
+</html>

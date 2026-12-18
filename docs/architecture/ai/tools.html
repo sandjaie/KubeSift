@@ -139,7 +139,7 @@
       <details>
         <summary>The engineer asks for a fix</summary>
         <p>
-          Sift can explain a fix. The planned <a href="#operator">Sift Operator</a> role covers approved actions.
+          Sift can explain a fix. The <a href="#operator">Sift Operator</a> role covers approved workload changes.
           <a href="../../security/security-model.html#ai-actions">Phase 2A.4</a> introduces a separate review of the exact operation and
           verification of its outcome. Sharing a redacted excerpt has its own decision.
         </p>
@@ -151,7 +151,13 @@
           data still passes the model-sharing boundary. Phase 2A.3.1 tests this separation with a simulated source.
         </p>
       </details>
-      <h2 id="operator">Sift Operator · Phase 2A.4 design</h2>
+      <h2 id="operator">Sift Operator · Phase 2A.4</h2>
+      <p>
+        The first increment connects scale, restart, retained revision rollback and deletion to the same services as the manual controls. A
+        native plan key binds the thread, request, revision and current step. The dialog exchanges a short-lived handle for one submission.
+        The provider receives a bounded result and fresh observations, never the handle or the native preview. An uncertain write cannot be
+        replayed. See <a href="../../superpowers/validation/phase-2a4.html#workloads">workload coverage</a>.
+      </p>
       <p>
         One conversation can cover several changes. The model outlines the sequence. KubeSift prepares only the next operation the engineer
         chooses to review. Each result can change what comes next.
