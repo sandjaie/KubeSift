@@ -354,6 +354,68 @@
         platform requests omitted private markers and Route and OLM actions. The app exited, both owned namespaces were verified absent and
         the isolated home was removed.
       </p>
+      <h3>Independent platform review</h3>
+      <p>
+        <code>platform_review</code> inspected the full 56-file change from develop and merge base
+        <code>34b14aa9e638054352e8603fdd998266917448a1</code> to <code>d279bcc8a7682958ac8842c28e5a83b86e4e30b8</code>. All seven findings
+        blocked merge. The initial fixes and regression tests landed in <code>2de8e3e3d18b0616e676e7a2965039db7dd04516</code>.
+      </p>
+      <ul>
+        <li>
+          <strong>KSF-001 · P1</strong> · <code>internal/desktop/ai_openshift.go:221</code> · A generic 404 could enable follow-up changes
+          after deletion. Only a matching Kubernetes Status for the group, resource and name now proves absence, including when checking the
+          prior Subscription before CSV removal.
+        </li>
+        <li>
+          <strong>KSF-002 · P1</strong> · <code>internal/desktop/ai_openshift.go:296</code> · A Manual Subscription could change under the
+          same UID. Compare a private digest of the reviewed package, channel, catalog, source namespace and approval mode with the fresh
+          projection.
+        </li>
+        <li>
+          <strong>KSF-003 · P2</strong> · <code>internal/desktop/ai_helm.go:132</code> · Failed release lookup could hide the terminal
+          submission state. Preserve accepted, unknown or partial and mark the observed effect unavailable. A failed lookup cannot prove
+          uninstall.
+        </li>
+        <li>
+          <strong>KSF-004 · P2</strong> · <code>internal/ai/proposal.go:26</code> · Cluster-scoped selections offered unusable Helm actions.
+          Advertise them only with a namespace or Entire cluster.
+        </li>
+        <li>
+          <strong>KSF-005 · P2</strong> · <code>internal/ai/turn.go:137</code> · Refreshing discovery could invalidate Continue after a
+          pending result. Check the original binding and limit later proposals to actions in both the original and current sets. Changed
+          Project, connection generation and model remain blocked.
+        </li>
+        <li>
+          <strong>KSF-006 · P1</strong> · <code>internal/operation/node.go:203</code> · Mid-inventory replacement or uncordoning could
+          produce a false drain result. Recheck the original UID and scheduling after listing Pods.
+        </li>
+        <li>
+          <strong>KSF-007 · P1</strong> · <code>internal/desktop/ai_openshift.go:277</code> · A cancellation request could count as a
+          cancelled Build. Active phases stay pending. Only Cancelled confirms cancellation, and other terminal phases contradict it.
+        </li>
+      </ul>
+      <p>
+        The first targeted review covered all 14 changed files through <code>2de8e3e</code>. It cleared KSF-002 through KSF-007 and kept
+        KSF-001 open. The Kubernetes client could report NotFound without retaining an HTTP status code for unsupported content types. Both
+        plain text and HTML proxy misses reproduced the issue. The follow-up requires HTTP 404 and matching Kubernetes Status details for
+        every NotFound path. The same reviewer cleared KSF-001 after examining the two changed files through
+        <code>70b08eebe5ab063a84cca372f7b026ae817aabd7</code>. The proxy regressions and the synthetic OpenShift contracts passed.
+      </p>
+      <p>
+        After the first fixes all five integration suites passed again without skips. The direct build
+        (<code>3f12ad208d6701c85610408ca3a0506a95a1c064940e8b2823c9c7386826ac8f</code>) and hidden test build
+        (<code>cb4783ba0a61374e0247794506e513c7999f7fd4bfb295dff359255b79d71005</code>) passed signature verification. On B the hidden
+        package blocked review of a missing release and rejected a Helm proposal with only a Node selected. With Entire cluster enabled the
+        same synthetic Node drained with zero remaining Pods. A separate Uncordon restored scheduling. Both fixture namespaces, synthetic
+        Nodes, test RBAC objects and the isolated test home were removed. The subsequent proxy fix was tested against the local TLS server.
+      </p>
+      <p>
+        All six race suites and five macappstore-tagged suites passed again. After the proxy correction, race and tagged tests passed for
+        the affected Kubernetes, desktop and operation packages. Repeat binding generation left a clean binding tree. The full repository
+        checks, including 273 frontend tests, and the production build passed. The final direct package passed strict signature verification
+        (<code>1448a9c350f149e00356327548c4c4d07796ad1fd38aa26dea72713df337e1e5</code>). The final proxy correction did not change the UI.
+        Packaged interaction evidence above is from the earlier hidden test builds.
+      </p>
     </main>
   </body>
 </html>
