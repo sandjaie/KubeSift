@@ -5,6 +5,7 @@ Responsibilities: Freeze the draft during review and revoke its token when dismi
 Important: Confirmation only submits the reviewed token and acknowledgement.
 */
 import { useEffect, useRef, useState } from "react";
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import { Modal } from "../ui/ReviewDialog";
 import { api, message } from "../connections/api";
 import { readRequest } from "../workloads/api";
@@ -14,12 +15,14 @@ import type { OperationAction } from "../operations/api";
 export type RouteActionName = "create-route" | "edit-route" | "delete-route";
 export type SubmitWorkflow = (action: OperationAction, token: string, ack: string) => void;
 export function RouteAction({
+  adapter,
   action,
   target,
   item,
   close,
   submit,
 }: {
+  adapter?: Pick<ActionAdapter, "prepareRoute" | "revoke">;
   action: RouteActionName;
   target: WorkflowQuery;
   item?: WorkflowItem;
@@ -29,7 +32,7 @@ export function RouteAction({
   const create = action === "create-route",
     remove = action === "delete-route";
   const original = !create && item ? JSON.parse(item.fields).spec : { to: { name: "", kind: "Service" } };
-  const [name, setName] = useState(create ? "" : (item?.resource.name ?? "")),
+  const [name, setName] = useState(create ? (adapter ? target.name : "") : (item?.resource.name ?? "")),
     [host, setHost] = useState(original.host ?? ""),
     [path, setPath] = useState(original.path ?? ""),
     [service, setService] = useState(original.to.name),
@@ -44,9 +47,10 @@ export function RouteAction({
   const lifetime = useRef(0),
     token = useRef(""),
     cancel = useRef<() => void>(() => {});
+  const discard = adapter?.revoke ?? ((v: string) => api.RevokeRoute(action, v));
   function revoke() {
     if (token.current) {
-      void api.RevokeRoute(action, token.current);
+      void discard(token.current);
       token.current = "";
     }
   }
@@ -72,18 +76,17 @@ export function RouteAction({
         alternateBackends: JSON.parse(alts),
         tls: create ? (tls ? { termination: tls } : undefined) : original.tls,
       };
-      const req = readRequest((id) =>
-        api.PrepareRoute(id, {
-          target: { ...target, name, uid: create ? "" : item!.resource.uid },
-          version: create ? "" : item!.version,
-          action,
-          fields,
-        }),
-      );
+      const input = {
+        target: { ...target, name, uid: create ? "" : item!.resource.uid },
+        version: create ? "" : item!.version,
+        action,
+        fields,
+      };
+      const req = adapter ? adapter.prepareRoute(input) : readRequest((id) => api.PrepareRoute(id, input));
       cancel.current = req.cancel;
       const p = await req.promise;
       if (n !== lifetime.current) {
-        void api.RevokeRoute(action, p.token);
+        void discard(p.token);
         return;
       }
       token.current = p.token;
@@ -111,6 +114,7 @@ export function RouteAction({
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
+                    readOnly={!!adapter}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />

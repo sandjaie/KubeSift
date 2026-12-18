@@ -18,15 +18,20 @@ import (
 )
 
 type ActionSeed struct {
-	Desired  *int32           `json:"desired,omitempty"`
-	Action   string           `json:"action"`
-	Resource kube.ResourceRef `json:"resource"`
-	Version  string           `json:"version"`
-	Replicas *int32           `json:"replicas,omitempty"`
-	Revision *int64           `json:"revision,omitempty"`
+	Project  *kube.Project       `json:"project,omitempty"`
+	Workflow *kube.WorkflowItem  `json:"workflow,omitempty"`
+	Query    *kube.WorkflowQuery `json:"query,omitempty"`
+	Desired  *int32              `json:"desired,omitempty"`
+	Action   string              `json:"action"`
+	Resource kube.ResourceRef    `json:"resource"`
+	Version  string              `json:"version"`
+	Replicas *int32              `json:"replicas,omitempty"`
+	Revision *int64              `json:"revision,omitempty"`
 }
 
 type ActionInput struct {
+	Project  *operation.ProjectFields   `json:"project,omitempty"`
+	Route    *operation.RouteRequest    `json:"route,omitempty"`
 	Helm     *HelmInput                 `json:"helm,omitempty"`
 	Node     *operation.NodeRequest     `json:"node,omitempty"`
 	Edit     *operation.EditRequest     `json:"edit,omitempty"`
@@ -39,15 +44,17 @@ type ActionInput struct {
 }
 
 type ActionPreview struct {
-	Helm     *helmmanager.Review        `json:"helm,omitempty"`
-	Node     *operation.NodePreview     `json:"node,omitempty"`
-	Edit     *operation.EditPreview     `json:"edit,omitempty"`
-	Apply    *operation.ApplyReview     `json:"apply,omitempty"`
-	Create   *operation.CreatePreview   `json:"create,omitempty"`
-	Scale    *operation.ScalePreview    `json:"scale,omitempty"`
-	Restart  *operation.RestartPreview  `json:"restart,omitempty"`
-	Rollback *operation.RollbackPreview `json:"rollback,omitempty"`
-	Delete   *operation.DeletePreview   `json:"delete,omitempty"`
+	Project  *operation.ProjectRequestPreview `json:"project,omitempty"`
+	Workflow *operation.WorkflowPreview       `json:"workflow,omitempty"`
+	Helm     *helmmanager.Review              `json:"helm,omitempty"`
+	Node     *operation.NodePreview           `json:"node,omitempty"`
+	Edit     *operation.EditPreview           `json:"edit,omitempty"`
+	Apply    *operation.ApplyReview           `json:"apply,omitempty"`
+	Create   *operation.CreatePreview         `json:"create,omitempty"`
+	Scale    *operation.ScalePreview          `json:"scale,omitempty"`
+	Restart  *operation.RestartPreview        `json:"restart,omitempty"`
+	Rollback *operation.RollbackPreview       `json:"rollback,omitempty"`
+	Delete   *operation.DeletePreview         `json:"delete,omitempty"`
 }
 
 type ActionResult struct {
@@ -69,6 +76,16 @@ func (s *AIService) OpenAction(k ai.PlanKey) (ActionSeed, error) {
 		return ActionSeed{}, err
 	}
 	p := t.Proposal
+	if p.OpenShift() {
+		seed, e := openShiftSeed(s.explorer, t)
+		if e != nil {
+			return ActionSeed{}, e
+		}
+		if _, e = a.ReviewTarget(k); e != nil {
+			return ActionSeed{}, e
+		}
+		return seed, nil
+	}
 	if p.Configuration() || p.HelmAction() != "" {
 		return ActionSeed{Action: p.Action, Resource: t.Resource}, nil
 	}
@@ -119,6 +136,8 @@ func (s *AIService) PrepareAction(id string, k ai.PlanKey, in ActionInput) (Acti
 		prepare = prepareNode
 	} else if t.Proposal.HelmAction() != "" {
 		prepare = prepareHelm
+	} else if t.Proposal.OpenShift() {
+		prepare = prepareOpenShift
 	}
 	return prepare(s.explorer, id, t, in, func(r ai.NativeReview) (string, error) {
 		r.PreviewID = nonce

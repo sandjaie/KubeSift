@@ -47,6 +47,9 @@ func (s *Service) ProjectCapabilities(ctx context.Context, ref model.ConnectionR
 	if err != nil {
 		return caps, err
 	}
+	return projectCapabilities(catalog), nil
+}
+func projectCapabilities(catalog APIResourceCatalog) (caps ProjectCapabilities) {
 	for _, d := range catalog.Resources {
 		if d.Namespaced {
 			continue
@@ -62,7 +65,7 @@ func (s *Service) ProjectCapabilities(ctx context.Context, ref model.ConnectionR
 			caps.CheckRequest = d.List
 		}
 	}
-	return caps, nil
+	return caps
 }
 
 type Project struct {

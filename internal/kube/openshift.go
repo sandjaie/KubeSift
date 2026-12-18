@@ -196,3 +196,33 @@ func workflowFields(api apiResource, raw []byte) (any, error) {
 	}
 	return projectOperator(api.kind, raw)
 }
+
+// CachedPlatform returns only previously discovered APIs for the exact
+// connection. Preparing an AI request must not start new cluster reads.
+func (s *Service) CachedPlatform(ref model.ConnectionRef) (ProjectCapabilities, WorkflowDiscovery) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var p ProjectCapabilities
+	w := WorkflowDiscovery{BuildActions: map[string]bool{}}
+	cache := s.discovery[ref]
+	if cache == nil || time.Since(cache.groups.FetchedAt) >= catalogTTL {
+		return p, w
+	}
+	for k, v := range cache.versions {
+		if time.Since(v.catalog.FetchedAt) >= catalogTTL {
+			continue
+		}
+		if k.group == ProjectGroup && k.version == "v1" {
+			p = projectCapabilities(v.catalog)
+		}
+		for _, d := range v.catalog.Resources {
+			if slices.Contains(workflowAPIs, d.api()) {
+				w.Resources = append(w.Resources, d)
+			}
+		}
+		for name, enabled := range v.catalog.buildActions {
+			w.BuildActions[name] = enabled
+		}
+	}
+	return p, w
+}

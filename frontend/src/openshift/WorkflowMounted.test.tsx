@@ -234,3 +234,39 @@ test("second-stage CSV removal requires a matching receipt and a fresh permitted
     await v.close();
   }
 });
+
+test("keeps Route inputs local", async () => {
+  const { RouteAction } = await import("./RouteAction");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div")),
+    root = createRoot(host);
+  const target = { connection, kind: "Route", name: "web", namespace: "team", projectUID: "project-one", uid: "", cursor: "" };
+  const confirmAction = vi.fn();
+  const adapter = {
+    revoke: vi.fn(),
+    prepareRoute: vi.fn(() => ({ promise: Promise.reject(new Error("Project changed")), cancel: vi.fn() })),
+  };
+  try {
+    await act(async () =>
+      root.render(<RouteAction action="create-route" target={target} adapter={adapter} close={vi.fn()} submit={confirmAction} />),
+    );
+    const input = [...host.querySelectorAll("input")].find((i) => i.closest("label")?.textContent?.includes("Host"))!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "private.example");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      const service = [...host.querySelectorAll("input")].find((i) => i.closest("label")?.textContent?.includes("Primary Service"))!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(service, "web");
+      service.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Review change")!.click());
+    expect(adapter.prepareRoute).toHaveBeenCalledWith(
+      expect.objectContaining({ target, fields: expect.objectContaining({ host: "private.example" }) }),
+    );
+    expect(host.textContent).toContain("Project changed");
+    expect(api.PrepareRoute).not.toHaveBeenCalled();
+    expect(confirmAction).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

@@ -58,6 +58,8 @@ export interface ActionDraft {
 }
 
 export interface ActionInput {
+  project?: operation$0.ProjectFields | null;
+  route?: operation$0.RouteRequest | null;
   helm?: HelmInput | null;
   node?: operation$0.NodeRequest | null;
   edit?: operation$0.EditRequest | null;
@@ -70,6 +72,8 @@ export interface ActionInput {
 }
 
 export interface ActionPreview {
+  project?: operation$0.ProjectRequestPreview | null;
+  workflow?: operation$0.WorkflowPreview | null;
   helm?: helmmanager$0.Review | null;
   node?: operation$0.NodePreview | null;
   edit?: operation$0.EditPreview | null;
@@ -89,6 +93,9 @@ export interface ActionResult {
 }
 
 export interface ActionSeed {
+  project?: kube$0.Project | null;
+  workflow?: kube$0.WorkflowItem | null;
+  query?: kube$0.WorkflowQuery | null;
   desired?: number | null;
   action: string;
   resource: kube$0.ResourceRef;

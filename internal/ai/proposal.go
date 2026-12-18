@@ -20,10 +20,13 @@ const proposalName = "propose_change"
 
 var proposalActions = []string{"scale", "restart", "rollback", "delete", "edit", "apply", "create", "cordon", "uncordon", "drain", "helm-install", "helm-upgrade", "helm-rollback", "helm-uninstall"}
 
-var proposalDefinition = inv.Definition{
-	Name:        proposalName,
-	Description: "Propose one change alone. Give the full ordered plan, zero-based current step and reason. Use selected or an in-scope object reference. Supply replicas only for scale, optional revision only for rollback. Requires native review.",
-	Schema: json.RawMessage(`{
+var proposalDefinition = proposalFor(proposalActions)
+
+func proposalFor(actions []string) inv.Definition {
+	return inv.Definition{
+		Name:        proposalName,
+		Description: "Propose one change alone. Give the full ordered plan, zero-based current step and reason. Use selected or an in-scope object reference. Supply replicas only for scale, optional revision only for rollback. Requires native review.",
+		Schema: json.RawMessage(`{
 		"type":"object","additionalProperties":false,
 		"required":["goal","steps","current","reason","action","ref"],
 		"properties":{
@@ -31,14 +34,16 @@ var proposalDefinition = inv.Definition{
 			"steps":{"type":"array","minItems":1,"maxItems":12,"items":{"type":"string","maxLength":256}},
 			"current":{"type":"integer","minimum":0,"maximum":11},
 			"reason":{"type":"string","maxLength":512},
-			"action":{"type":"string","enum":` + actionEnum(proposalActions) + `},
-			"ref":{"type":"string","pattern":"^(new|release|selected|[a-f0-9]{32})$"},
+			"action":{"type":"string","enum":` + actionEnum(actions) + `},
+			"ref":{"type":"string","pattern":"^(new|project|release|selected|[a-f0-9]{32})$"},
  "apiVersion":{"type":"string"},"kind":{"type":"string"},"namespace":{"type":"string"},"name":{"type":"string"},
  "changes":{"type":"array","maxItems":16,"items":{"type":"object","additionalProperties":false,"required":["path","json"],"properties":{"path":{"type":"string"},"json":{"type":"string"}}}},
 			"replicas":{"type":"integer","minimum":0,"maximum":2147483647},
 			"revision":{"type":"integer","minimum":1}
 		}
 	}`),
+	}
+
 }
 
 type Proposal struct {
@@ -84,7 +89,8 @@ func parseProposal(c modelCall) (Proposal, error) {
 		}
 		delete(fields, k)
 	}
-	if fields["current"] != nil || p.Current < 0 || p.Current >= len(p.Steps) || len(p.Steps) > 12 || !summaryOK(p.Goal, 512) || !summaryOK(p.Reason, 512) || (p.Action != "create" && p.HelmAction() == "" && !proposalRef.MatchString(p.Ref)) {
+	named := p.Action == "create-route" || p.Action == "request-project"
+	if fields["current"] != nil || p.Current < 0 || p.Current >= len(p.Steps) || len(p.Steps) > 12 || !summaryOK(p.Goal, 512) || !summaryOK(p.Reason, 512) || (p.Action != "create" && !named && !(p.Action == "delete-project" && p.Ref == "project") && p.HelmAction() == "" && !proposalRef.MatchString(p.Ref)) {
 		return Proposal{}, invalidCall
 	}
 	for _, s := range p.Steps {
@@ -94,7 +100,7 @@ func parseProposal(c modelCall) (Proposal, error) {
 	}
 	creating := p.Action == "create"
 	for _, k := range []string{"apiVersion", "kind", "namespace", "name"} {
-		if (fields[k] == nil) != (creating || p.HelmAction() != "" && (k == "namespace" || k == "name")) {
+		if (fields[k] == nil) != (creating || (p.HelmAction() != "" || named) && (k == "name" || k == "namespace" && p.Action != "request-project")) {
 			return Proposal{}, invalidCall
 		}
 	}
@@ -138,6 +144,11 @@ func parseProposal(c modelCall) (Proposal, error) {
 		if p.Ref != "release" || len(p.Name) > 53 || !resourceName.MatchString(p.Name) || !resourceName.MatchString(p.Namespace) || len(p.Namespace) > 63 || strings.Contains(p.Namespace, ".") {
 			return Proposal{}, invalidCall
 		}
+	case "request-project", "create-route":
+		if p.Ref != "new" || !resourceName.MatchString(p.Name) || p.Action != "request-project" && !resourceName.MatchString(p.Namespace) {
+			return Proposal{}, invalidCall
+		}
+	case "delete-project", "edit-route", "delete-route":
 	case "scale":
 		if p.Replicas == nil || *p.Replicas < 0 {
 			return Proposal{}, invalidCall

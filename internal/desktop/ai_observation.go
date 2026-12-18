@@ -24,6 +24,9 @@ import (
 type actionObserver struct{ x *ExplorerService }
 
 func (a actionObserver) Observe(ctx context.Context, t ai.ReviewTarget, r ai.Receipt) (ai.Observation, error) {
+	if t.Proposal.OpenShift() {
+		return a.openShift(ctx, t, r)
+	}
 	if t.Proposal.HelmAction() != "" {
 		return a.helm(ctx, t, r)
 	}

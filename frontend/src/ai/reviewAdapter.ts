@@ -31,6 +31,8 @@ export function reviewAdapter(key: PlanKey) {
     readHelm: (handle: string, section: string, offset: number) =>
       readRequest((id) => api.ReadActionSection(id, key, handle, section, offset)),
     reviseHelm: (handle: string) => api.ReviseActionChart(key, handle),
+    prepareProject: (project: NonNullable<ActionInput["project"]>) => prepare("project", { project }),
+    prepareRoute: (route: NonNullable<ActionInput["route"]>) => prepare("workflow", { route }),
     prepareNode: (node: NonNullable<ActionInput["node"]>) => prepare("node", { node }),
     prepareEdit: (edit: NonNullable<ActionInput["edit"]>) => prepare("edit", { edit }),
     prepareCreate: (create: NonNullable<ActionInput["create"]>) => prepare("create", { create }),

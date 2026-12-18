@@ -21,6 +21,8 @@ import { HelmActionDialog } from "../helm/HelmActionDialog";
 import { listHelm } from "../helm/api";
 import type { HelmAction } from "../helm/managementState";
 import type { RecordRef } from "../../bindings/internal/helmreader/models";
+import { ProjectAction } from "../openshift/ProjectsWorkspace";
+import { RouteAction } from "../openshift/RouteAction";
 import { NodeActionDialog } from "../operations/NodeActionDialog";
 import { ScaleDialog } from "../operations/ScaleDialog";
 import { RestartDialog } from "../operations/RestartDialog";
@@ -169,6 +171,21 @@ export function ActionReview({
     );
   }
   const { resource } = seed;
+  const workflow = { adapter, close: cancel, submit: (_action: string, token: string, ack: string) => confirm(token, ack) };
+  if (seed.action === "request-project" || seed.action === "delete-project") {
+    return (
+      <ProjectAction
+        {...workflow}
+        mode={seed.action === "delete-project" ? "delete" : "request-project"}
+        connection={resource.connection}
+        project={seed.project ?? undefined}
+        fixedName={resource.name}
+      />
+    );
+  }
+  if (seed.query && (seed.action === "create-route" || seed.action === "edit-route" || seed.action === "delete-route")) {
+    return <RouteAction {...workflow} action={seed.action} target={seed.query} item={seed.workflow ?? undefined} />;
+  }
   const helm = helmActions[seed.action];
   if (helm)
     return (

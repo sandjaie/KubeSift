@@ -71,6 +71,7 @@ type HelmCheck struct {
 	KeepHistory      bool
 }
 type NativeReview struct {
+	Preflight     func() error
 	Helm          HelmCheck
 	Comparison    ConfigurationCheck
 	DraftID       string
@@ -366,6 +367,9 @@ func newPlan(k PlanKey, prior *PlanView, target ReviewTarget) *PlanView {
 
 func (t ReviewTarget) actionKey() string {
 	r := t.Resource
+	if t.Proposal.OpenShift() && r.UID == "" {
+		return t.Proposal.Action + "/" + r.Namespace + "/" + r.Name
+	}
 	if t.Proposal.HelmAction() != "" {
 		return t.Proposal.Action + "/" + r.Namespace + "/" + r.Name
 	}
@@ -377,6 +381,9 @@ func (t ReviewTarget) actionKey() string {
 
 func (w *agentWorker) propose(q Proposal, remaining *int) ([]byte, error) {
 	ref, err := w.run.ActionRef(q.Ref)
+	if q.OpenShift() {
+		ref, err = q.openShiftRef(w.q.Scope, ref, err)
+	}
 	if q.HelmAction() != "" {
 		s := w.q.Scope
 		if !s.ClusterWide && s.Namespace != q.Namespace {
@@ -400,7 +407,7 @@ func (w *agentWorker) propose(q Proposal, remaining *int) ([]byte, error) {
 		return nil, invalidCall
 	}
 	target := ReviewTarget{Plural: w.run.ActionPlural(q.Ref), Proposal: q, Scope: w.q.Scope, Resource: ref}
-	if q.HelmAction() == "" && !q.Configuration() && !target.AllowsNode() && !operation.SupportsWorkloadAction(q.Action, ref) {
+	if !q.OpenShift() && q.HelmAction() == "" && !q.Configuration() && !target.AllowsNode() && !operation.SupportsWorkloadAction(q.Action, ref) {
 		return []byte(`{"state":"unsupported action for this target or scope"}`), nil
 	}
 	key := target.actionKey()

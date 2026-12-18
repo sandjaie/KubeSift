@@ -30,6 +30,7 @@ type toolEntry struct {
 
 type toolRegistry struct {
 	operator bool
+	actions  []string
 	entries  []toolEntry
 	seen     map[string]bool
 	sequence int
@@ -73,7 +74,7 @@ func (r *toolRegistry) routes() string {
 		fmt.Fprintf(&key, "%s=%s;", e.definition.Name, e.source)
 	}
 	if r.canPropose() {
-		key.WriteString("propose_change=native:" + strings.Join(proposalActions, ",") + ";")
+		key.WriteString("propose_change=native:" + strings.Join(r.actionNames(), ",") + ";")
 	}
 	if r.nativeOnly() {
 		key.WriteString("request_excerpt=native;")
@@ -142,7 +143,7 @@ func (r *toolRegistry) execute(ctx context.Context, run *inv.Run, read inv.Read)
 }
 
 func (r *toolRegistry) fresh() *toolRegistry {
-	return &toolRegistry{entries: r.entries, operator: r.operator, seen: map[string]bool{}}
+	return &toolRegistry{entries: r.entries, operator: r.operator, actions: slices.Clone(r.actions), seen: map[string]bool{}}
 }
 
 type batch struct {
@@ -188,6 +189,9 @@ func (r *toolRegistry) admit(calls []modelCall, remaining int) (batch, error) {
 			return batch{}, repeatedCall
 		}
 		p, e := parseProposal(c)
+		if e == nil && !slices.Contains(r.actionNames(), p.Action) {
+			return batch{}, invalidCall
+		}
 		if e != nil {
 			return batch{}, e
 		}
@@ -201,4 +205,11 @@ func (r *toolRegistry) admit(calls []modelCall, remaining int) (batch, error) {
 	// without consuming any of their call IDs.
 	reads, e := r.validate(calls, remaining)
 	return batch{Reads: reads}, e
+}
+
+func (r *toolRegistry) actionNames() []string {
+	if r.actions == nil {
+		return proposalActions
+	}
+	return r.actions
 }
