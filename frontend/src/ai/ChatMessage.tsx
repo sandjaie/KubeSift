@@ -84,7 +84,7 @@ export function ChatMessage({ turn, cite }: { turn: Turn; cite?: Cite }) {
         {turn.question}
       </p>
       <header className="chat-byline">
-        <strong className="chat-author">{turn.run?.readStarted ? "Sift Investigator" : "Sift"}</strong>
+        <strong className="chat-author">{turn.run?.plan ? "Sift Operator" : turn.run?.readStarted ? "Sift Investigator" : "Sift"}</strong>
         <span className="chat-model">{turn.model}</span>
       </header>
       {!turn.run && (

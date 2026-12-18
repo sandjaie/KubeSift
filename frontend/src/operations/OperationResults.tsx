@@ -98,6 +98,8 @@ export function useOperationResults(onResult: (result: Pick<OperationResult, "re
         const next = rows ?? [];
         for (const row of next) {
           if (
+            row.action === "scale" ||
+            row.action === "restart" ||
             row.action === "node" ||
             row.action === "delete" ||
             row.action === "edit" ||
@@ -127,7 +129,15 @@ export function useOperationResults(onResult: (result: Pick<OperationResult, "re
     return execute(token, acknowledgement)
       .then(
         (result) => {
-          if ((action === "delete" || action === "edit" || action === "rollback" || action === "apply") && "action" in result)
+          if (
+            (action === "scale" ||
+              action === "restart" ||
+              action === "delete" ||
+              action === "edit" ||
+              action === "rollback" ||
+              action === "apply") &&
+            "action" in result
+          )
             reportAcceptedMutation(result);
           else onFinish.current({ ...result, action });
           releaseDeletion?.(false);

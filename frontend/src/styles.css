@@ -2545,3 +2545,23 @@ dialog:has(.ai-form) .modal-header {
     min-width: 0;
   }
 }
+
+.operator-plan {
+  overflow-wrap: anywhere;
+}
+.operator-plan ol {
+  padding-inline-start: 1.5em;
+  margin-block: 0.5em;
+}
+.operator-plan li {
+  margin-block: 0.4em;
+}
+.operator-plan li[aria-current="step"] {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.operator-plan small {
+  display: block;
+  color: var(--muted);
+  font-weight: normal;
+}

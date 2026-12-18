@@ -4,6 +4,7 @@ Used by: The dedicated workload detail header.
 Responsibilities: Freeze target and count, revoke departed reviews and explain scale effects.
 Important: The dialog delegates execution, which outlives this view.
 */
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { message } from "../connections/api";
 import { Modal } from "../ui/ReviewDialog";
@@ -34,11 +35,15 @@ export function ScaleImpact({ review }: { review: ScalePreview }) {
 }
 
 export function ScaleDialog({
+  adapter,
+  suggested,
   source,
   cluster,
   onDismiss,
   onExecute,
 }: {
+  adapter?: ActionAdapter;
+  suggested?: number;
   source: ResourceDetail;
   cluster: string;
   onDismiss: () => void;
@@ -53,13 +58,13 @@ export function ScaleDialog({
     const spec = overviewObject(source).spec as { replicas?: unknown } | undefined;
     return typeof spec?.replicas === "number" ? String(spec.replicas) : "";
   });
-  const [count, setCount] = useState(initial);
+  const [count, setCount] = useState(suggested === undefined ? initial : String(suggested));
   const [ack, setAck] = useState("");
   const [review, setReview] = useState<ScalePreview>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [expired, setExpired] = useState(false);
-  const [owner] = useState(() => reviewOwner(revokeScale));
+  const [owner] = useState(() => reviewOwner(adapter?.revoke ?? revokeScale));
   const { abandon } = owner;
   useLayoutEffect(() => abandon, [abandon]);
   useEffect(() => {
@@ -90,7 +95,7 @@ export function ScaleDialog({
     setReview(undefined);
     setExpired(false);
     owner.prepare(
-      prepareScale({ resource: target.resource, sourceVersion: target.sourceVersion, replicasText: count }),
+      (adapter?.prepareScale ?? prepareScale)({ resource: target.resource, sourceVersion: target.sourceVersion, replicasText: count }),
       (result) => {
         setReview(result);
         setLoading(false);

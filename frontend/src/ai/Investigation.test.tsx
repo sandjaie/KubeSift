@@ -470,7 +470,7 @@ test("a hard limit shows one reason without a redundant retry, with diagnostics 
   expect(history.textContent).not.toContain("Incomplete · failed");
   const details = history.querySelector("details")!;
   expect(details.open).toBe(false);
-  expect(details.textContent).toMatch(/Entire cluster.*0 reads left.*1 request left.*discover · E5/);
+  expect(details.textContent).toMatch(/Entire cluster.*0 tools left.*1 request left.*discover · E5/);
   expect(history.textContent).not.toContain("Retry");
   expect(host.querySelector(".chat-compose")?.textContent).not.toContain("Retry");
   api.ViewChat.mockResolvedValue({ ...result, version: 3, problem: "Chat route changed" });

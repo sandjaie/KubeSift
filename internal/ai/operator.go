@@ -15,6 +15,7 @@ import (
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"github.com/sandjaie/KubeSift/internal/kube"
 	"github.com/sandjaie/KubeSift/internal/model"
+	"github.com/sandjaie/KubeSift/internal/operation"
 )
 
 type PlanKey struct {
@@ -298,6 +299,9 @@ func (w *agentWorker) propose(q Proposal, remaining *int) ([]byte, error) {
 	if err != nil {
 		return []byte(`{"state":"outside scope or expired reference"}`), nil
 	}
+	if !operation.SupportsWorkloadAction(q.Action, ref) {
+		return []byte(`{"state":"unsupported operation for this workload"}`), nil
+	}
 	key := q.Action + "/" + ref.UID
 	if w.rejected[key] {
 		return []byte(`{"state":"already rejected"}`), nil
@@ -371,5 +375,12 @@ func (a *Chats) RevokePreview(k PlanKey, handle string) {
 	a.mu.Unlock()
 	if revoke != nil {
 		revoke()
+	}
+}
+
+// EnableWorkloadReviews is called during native chat setup only.
+func (a *Chats) EnableWorkloadReviews() {
+	if a.observer != nil && a.registry != nil {
+		a.registry.operator = true
 	}
 }

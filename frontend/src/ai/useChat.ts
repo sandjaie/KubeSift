@@ -10,6 +10,7 @@ import { api } from "./api";
 import type { AIController } from "./useAISettings";
 import type { Scope } from "../../bindings/internal/investigation/models";
 import type {
+  PlanKey,
   TurnInput,
   TurnState,
   TurnReview,
@@ -29,11 +30,12 @@ export function targetName(t: ChatTarget) {
 type PreparedTurn = { request: TurnInput; review: TurnReview; key: string };
 const modelLengthError = "Enter a shorter model ID. The previous model is unchanged.";
 export const depths = {
-  quick: "Quick · 8 reads · 9 billable requests · 2 min",
-  standard: "Standard · 25 reads · 26 billable requests · 5 min",
-  deep: "Deep · 60 reads · 61 billable requests · 10 min",
+  quick: "Quick · 8 tools · 9 billable requests · 2 min",
+  standard: "Standard · 25 tools · 26 billable requests · 5 min",
+  deep: "Deep · 60 tools · 61 billable requests · 10 min",
 };
 type Session = {
+  actionScope?: Scope | null;
   depth?: keyof typeof depths;
   omitHints?: boolean;
   range?: { key: string; value: string };
@@ -77,6 +79,7 @@ export function useChat(
 ) {
   const [, draw] = useReducer((x) => x + 1, 0);
   const store = useRef({
+    action: undefined as PlanKey | undefined,
     sessions: new Map<string, Session>(),
     selected: "",
     selecting: "",
@@ -169,6 +172,34 @@ export function useChat(
     return [""];
   }
   const [unavailable, actions] = localBlock();
+  const latestTurn = current?.view.turns?.[current.view.turns.length - 1];
+  const plan = latestTurn?.run?.plan;
+  const pinnedAction =
+    !!current && reads && !!effective && !unavailable && current.model === latestTurn?.model && sameScope(current.actionScope, effective);
+  const reviewable = pinnedAction && plan?.canReview && plan.key.requestID === current?.view.activeRequestID ? plan.key : undefined;
+  const action = reviewable && reviewable.stepID === s.action?.stepID ? s.action : undefined;
+  useEffect(() => {
+    if (!action && s.action) {
+      const previous = s.action;
+      s.action = undefined;
+      void api.DismissAction(previous, false).catch(() => {});
+    }
+  }, [action]);
+  async function rejectAction() {
+    const t = current;
+    if (!reviewable || !t || t.decision) return;
+    t.decision = reviewable.stepID;
+    draw();
+    try {
+      await api.DismissAction(reviewable, true);
+      await refresh(t.view.threadID);
+    } catch {
+      t.error = "Could not reject the current step. Check the plan.";
+    } finally {
+      t.decision = undefined;
+      draw();
+    }
+  }
   const canSetWindow = selection?.apiVersion === "v1" && (selection.kind === "Pod" || selection.kind === "Node");
   const includeHints = !current?.omitHints && !pinned;
   const hintView =
@@ -256,7 +287,8 @@ export function useChat(
     }
     const v = x.view;
     if (v.threadID !== q.threadID) return;
-    if (v.activeRequestID && !q.retryID) t.submitted = { id: v.activeRequestID, draft: q.question };
+    t.actionScope = q.scope;
+    if (v.activeRequestID && !q.retryID && !q.continueFrom) t.submitted = { id: v.activeRequestID, draft: q.question };
     t.depth = "quick";
     t.exclude = false;
     t.failure = undefined;
@@ -278,13 +310,19 @@ export function useChat(
       draw();
     }
   }
-  async function submit(mode: "preview" | "send" | "retry") {
+  async function submit(mode: "preview" | "send" | "retry" | "continue") {
     const t = current;
     if (!t || t.busy || t.agent || t.view.activeRequestID || t.view.status === "blocked" || unavailable || t.error === modelLengthError)
       return;
     const retry = mode === "retry" ? t.view.turns?.[t.view.turns.length - 1] : undefined;
-    if (!retry && !t.draft.trim()) return;
+    if (!retry && mode !== "continue" && !t.draft.trim()) return;
     const request = input(t, retry);
+    if (mode === "continue") {
+      if (!pinnedAction || !latestTurn || !plan?.canContinue) return;
+      request.continueFrom = latestTurn.requestID;
+      request.question = "";
+      request.draftScope = request.scope;
+    }
     t.busy = true;
     t.error = "";
     t.failure = undefined;
@@ -643,7 +681,25 @@ export function useChat(
   }
   return {
     current,
+    action,
+    closeAction: () => {
+      s.action = undefined;
+      draw();
+    },
+    reviewAction:
+      reviewable && !current?.decision
+        ? () => {
+            s.action = reviewable;
+            draw();
+          }
+        : undefined,
+    rejectAction: reviewable && !current?.decision ? rejectAction : undefined,
+    continueAction:
+      pinnedAction && plan?.canContinue && !current?.view.activeRequestID && !current?.busy && !current?.agent
+        ? () => void submit("continue")
+        : undefined,
     review,
+
     confirm,
     reads,
     state,

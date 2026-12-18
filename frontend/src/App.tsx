@@ -35,6 +35,7 @@ import { commandForKey } from "./workspace/commands";
 import { Modal } from "./ui/ReviewDialog";
 import { ResizeHandle } from "./ui/ResizeHandle";
 import brandIcon from "../../build/branding/kubesift.svg?url";
+import { ActionReview } from "./ai/ActionReview";
 import { InvestigationPanel } from "./ai/InvestigationPanel";
 import { useLogSessions } from "./sessions/useLogSessions";
 import { PodLogs } from "./sessions/PodLogs";
@@ -1034,6 +1035,10 @@ export default function App() {
             />
           )}
           <InvestigationPanel
+            onResults={() => {
+              operationResults.refresh();
+              setResultsOpen(true);
+            }}
             visible={aiOpen}
             expanded={expanded}
             onExpand={(on) => setChatMode(on ? "expanded" : "sidebar")}
@@ -1068,6 +1073,15 @@ export default function App() {
           />
         </div>
       </div>
+      {chat.action && chat.current && (
+        <ActionReview
+          key={chat.action.stepID}
+          step={chat.action}
+          cluster={chat.current.view.target.cluster.context}
+          onClose={chat.closeAction}
+          onResult={operationResults.refresh}
+        />
+      )}
       {manageTarget && (
         <AssignmentDialog
           controller={aiSettings}

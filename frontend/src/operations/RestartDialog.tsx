@@ -4,6 +4,7 @@ Used by: The workload Overview header.
 Responsibilities: Show the frozen target, exact annotation change and controller impact.
 Important: A successful submission only proves that Kubernetes accepted the patch.
 */
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { message } from "../connections/api";
 import { Modal } from "../ui/ReviewDialog";
@@ -98,11 +99,13 @@ export function RestartEvidence({ review }: { review: RestartPreview }) {
 }
 
 export function RestartDialog({
+  adapter,
   source,
   cluster,
   onDismiss,
   onExecute,
 }: {
+  adapter?: ActionAdapter;
   source: ResourceDetail;
   cluster: string;
   onDismiss: () => void;
@@ -113,7 +116,7 @@ export function RestartDialog({
     sourceVersion: source.resourceVersion,
     cluster,
   }));
-  const [owner] = useState(() => reviewOwner(revokeRestart));
+  const [owner] = useState(() => reviewOwner(adapter?.revoke ?? revokeRestart));
   const { abandon } = owner;
   const [review, setReview] = useState<RestartPreview>();
   const [error, setError] = useState("");
@@ -140,7 +143,7 @@ export function RestartDialog({
     setError("");
     setAck("");
     owner.prepare(
-      prepareRestart({ resource: target.resource, sourceVersion: target.sourceVersion }),
+      (adapter?.prepareRestart ?? prepareRestart)({ resource: target.resource, sourceVersion: target.sourceVersion }),
       (value) => {
         setReview(value);
         setLoading(false);

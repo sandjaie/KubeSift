@@ -4,6 +4,7 @@ Used by: The workload Revisions detail section.
 Responsibilities: Run dry-run, show strategy notices and confirm a single token.
 Important: The current workload and historical source are fixed for the life of the dialog.
 */
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { message } from "../connections/api";
 import { Modal } from "../ui/ReviewDialog";
@@ -21,23 +22,25 @@ function Diff({ before, after }: { before: string; after: string }) {
 }
 
 export function RollbackDialog({
+  adapter,
   request,
   context,
   onClose,
   onConfirm,
 }: {
+  adapter?: ActionAdapter;
   request: RollbackRequest;
   context: string;
   onClose: () => void;
   onConfirm: (token: string) => void;
 }) {
-  const [owner] = useState(() => reviewOwner(revokeRollback));
+  const [owner] = useState(() => reviewOwner(adapter?.revoke ?? revokeRollback));
   const [preview, setPreview] = useState<RollbackPreview>();
   const [error, setError] = useState("");
   useLayoutEffect(() => {
-    owner.prepare(prepareRollback(request), setPreview, (failure) => setError(message(failure)));
+    owner.prepare((adapter?.prepareRollback ?? prepareRollback)(request), setPreview, (failure) => setError(message(failure)));
     return owner.abandon;
-  }, [owner, request]);
+  }, [owner, request, adapter]);
 
   useEffect(() => {
     if (!preview) return;

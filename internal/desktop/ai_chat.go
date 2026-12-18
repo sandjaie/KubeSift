@@ -27,6 +27,7 @@ func (s *AIService) chatStore() (*ai.Chats, error) {
 		if x := s.explorer; x != nil && x.core != nil {
 			s.chats.SetActionObserver(actionObserver{x})
 			s.chats.SetAgentAccess(agentAccess{inv.NewReader(x.core.kube, x.core.helm), x})
+			s.chats.EnableWorkloadReviews()
 		}
 	}
 	return s.chats, nil

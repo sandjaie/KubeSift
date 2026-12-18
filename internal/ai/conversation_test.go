@@ -313,3 +313,86 @@ func TestTurnRetryActions(t *testing.T) {
 		})
 	}
 }
+
+func TestOperatorJourney(t *testing.T) {
+	for _, ep := range []Endpoint{claude, {"openai", providers["openai"].base, "bearer"}, {"openrouter", providers["openrouter"].base, "bearer"}} {
+		t.Run(string(ep.Provider), func(t *testing.T) {
+			a, _, s, c := chatFixture(t)
+			change := save(c, "synthetic-test")
+			change.ProfileID = c.DefaultID
+			change.Draft.Endpoint = ep
+			apply(t, s, change)
+			reader := restartReader{&agentFixtureAccess{ctx: t.Context()}, nil}
+			a.SetAgentAccess(reader)
+			a.SetActionObserver(&fixtureObserver{effect: "observed", detail: "desired 2, ready 1"})
+			a.EnableWorkloadReviews()
+			v, e := a.New(ChatTarget{Cluster: identity.Target})
+			if e != nil {
+				t.Fatal(e)
+			}
+			q := Investigation{ThreadID: v.ThreadID, Model: "model", Question: "How do I fix this?"}
+			q.Scope.Connection = model.ConnectionRef{ID: "local", Generation: 1}
+			q.Scope.Namespace = "shop"
+			q.Scope.Selection = &kube.ResourceRef{Connection: q.Scope.Connection, APIVersion: "apps/v1", Kind: "Deployment", Namespace: "shop", Name: "checkout", UID: "one"}
+			next := `{"goal":"Restore checkout","steps":["Scale checkout","Restart checkout"],"current":1,"reason":"Count confirmed. A restart needs separate approval.","action":"restart","ref":"selected"}`
+			replies := []string{restartReply(ep, "Inspect the replica count."), proposalStream(ep.Provider, scaleArgs, false),
+				strings.Replace(proposalStream(ep.Provider, next, false), `"change"`, `"second"`, 1), restartReply(ep, ""), restartReply(ep, "Still unresolved [E2]")}
+			var requests []string
+			s.transport = transport(func(r *http.Request) (*http.Response, error) {
+				body, _ := io.ReadAll(r.Body)
+				requests = append(requests, string(body))
+				if len(requests) > len(replies) {
+					return nil, invalidCall
+				}
+				return sse(replies[len(requests)-1]), nil
+			})
+			startAgent(t, a, q)
+			a.workers.Wait()
+			if got := settled(t, a, q.ThreadID); got.Turns[0].Run.Plan != nil || reader.reads.Load() != 0 {
+				t.Fatal("advice started work")
+			}
+			q.Question = "Fix checkout"
+			startAgent(t, a, q)
+			first := waitPlan(t, a, q.ThreadID, 1)
+			if first.RemainingCalls != 7 {
+				t.Fatal(first)
+			}
+			var writes int
+			key := first.Plan.Key
+			handle, e := a.BindReview(key, NativeReview{Token: "private-preview", Action: "scale", ExpiresAt: time.Now().Add(time.Minute), Revoke: func() {}})
+			if e != nil {
+				t.Fatal(e)
+			}
+			if _, e = a.ClaimReview(key, handle); e != nil {
+				t.Fatal(e)
+			}
+			writes++
+			if e = a.RecordAction(key, Receipt{Action: "scale", ResultID: "private-result", State: "accepted"}); e != nil {
+				t.Fatal(e)
+			}
+			second := waitPlan(t, a, q.ThreadID, 2)
+			if second.RemainingCalls != 5 || len(second.Plan.Steps) != 3 || second.Plan.Steps[0].Effect != "observed" || second.Plan.Steps[1].State != "Skipped" {
+				t.Fatal(second.Plan)
+			}
+			if e = a.DismissReview(second.Plan.Key, true); e != nil {
+				t.Fatal(e)
+			}
+			if _, e = a.ClaimReview(second.Plan.Key, handle); e == nil {
+				writes++
+			}
+			a.workers.Wait()
+			end := settled(t, a, q.ThreadID)
+			if writes != 1 || reader.reads.Load() != 1 || len(requests) != 5 || end.Problem != "" || end.Turns[1].Run.Plan.State != "Rejected" {
+				t.Fatal(writes, reader.reads.Load(), end.Problem)
+			}
+			for _, body := range requests {
+				if strings.Contains(body, "private-") || strings.Contains(body, handle) || !strings.Contains(body, "propose_change") || !strings.Contains(body, "native confirmation") {
+					t.Fatal("missing safeguards or leaked native state")
+				}
+			}
+			if !strings.Contains(requests[2], "desired 2, ready 1") || !strings.Contains(requests[3], "declined") {
+				t.Fatal("missing fresh evidence or decision")
+			}
+		})
+	}
+}

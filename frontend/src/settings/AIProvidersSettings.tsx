@@ -5,6 +5,7 @@ Responsibilities: Show defaults, cleanup warnings and explicit changes.
 Important: Default changes always review the captured assignments.
 */
 import { useState } from "react";
+import { responsibility } from "../ai/OperatorPlan";
 import type { AIController } from "../ai/useAISettings";
 import type { AIView } from "../../bindings/internal/desktop/models";
 import type { Profile } from "../../bindings/internal/ai/models";
@@ -35,6 +36,7 @@ export function AIProvidersSettings({ controller: c }: { controller: AIControlle
           : "Your first profile becomes the application default."}{" "}
         API keys are stored in macOS Keychain.
       </p>
+      <p className="muted">{responsibility}</p>
       {(error || c.error) && (
         <p role="alert">
           {c.error || error}{" "}

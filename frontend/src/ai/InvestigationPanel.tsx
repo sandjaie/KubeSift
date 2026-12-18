@@ -24,6 +24,7 @@ export function InvestigationPanel({
   expanded = false,
   onExpand,
   onClose,
+  onResults,
   onSettings,
   onRecover,
   chat,
@@ -33,6 +34,7 @@ export function InvestigationPanel({
   expanded?: boolean;
   onExpand?: (expanded: boolean) => void;
   onClose: () => void;
+  onResults?: () => void;
   onSettings: () => void;
   onRecover?: (action: string) => void;
   chat: ChatController;
@@ -366,7 +368,7 @@ export function InvestigationPanel({
                     <ChatMessage turn={turn} cite={(id) => void chat.showEvidence(turn.requestID, id)} />
                     <div className="chat-footnote">
                       {turn.investigation ? (
-                        <RunActivity turn={turn} chat={chat} />
+                        <RunActivity turn={turn} chat={chat} onResults={onResults} />
                       ) : (
                         <>
                           {turn.status === "complete" && <small>No live evidence used</small>}
@@ -500,7 +502,7 @@ export function InvestigationPanel({
                 </div>
                 <small className="chat-notice">
                   {chat.reads && profile
-                    ? `Read-only · Shares evidence with ${profile.name}, including names in scope. Keep secrets out of chat.`
+                    ? `Each change needs approval. Shares evidence with ${profile.name}, including names in scope. Keep secrets out of chat.`
                     : `${profile ? profile.name + " · " : ""}No cluster reads. Keep secrets out of chat.`}
                 </small>
               </div>
