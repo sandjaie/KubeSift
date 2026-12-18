@@ -4,7 +4,7 @@ Updated 2026-12-18. Current integration branch is `develop`.
 
 ## Phase 2A.4 · Sift Operator
 
-- [Approved design](../../docs/superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md) · [Approval flow](../../docs/architecture/ai/tools.html#operator) · [Implementation plan](../../docs/superpowers/plans/2026-12-18-phase-2a4-sift-operator.md). PR 2A.4-1 on `feature/phase-2a4-1-sift-workloads` from `c83a63c`. Tasks 1–2 passed proposal, reference, single-use claim and AI race tests. Native proposals remain disabled. Next is Task 3.
+- [Approved design](../../docs/superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md) · [Approval flow](../../docs/architecture/ai/tools.html#operator) · [Implementation plan](../../docs/superpowers/plans/2026-12-18-phase-2a4-sift-operator.md). PR 2A.4-1 on `feature/phase-2a4-1-sift-workloads` from `c83a63c`. Tasks 1–3 passed proposal, reference, single-use claim, native workload and race tests. Bindings generated. Native proposals remain disabled until Task 5. Next is Task 4.
 - [Three sequential PRs](../../docs/roadmap/roadmap.html#phase-2a4) · 2A.4-1 workload actions and plan review, 2A.4-2 configuration and diagnostic excerpts, 2A.4-3 node, Helm and OpenShift operations. Each requires separate verification and independent review.
 
 ## Phase 2A.3.1 · Sift in Ask AI

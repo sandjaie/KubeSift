@@ -60,6 +60,7 @@ type ReviewTarget struct {
 }
 
 type NativeReview struct {
+	PreviewID     string
 	Action, Token string
 	ExpiresAt     time.Time
 	Revoke        func()
@@ -72,13 +73,14 @@ type Receipt struct {
 }
 
 type decision struct {
-	worker  *agentWorker
-	target  ReviewTarget
-	ready   chan Receipt
-	handle  string
-	review  NativeReview
-	expiry  *time.Timer
-	claimed bool
+	previewID string
+	worker    *agentWorker
+	target    ReviewTarget
+	ready     chan Receipt
+	handle    string
+	review    NativeReview
+	expiry    *time.Timer
+	claimed   bool
 }
 
 func (d *decision) detach() func() {
@@ -157,10 +159,11 @@ func (a *Chats) BindReview(k PlanKey, r NativeReview) (string, error) {
 	var handle string
 	var old func()
 	err := a.withReview(k, func(d *decision, p *PlanView) error {
-		if r.Token == "" || r.Action != p.Action || r.Revoke == nil || !time.Now().Before(r.ExpiresAt) {
+		if d.previewID != r.PreviewID || r.Token == "" || r.Action != p.Action || r.Revoke == nil || !time.Now().Before(r.ExpiresAt) {
 			return reviewAgain
 		}
 		old = d.detach()
+		d.previewID = ""
 		handle = model.ID()
 		d.handle, d.review = handle, r
 		d.expiry = time.AfterFunc(time.Until(r.ExpiresAt), func() {
@@ -315,5 +318,37 @@ func (w *agentWorker) propose(q Proposal) ([]byte, error) {
 			w.rejected[key] = true
 		}
 		return json.Marshal(wire{"action": q.Action, "state": result.State})
+	}
+}
+
+// BeginPreview invalidates earlier preparations even when their dry runs
+// finish out of order. Only the matching completion may attach a token.
+func (a *Chats) BeginPreview(k PlanKey) (string, error) {
+	a.mu.Lock()
+	d, p := a.pendingLocked(k)
+	if d == nil || !p.CanReview || d.claimed {
+		a.mu.Unlock()
+		return "", reviewAgain
+	}
+	revoke := d.detach()
+	id := model.ID()
+	d.previewID = id
+	a.mu.Unlock()
+	if revoke != nil {
+		revoke()
+	}
+	return id, nil
+}
+
+func (a *Chats) RevokePreview(k PlanKey, handle string) {
+	a.mu.Lock()
+	d, _ := a.pendingLocked(k)
+	var revoke func()
+	if d != nil && handle != "" && d.handle == handle {
+		revoke = d.detach()
+	}
+	a.mu.Unlock()
+	if revoke != nil {
+		revoke()
 	}
 }

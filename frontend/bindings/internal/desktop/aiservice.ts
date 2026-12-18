@@ -35,6 +35,10 @@ export function CheckTurn(q: ai$0.TurnInput): $CancellablePromise<ai$0.TurnState
   return $Call.ByID(1584437672, q);
 }
 
+export function ConfirmAction(k: ai$0.PlanKey, handle: string, ack: string): $CancellablePromise<$models.ActionResult> {
+  return $Call.ByID(511101345, k, handle, ack);
+}
+
 export function DecideRead(id: string, req: string, decision: string, allow: boolean): $CancellablePromise<void> {
   return $Call.ByID(1051853869, id, req, decision, allow);
 }
@@ -45,6 +49,10 @@ export function DeleteChat(id: string): $CancellablePromise<void> {
 
 export function DiscoverAIModels(id: string, q: ai$0.DiscoveryRequest): $CancellablePromise<ai$0.Catalog> {
   return $Call.ByID(1284847026, id, q);
+}
+
+export function DismissAction(k: ai$0.PlanKey, reject: boolean): $CancellablePromise<void> {
+  return $Call.ByID(1635097293, k, reject);
 }
 
 export function Evidence(id: string, req: string, eid: string): $CancellablePromise<ai$0.EvidenceView> {
@@ -63,8 +71,16 @@ export function NewChat(target: ai$0.ChatTarget): $CancellablePromise<ai$0.ChatV
   return $Call.ByID(1069110819, target);
 }
 
+export function OpenAction(k: ai$0.PlanKey): $CancellablePromise<$models.ActionSeed> {
+  return $Call.ByID(766015095, k);
+}
+
 export function OpenChat(target: ai$0.ChatTarget): $CancellablePromise<ai$0.ChatView> {
   return $Call.ByID(1649904291, target);
+}
+
+export function PrepareAction(id: string, k: ai$0.PlanKey, $in: $models.ActionInput): $CancellablePromise<$models.ActionPreview> {
+  return $Call.ByID(875036010, id, k, $in);
 }
 
 export function PrepareTurn(q: ai$0.TurnInput): $CancellablePromise<ai$0.TurnReview> {
@@ -73,6 +89,10 @@ export function PrepareTurn(q: ai$0.TurnInput): $CancellablePromise<ai$0.TurnRev
 
 export function RenameChat(id: string, title: string): $CancellablePromise<ai$0.ThreadSummary> {
   return $Call.ByID(664417793, id, title);
+}
+
+export function RevokeAction(k: ai$0.PlanKey, handle: string): $CancellablePromise<void> {
+  return $Call.ByID(2377327669, k, handle);
 }
 
 export function SentChat(id: string, req: string): $CancellablePromise<ai$0.Payload> {

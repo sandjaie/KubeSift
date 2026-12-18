@@ -177,3 +177,32 @@ func TestOperatorClaimRaceDismiss(t *testing.T) {
 		t.Fatal("unclaimed review leaked")
 	}
 }
+
+func TestOperatorClaimRaceReplacement(t *testing.T) {
+	a, q := operatorFixture(t, proposalStream("claude", scaleArgs, false))
+	k := waitPlan(t, a, q.ThreadID, 1).Plan.Key
+	var revoked atomic.Int32
+	first, e := a.BeginPreview(k)
+	if e != nil {
+		t.Fatal(e)
+	}
+	second, e := a.BeginPreview(k)
+	if e != nil {
+		t.Fatal(e)
+	}
+	old := testReview(&revoked)
+	old.PreviewID = first
+	if _, e := a.BindReview(k, old); e == nil || revoked.Load() != 1 {
+		t.Fatal("late preparation")
+	}
+	current := testReview(&revoked)
+	current.PreviewID = second
+	h, e := a.BindReview(k, current)
+	if e != nil {
+		t.Fatal(e)
+	}
+	a.RevokePreview(k, h)
+	if _, e := a.ClaimReview(k, h); e == nil || revoked.Load() != 2 {
+		t.Fatal("revoked after edit")
+	}
+}

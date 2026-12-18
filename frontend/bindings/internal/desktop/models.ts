@@ -15,7 +15,13 @@ import * as ai$0 from "../ai/models.js";
 import * as config$0 from "../config/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as kube$0 from "../kube/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as model$0 from "../model/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as operation$0 from "../operation/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as session$0 from "../session/models.js";
@@ -36,6 +42,33 @@ export interface AIView {
   rows: AIRow[] | null;
   unavailable: AIRow[] | null;
   warnings: string[] | null;
+}
+
+export interface ActionInput {
+  scale?: operation$0.ScaleRequest | null;
+  restart?: operation$0.RestartRequest | null;
+  rollback?: operation$0.RollbackRequest | null;
+  delete?: operation$0.DeleteRequest | null;
+}
+
+export interface ActionPreview {
+  scale?: operation$0.ScalePreview | null;
+  restart?: operation$0.RestartPreview | null;
+  rollback?: operation$0.RollbackPreview | null;
+  delete?: operation$0.DeletePreview | null;
+}
+
+export interface ActionResult {
+  scale?: operation$0.ScaleResult | null;
+  operation?: operation$0.OperationResult | null;
+}
+
+export interface ActionSeed {
+  action: string;
+  resource: kube$0.ResourceRef;
+  version: string;
+  replicas?: number | null;
+  revision?: number | null;
 }
 
 export interface FixtureTarget {
