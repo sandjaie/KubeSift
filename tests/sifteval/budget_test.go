@@ -62,10 +62,23 @@ func TestBudgetLimits(t *testing.T) {
 			t.Fatal("duplicate ID")
 		}
 	}
-	r := testRequest("extra", 2)
-	r.Rates.Units = 2
-	if _, e := b.Reserve(r); e == nil {
+	// Each positive input and output rounds to at least one micro-dollar.
+	// Reopen at the exact cap with no pinned rates, then test a one-unit overrun independently.
+	b.Close()
+	b = startBudget(t, dir, 3, balance)
+	if _, e := b.Reserve(testRequest("extra", 2)); e == nil {
 		t.Fatal("over total")
+	}
+	almost := startBudget(t, t.TempDir(), 1, Balance{Initial: true})
+	tk, e := almost.Reserve(testRequest("pending", 3999999))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = almost.Finish(tk, Usage{}, "cancelled"); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = almost.Reserve(testRequest("one-over", 2)); e == nil {
+		t.Fatal("accepted one micro over ceiling")
 	}
 }
 func TestBudgetRecovery(t *testing.T) {

@@ -61,7 +61,11 @@ func TestSiftFixtureSafety(t *testing.T) {
 				if i.cleanup(ctx) == nil {
 					t.Fatal("unsafe cleanup")
 				}
-			} else if validTarget("a", name, host, marker) == nil && i.createNamespace(ctx) == nil {
+			} else if bad != "collision" {
+				if validTarget("a", name, host, marker) == nil {
+					t.Fatal("accepted unsafe target")
+				}
+			} else if i.createNamespace(ctx) == nil {
 				t.Fatal("unsafe setup")
 			}
 			for _, a := range c.Actions() {

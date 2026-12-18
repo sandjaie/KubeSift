@@ -69,6 +69,54 @@ func TestEvaluationRounds(t *testing.T) {
 	complete := func(s string) string {
 		return strings.Replace(s, "data: [DONE]", "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":2}}\n\ndata: [DONE]", 1)
 	}
+	t.Run("turn and follow-up", func(t *testing.T) {
+		g := roundGuard
+		defer func() { roundGuard = g }()
+		ledger := startEvaluationLedger(t)
+		roundGuard = &evaluation{budget: ledger, config: g.config, synthetic: true}
+		a, _, svc, cfg := chatFixture(t)
+		x := save(cfg, "synthetic-test")
+		x.ProfileID = cfg.DefaultID
+		x.Draft.Endpoint = ep
+		apply(t, svc, x)
+		reader := siftReader{&agentFixtureAccess{ctx: t.Context()}, siftInputs["image-full"]}
+		a.SetAgentAccess(reader)
+		q := siftQuestion(t, a, ChatTarget{Cluster: identity.Target}, "local", "Pod", "test", "Inspect this selection")
+		q.Model = evalModel
+		var bodies []string
+		svc.transport = transport(func(r *http.Request) (*http.Response, error) {
+			raw, _ := io.ReadAll(r.Body)
+			bodies = append(bodies, string(raw))
+			if b := ledger.Balance(); b.Sequence != int64(len(bodies)) || b.Pending != 318432 {
+				t.Error("missing ticket", b)
+			}
+			answer := "Observation [E1]"
+			if len(bodies) == 1 {
+				answer = ""
+			}
+			return sse(complete(restartReply(ep, answer))), nil
+		})
+		for n := 0; n < 2; n++ {
+			input := turnInput(a, q)
+			input.Depth = "quick"
+			runTurn(t, a, input)
+			a.workers.Wait()
+			v := settled(t, a, q.ThreadID)
+			if len(v.Turns) != n+1 || v.Turns[n].Status != "complete" || len(bodies) != 2+n {
+				t.Fatal("incomplete turn", n, len(bodies), v.Problem)
+			}
+			for j := 0; j < 2-n; j++ {
+				sent, e := a.SentStep(q.ThreadID, v.Turns[n].RequestID, j)
+				if e != nil || sent.Body != bodies[2*n+j] {
+					t.Fatal("screened body mismatch")
+				}
+			}
+			q.Question = "Explain that observation"
+		}
+		if b := ledger.Balance(); b.Sequence != 3 || b.Settled != 54 || b.Pending != 0 || !strings.Contains(bodies[1], "E1") || !strings.Contains(bodies[2], "Explain that observation") {
+			t.Fatal("missing follow-up", b)
+		}
+	})
 	for n, mode := range []roundMode{roundTools, roundTools, roundFinal} {
 		answer := ""
 		if n == 2 {
@@ -121,4 +169,17 @@ func TestEvaluationRounds(t *testing.T) {
 		}
 	}
 	t.Fatal("unbounded dispatch")
+}
+
+func startEvaluationLedger(t *testing.T) *sifteval.Budget {
+	dir := t.TempDir()
+	if e := os.Chmod(dir, 0700); e != nil {
+		t.Fatal(e)
+	}
+	b, e := sifteval.OpenBudget(dir, 1, sifteval.Balance{Initial: true})
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { b.Close() })
+	return b
 }
