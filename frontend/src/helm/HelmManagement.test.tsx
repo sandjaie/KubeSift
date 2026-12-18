@@ -202,3 +202,51 @@ test("results retain the captured target after dialog navigation", async () => {
   expect(host.textContent).toContain("Helm action completed");
   expect(bridge.helmManagementAPI.ExecuteHelmAction).not.toHaveBeenCalled();
 });
+
+test("retains native Helm progress after chat Stop", async () => {
+  const adapter = { revoke: vi.fn(), prepareHelm: vi.fn(), readHelm: vi.fn(), reviseHelm: vi.fn() };
+  const cancelHelmAction = bridge.helmManagementAPI.CancelHelmAction;
+  cancelHelmAction.mockResolvedValue(undefined);
+  const result = {
+    id: "running",
+    target,
+    action: "upgrade",
+    contextName: "test",
+    state: "running",
+    stage: "Waiting",
+    startedAt: "",
+    finishedAt: null,
+    observed: null,
+    problem: null,
+  };
+  bridge.helmManagementAPI.ListHelmResults.mockResolvedValue([result]);
+  await act(async () =>
+    root.render(
+      <HelmActionDialog
+        adapter={adapter}
+        action="upgrade"
+        target={target}
+        revision={current}
+        valid
+        contextLabel="test"
+        onClose={vi.fn()}
+        onConfirm={confirm}
+      />,
+    ),
+  );
+  await prepare();
+  expect(bridge.prepareHelmReview.mock.calls[0][1]).toBe(adapter);
+  expect(bridge.prepareHelmReview.mock.calls[0][2]).toEqual({ head: current, digest: "sha256:chart" });
+  await act(async () => button("Confirm upgrade").click());
+  expect(confirm).toHaveBeenCalledExactlyOnceWith("review");
+  function Progress() {
+    const status = useHelmOperationResults();
+    return (
+      <HelmOperationResults {...status} onRefresh={status.refresh} onCancel={status.cancel} canOpen={() => false} onTarget={vi.fn()} />
+    );
+  }
+  await act(async () => root.render(<Progress />));
+  expect(cancelHelmAction).not.toHaveBeenCalled();
+  await act(async () => button("Cancel Helm operation").click());
+  expect(cancelHelmAction).toHaveBeenCalledExactlyOnceWith("running");
+});

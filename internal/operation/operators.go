@@ -451,6 +451,9 @@ func (s *CreateService) ExecuteOperator(action, token, ack string) (OperationRes
 	result.State = "unknown"
 	result.Problem = &model.Problem{Code: "uncertain", Message: "Inspect the reviewed Operator resources before another action."}
 	if err == nil && c.matches(raw) {
+		if action == "install-operator" {
+			result.Resource.UID, _, _ = c.addr.ReadIdentity(raw)
+		}
 		result.State = "accepted"
 		result.Problem = nil
 	}

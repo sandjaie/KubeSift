@@ -15,6 +15,12 @@ import * as ai$0 from "../ai/models.js";
 import * as config$0 from "../config/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as helmmanager$0 from "../helmmanager/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as helmreader$0 from "../helmreader/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as kube$0 from "../kube/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -52,6 +58,12 @@ export interface ActionDraft {
 }
 
 export interface ActionInput {
+  build?: operation$0.BuildActionRequest | null;
+  operator?: operation$0.OperatorRequest | null;
+  project?: operation$0.ProjectFields | null;
+  route?: operation$0.RouteRequest | null;
+  helm?: HelmInput | null;
+  node?: operation$0.NodeRequest | null;
   edit?: operation$0.EditRequest | null;
   apply?: operation$0.ApplyRequest | null;
   create?: operation$0.CreateRequest | null;
@@ -62,6 +74,10 @@ export interface ActionInput {
 }
 
 export interface ActionPreview {
+  project?: operation$0.ProjectRequestPreview | null;
+  workflow?: operation$0.WorkflowPreview | null;
+  helm?: helmmanager$0.Review | null;
+  node?: operation$0.NodePreview | null;
   edit?: operation$0.EditPreview | null;
   apply?: operation$0.ApplyReview | null;
   create?: operation$0.CreatePreview | null;
@@ -72,12 +88,17 @@ export interface ActionPreview {
 }
 
 export interface ActionResult {
+  helm?: helmmanager$0.Result | null;
   apply?: operation$0.ApplyExecution | null;
   scale?: operation$0.ScaleResult | null;
   operation?: operation$0.OperationResult | null;
 }
 
 export interface ActionSeed {
+  removalID?: string;
+  project?: kube$0.Project | null;
+  workflow?: kube$0.WorkflowItem | null;
+  query?: kube$0.WorkflowQuery | null;
   desired?: number | null;
   action: string;
   resource: kube$0.ResourceRef;
@@ -91,6 +112,12 @@ export interface FixtureTarget {
   cluster: string;
   endpoint: string;
   uid: string;
+}
+
+export interface HelmInput {
+  request: helmmanager$0.PrepareRequest;
+  head: helmreader$0.RecordRef | null;
+  digest: string;
 }
 
 export interface RuntimeStats {

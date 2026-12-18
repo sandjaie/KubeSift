@@ -9,9 +9,14 @@ package kube
 import (
 	"context"
 	"encoding/json"
-	"github.com/sandjaie/KubeSift/internal/model"
+	"errors"
+	"net/http"
 	"slices"
 	"time"
+
+	"github.com/sandjaie/KubeSift/internal/model"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 var workflowAPIs = []apiResource{
@@ -107,6 +112,10 @@ func (s *Service) ReadWorkflow(ctx context.Context, q WorkflowQuery) (WorkflowPa
 	verify := func() error {
 		if q.ProjectUID != "" {
 			p, err := s.ReadProject(ctx, q.Connection, q.Namespace, q.ProjectUID)
+			var problem *model.Problem
+			if errors.As(err, &problem) && problem.Code == "not_found" {
+				return model.Fail("project_unavailable", "The original Project is unavailable")
+			}
 			if err != nil {
 				return err
 			}
@@ -129,7 +138,22 @@ func (s *Service) ReadWorkflow(ctx context.Context, q WorkflowQuery) (WorkflowPa
 	req := api.read(client, q.Namespace, q.Name)
 	var rows []json.RawMessage
 	if q.Name != "" {
-		raw, err := req.Do(ctx).Raw()
+		var code int
+		raw, err := req.Do(ctx).StatusCode(&code).Raw()
+		if err != nil && (code == http.StatusNotFound || apierrors.IsNotFound(err)) {
+			// Only an object-specific Status proves absence. An API or proxy can
+			// return the same HTTP code when the entire route is unavailable.
+			var status metav1.Status
+			if code != http.StatusNotFound || json.Unmarshal(raw, &status) != nil || status.APIVersion != "v1" || status.Kind != "Status" ||
+				status.Status != metav1.StatusFailure || status.Code != http.StatusNotFound || status.Reason != metav1.StatusReasonNotFound ||
+				status.Details == nil || status.Details.Group != api.group || status.Details.Kind != api.plural || status.Details.Name != q.Name {
+				return out, model.Fail("unverified", "Cannot verify whether the original resource is absent")
+			}
+			if e := verify(); e != nil {
+				return out, e
+			}
+			return out, model.Fail("not_found", "Resource not found")
+		}
 		if err != nil {
 			return out, readError(ctx, err)
 		}
@@ -195,4 +219,34 @@ func workflowFields(api apiResource, raw []byte) (any, error) {
 		return projectOLMv1(raw)
 	}
 	return projectOperator(api.kind, raw)
+}
+
+// CachedPlatform returns only previously discovered APIs for the exact
+// connection. Preparing an AI request must not start new cluster reads.
+func (s *Service) CachedPlatform(ref model.ConnectionRef) (ProjectCapabilities, WorkflowDiscovery) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var p ProjectCapabilities
+	w := WorkflowDiscovery{BuildActions: map[string]bool{}}
+	cache := s.discovery[ref]
+	if cache == nil || time.Since(cache.groups.FetchedAt) >= catalogTTL {
+		return p, w
+	}
+	for k, v := range cache.versions {
+		if time.Since(v.catalog.FetchedAt) >= catalogTTL {
+			continue
+		}
+		if k.group == ProjectGroup && k.version == "v1" {
+			p = projectCapabilities(v.catalog)
+		}
+		for _, d := range v.catalog.Resources {
+			if slices.Contains(workflowAPIs, d.api()) {
+				w.Resources = append(w.Resources, d)
+			}
+		}
+		for name, enabled := range v.catalog.buildActions {
+			w.BuildActions[name] = enabled
+		}
+	}
+	return p, w
 }

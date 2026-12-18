@@ -19,7 +19,7 @@ import (
 
 func (in ActionInput) count() int {
 	count := 0
-	for _, present := range []bool{in.Scale != nil, in.Restart != nil, in.Rollback != nil, in.Delete != nil, in.Edit != nil, in.Create != nil, in.Apply != nil} {
+	for _, present := range []bool{in.Build != nil, in.Operator != nil, in.Route != nil, in.Project != nil, in.Helm != nil, in.Node != nil, in.Scale != nil, in.Restart != nil, in.Rollback != nil, in.Delete != nil, in.Edit != nil, in.Create != nil, in.Apply != nil} {
 		if present {
 			count++
 		}
@@ -101,7 +101,31 @@ func executeWorkload(x *ExplorerService, r ai.NativeReview, ack string) (ActionR
 	if r.DraftID != "" {
 		defer x.closeConfiguration(r.Action, r.DraftID)
 	}
+	if r.Preflight != nil {
+		if e := r.Preflight(); e != nil {
+			r.Revoke()
+			return failed(e)
+		}
+	}
 	switch r.Action {
+	case "start-build", "rebuild", "cancel-build":
+		result, err = x.ExecuteBuildAction(r.Action, r.Token, ack)
+	case "install-operator", "approve-plan", "remove-subscription", "remove-csv":
+		result, err = x.ExecuteOperator(r.Action, r.Token, ack)
+	case "request-project":
+		result, err = x.ExecuteProjectRequest(r.Token, ack)
+	case "delete-project":
+		result, err = x.ExecuteDelete(r.Token, ack)
+	case "create-route", "edit-route", "delete-route":
+		result, err = x.ExecuteRoute(r.Action, r.Token, ack)
+	case "helm-install", "helm-upgrade", "helm-rollback", "helm-uninstall":
+		defer x.DiscardHelmDraft(r.Token)
+		h, e := x.core.helmManagement.ExecuteReviewed(r.Token)
+		if e != nil {
+			return failed(e)
+		}
+		receipt.Helm, receipt.ResultID, receipt.State = r.Helm, h.ID, h.State
+		return ActionResult{Helm: &h}, receipt, nil
 	case "edit":
 		result, err = x.ExecuteEdit(r.Token)
 	case "create":
@@ -120,6 +144,8 @@ func executeWorkload(x *ExplorerService, r ai.NativeReview, ack string) (ActionR
 		}
 		receipt.ResultID, receipt.State = v.OperationID, v.State
 		return ActionResult{Scale: &v}, receipt, nil
+	case "cordon", "uncordon", "drain":
+		result, err = x.ExecuteNodeAction(r.Token, ack)
 	case "restart":
 		result, err = x.ExecuteRestart(r.Token, ack)
 	case "delete":

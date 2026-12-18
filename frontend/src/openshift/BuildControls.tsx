@@ -4,6 +4,7 @@ Used by: The OpenShift Builds workspace.
 Responsibilities: Keep imperative actions separate from explicitly opened log sessions.
 Important: Unmount cancels pending reads, revokes review and closes the stream.
 */
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import { useState, useRef, useEffect } from "react";
 import { api, message } from "../connections/api";
 import type { WorkflowItem, WorkflowQuery, APIResourceDescriptor } from "../../bindings/internal/kube/models";
@@ -101,7 +102,8 @@ export function BuildControls({
     </>
   );
 }
-function BuildReview({
+export function BuildReview({
+  adapter,
   action,
   item,
   target,
@@ -113,26 +115,31 @@ function BuildReview({
   target: WorkflowQuery;
   submit: SubmitWorkflow;
   close: () => void;
+  adapter?: Pick<ActionAdapter, "prepareBuild" | "revoke">;
 }) {
+  const revoke =
+    adapter?.revoke ??
+    ((token: string) => {
+      void api.RevokeBuildAction(action, token);
+    });
   const [p, set] = useState<WorkflowPreview>(),
     [error, fail] = useState(""),
     [ack, type] = useState("");
   const token = useRef("");
   useEffect(() => {
     let current = true;
-    const req = readRequest((id) =>
-      api.PrepareBuildAction(id, {
-        target: { ...target, name: item.resource.name, uid: item.resource.uid },
-        version: item.version,
-        action,
-      }),
-    );
+    const input = {
+      target: { ...target, name: item.resource.name, uid: item.resource.uid },
+      version: item.version,
+      action,
+    };
+    const req = adapter ? adapter.prepareBuild(input) : readRequest((id) => api.PrepareBuildAction(id, input));
     void req.promise.then(
       (value) => {
         if (current) {
           token.current = value.token;
           set(value);
-        } else void api.RevokeBuildAction(action, value.token);
+        } else revoke(value.token);
       },
       (e) => {
         if (current) fail(message(e));
@@ -141,7 +148,7 @@ function BuildReview({
     return () => {
       current = false;
       req.cancel();
-      if (token.current) void api.RevokeBuildAction(action, token.current);
+      if (token.current) revoke(token.current);
     };
   }, []);
   return (

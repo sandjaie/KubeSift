@@ -97,7 +97,9 @@ def serve(h):
     dry=parse_qs(urlsplit(h.path).query).get("dryRun")==["All"]
     if h.command=="GET":
         if not name:h.reply({"kind":RESOURCES[gv][resource]+"List","apiVersion":gv,"items":[o for (g,r,n,_),o in OBJECTS.items() if (g,r,n)==(gv,resource,ns)]})
-        elif current is None:h.status(404)
+        elif current is None:
+            h.reply({"apiVersion":"v1","kind":"Status","status":"Failure","reason":"NotFound","code":404,
+                     "details":{"group":parts[1],"kind":resource,"name":name}},404)
         elif rest[-1]=="log":
             data=b"2026-11-22T00:00:00Z Synthetic Build output\n";h.send_response(200);h.send_header("Content-Type","text/plain");h.send_header("Content-Length",str(len(data)));h.end_headers();h.wfile.write(data)
         else:h.reply(current)

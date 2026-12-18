@@ -27,6 +27,7 @@ type Observation struct {
 type continuation struct {
 	key     PlanKey
 	binding memoryKey
+	actions []string
 	target  ReviewTarget
 	receipt Receipt
 	plan    PlanView
@@ -48,7 +49,7 @@ func (w *agentWorker) resumeCheck(remaining *int) error {
 		plan.CanContinue = false
 		plan.Detail, plan.EvidenceID, plan.Effect = "", "", ""
 		v.Run.Plan = &plan
-		r.continuation = &continuation{binding: c.binding, target: c.target, receipt: c.receipt}
+		r.continuation = &continuation{binding: c.binding, actions: c.actions, target: c.target, receipt: c.receipt}
 		data, _ := json.Marshal(plan)
 		r.planBytes = len(data)
 		r.bytes += len(data) + 12288

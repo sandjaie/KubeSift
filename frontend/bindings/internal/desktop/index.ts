@@ -22,6 +22,7 @@ export type {
   ActionResult,
   ActionSeed,
   FixtureTarget,
+  HelmInput,
   RuntimeStats,
   ValidationSample,
   ValidationSetup,

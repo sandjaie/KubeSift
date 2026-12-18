@@ -160,3 +160,54 @@ test("Project picker filters locally and verifies even a selected same-name Proj
     vi.unstubAllGlobals();
   }
 });
+
+test("shows project-wide impact before project deletion", async () => {
+  const { ProjectAction } = await import("./ProjectsWorkspace");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div")),
+    root = createRoot(host);
+  const connection = { id: "test", generation: 1 };
+  const resource = { connection, apiVersion: "project.openshift.io/v1", kind: "Project", name: "demo", uid: "bound", namespace: "" };
+  const project = {
+    resource,
+    version: "7",
+    displayName: "",
+    description: "",
+    truncated: false,
+    phase: "Active",
+    createdAt: "",
+    deletingAt: "",
+  };
+  const confirmAction = vi.fn();
+  const adapter = {
+    revoke: vi.fn(),
+    prepareProject: vi.fn(),
+    prepareDelete: vi.fn(() => ({
+      promise: Promise.resolve({ token: "bound", cluster: "test" } as import("../../bindings/internal/operation/models").DeletePreview),
+      cancel: vi.fn(),
+    })),
+  };
+  const button = (s: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === s)!;
+  try {
+    await act(async () =>
+      root.render(
+        <ProjectAction mode="delete" connection={connection} project={project} submit={confirmAction} close={vi.fn()} adapter={adapter} />,
+      ),
+    );
+    expect(host.textContent).toContain("including resources you cannot list");
+    await act(async () => button("Review deletion").click());
+    expect(adapter.prepareDelete).toHaveBeenCalledWith({ resource, sourceVersion: "7" });
+    const input = host.querySelectorAll("input")[1];
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "other");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button("Confirm deletion").click());
+    expect(confirmAction).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+  expect(adapter.revoke).toHaveBeenCalledWith("bound");
+});

@@ -41,6 +41,7 @@ type reviewData struct {
 	source   string
 	sections map[string]string
 	offsets  map[string]map[int]bool
+	read     map[string]bool
 	cancel   context.CancelFunc
 	mapper   meta.RESTMapper
 	declared map[schema.GroupVersionKind]bool
@@ -445,7 +446,14 @@ func (s *Service) ReadReview(ctx context.Context, token, section string, offset 
 	if r == nil || r.cancel != nil || ctx.Err() != nil || !r.offsets[section][offset] {
 		return ReviewSection{}, model.Fail("stale_target", "Review or section cursor is unavailable. Prepare again.")
 	}
-	return sectionChunk(r.sections[section], offset, r.offsets[section])
+	part, err := sectionChunk(r.sections[section], offset, r.offsets[section])
+	if err == nil && part.Done {
+		if r.read == nil {
+			r.read = map[string]bool{}
+		}
+		r.read[section] = true
+	}
+	return part, err
 }
 
 func sectionChunk(text string, offset int, issued map[int]bool) (ReviewSection, error) {

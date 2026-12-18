@@ -309,6 +309,113 @@
         <code>2893f59e66572bbcf44cc6d045666941ce977dbb</code>. The reviewed and merged trees both equal
         <code>db91de7b88d006ec0bfd76ec4f5c216c03cccfbe</code>. The squash parent matches the reviewed base.
       </p>
+      <h2 id="platform">Node maintenance, Helm and OpenShift</h2>
+      <p>
+        Tasks 10–13 on <code>34b14aa</code> through <code>7a97a40</code> passed repeat binding generation with no diff, production build,
+        source descriptions, documentation links, formatting, Go tests and vet, binding normalization, all 273 frontend tests, lint and type
+        checking. All six race suites and five macappstore-tagged suites passed.
+      </p>
+      <p>
+        NodeEvictionProtocol, NodeAdministration, HelmManagement, ProjectsAbsentOnKind and OpenShiftWorkflowContracts all passed without
+        skips. Both approved local kind contexts returned to their original Node inventories. The suites removed their owned namespaces and
+        RBAC objects. A synthetic native drain returned partial progress with a newly blocked Pod. Two observations did not issue another
+        eviction.
+      </p>
+      <p>
+        Kind advertised no Projects, Routes, Builds or OLM. Local OpenShift fixtures covered Project and Route review, Project replacement,
+        forbidden readback, BuildConfig start, Build clone and cancellation, a Manual Subscription and separate InstallPlan approval.
+        Removing a Subscription left the installed CSV for its own confirmation. Stale versions, catalog and removal identifiers failed
+        review. Live OpenShift, real providers and real chart repositories remain unverified.
+      </p>
+      <p>
+        The direct package passed strict signature verification
+        (<code>795a45eed0c95d5fe4b702cfd307cf6f5c97bb5526687459cbe5b8c54e0f6bbc</code>). The signed fixture
+        (<code>f80c98ad2a482169f1ba1d11226d56d6bb1b8c938f771d134b90823ee24b09f8</code>) ran with activation prohibited and its WebView
+        hidden. It used an isolated home, fixture vault, controlled TLS provider and a fixed local chart in place of a system picker. The
+        sandbox copy with App Store entitlements (<code>110701a4a6bfdb213a7d3b1a21d819d7eaeb9be6c6f16997f2651a807c975895</code>) passed
+        signature verification only. No visible rendering, keyboard focus, native file picker or sandbox interaction was tested in this
+        increment.
+      </p>
+      <p>
+        In the dark sidebar on A, editing the override after review replaced the original Helm preview. Individual confirmations produced
+        deployed revisions 1, 2 and 3 for install, upgrade and rollback to revision 1. Uninstall reported the release record absent.
+        Independent reads of the fixture ConfigMap confirmed each change on A and absence on B. The sent views omitted both private override
+        markers.
+      </p>
+      <p>
+        An unmanaged Pod blocked review. With a managed Pod, the disruption budget blocked eviction. The ten-minute drain remained active
+        after Quick expired at two minutes. Cancelling through Operation results and choosing Continue reported a cancelled drain, one
+        remaining Pod and a cordoned Node. A separate Uncordon confirmation restored scheduling. The host Nodes retained their original
+        identities and scheduling state.
+      </p>
+      <p>
+        After relaunch in the light expanded layout on B, the missing release blocked an upgrade and the absent Project API prevented a
+        proposal. Stop ended the review. History reopened the ended thread. Retry recovered from a synthetic rate limit. All 13 instrumented
+        platform requests omitted private markers and Route and OLM actions. The app exited, both owned namespaces were verified absent and
+        the isolated home was removed.
+      </p>
+      <h3>Independent platform review</h3>
+      <p>
+        <code>platform_review</code> inspected the full 56-file change from develop and merge base
+        <code>34b14aa9e638054352e8603fdd998266917448a1</code> to <code>d279bcc8a7682958ac8842c28e5a83b86e4e30b8</code>. All seven findings
+        blocked merge. The initial fixes and regression tests landed in <code>2de8e3e3d18b0616e676e7a2965039db7dd04516</code>.
+      </p>
+      <ul>
+        <li>
+          <strong>KSF-001 · P1</strong> · <code>internal/desktop/ai_openshift.go:221</code> · A generic 404 could enable follow-up changes
+          after deletion. Only a matching Kubernetes Status for the group, resource and name now proves absence, including when checking the
+          prior Subscription before CSV removal.
+        </li>
+        <li>
+          <strong>KSF-002 · P1</strong> · <code>internal/desktop/ai_openshift.go:296</code> · A Manual Subscription could change under the
+          same UID. Compare a private digest of the reviewed package, channel, catalog, source namespace and approval mode with the fresh
+          projection.
+        </li>
+        <li>
+          <strong>KSF-003 · P2</strong> · <code>internal/desktop/ai_helm.go:132</code> · Failed release lookup could hide the terminal
+          submission state. Preserve accepted, unknown or partial and mark the observed effect unavailable. A failed lookup cannot prove
+          uninstall.
+        </li>
+        <li>
+          <strong>KSF-004 · P2</strong> · <code>internal/ai/proposal.go:26</code> · Cluster-scoped selections offered unusable Helm actions.
+          Advertise them only with a namespace or Entire cluster.
+        </li>
+        <li>
+          <strong>KSF-005 · P2</strong> · <code>internal/ai/turn.go:137</code> · Refreshing discovery could invalidate Continue after a
+          pending result. Check the original binding and limit later proposals to actions in both the original and current sets. Changed
+          Project, connection generation and model remain blocked.
+        </li>
+        <li>
+          <strong>KSF-006 · P1</strong> · <code>internal/operation/node.go:203</code> · Mid-inventory replacement or uncordoning could
+          produce a false drain result. Recheck the original UID and scheduling after listing Pods.
+        </li>
+        <li>
+          <strong>KSF-007 · P1</strong> · <code>internal/desktop/ai_openshift.go:277</code> · A cancellation request could count as a
+          cancelled Build. Active phases stay pending. Only Cancelled confirms cancellation, and other terminal phases contradict it.
+        </li>
+      </ul>
+      <p>
+        The first targeted review covered all 14 changed files through <code>2de8e3e</code>. It cleared KSF-002 through KSF-007 and kept
+        KSF-001 open. The Kubernetes client could report NotFound without retaining an HTTP status code for unsupported content types. Both
+        plain text and HTML proxy misses reproduced the issue. The follow-up requires HTTP 404 and matching Kubernetes Status details for
+        every NotFound path. The same reviewer cleared KSF-001 after examining the two changed files through
+        <code>70b08eebe5ab063a84cca372f7b026ae817aabd7</code>. The proxy regressions and the synthetic OpenShift contracts passed.
+      </p>
+      <p>
+        After the first fixes all five integration suites passed again without skips. The direct build
+        (<code>3f12ad208d6701c85610408ca3a0506a95a1c064940e8b2823c9c7386826ac8f</code>) and hidden test build
+        (<code>cb4783ba0a61374e0247794506e513c7999f7fd4bfb295dff359255b79d71005</code>) passed signature verification. On B the hidden
+        package blocked review of a missing release and rejected a Helm proposal with only a Node selected. With Entire cluster enabled the
+        same synthetic Node drained with zero remaining Pods. A separate Uncordon restored scheduling. Both fixture namespaces, synthetic
+        Nodes, test RBAC objects and the isolated test home were removed. The subsequent proxy fix was tested against the local TLS server.
+      </p>
+      <p>
+        All six race suites and five macappstore-tagged suites passed again. After the proxy correction, race and tagged tests passed for
+        the affected Kubernetes, desktop and operation packages. Repeat binding generation left a clean binding tree. The full repository
+        checks, including 273 frontend tests, and the production build passed. The final direct package passed strict signature verification
+        (<code>1448a9c350f149e00356327548c4c4d07796ad1fd38aa26dea72713df337e1e5</code>). The final proxy correction did not change the UI.
+        Packaged interaction evidence above is from the earlier hidden test builds.
+      </p>
     </main>
   </body>
 </html>

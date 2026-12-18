@@ -185,11 +185,11 @@ Commit only the listed task changes and verified checkboxes by path. Use `git ad
 
 **Interfaces** · Extend Task 3 with `operation.NodeRequest` and `NodePreview` for `cordon`, `uncordon` and `drain`. Map these to the existing `node` result and its `NodeProgress`. Use `CancelDrain(id string)` only for a deliberate native cancellation.
 
-- [ ] **Red.** In `TestSiftNode` assert `evictions == 0` for blockers, denied access and unapproved scope. Cover scheduling and partial drain. In `keeps a ten minute drain after Quick expires` use fake time. Assert `expect(cancelDrain).not.toHaveBeenCalled()` after two minutes and `expect(executeNode).toHaveBeenCalledTimes(1)` after Continue. Separately assert explicit cancellation stops further work and leaves scheduling visible.
-- [ ] **Run.** `go test ./internal/desktop -run TestSiftNode -count=1` and `npm run test --workspace frontend -- src/operations/NodeActionDialog.test.tsx`. Expect red.
-- [ ] **Implement.** Revalidate the original Node UID and approved scope. Use native review for cluster-wide impact, cross-namespace inventory, owners, disruption budgets, local storage and the existing 2, 5 or 10 minute wait. Keep intermediate details local. Independently show scheduling, remaining Pods and blockers. Stop ends Sift work. Native drain cancellation and a later Uncordon require deliberate, distinct user actions.
-- [ ] **Green.** Regenerate bindings. Repeat the tests and `go test -race ./internal/operation ./internal/desktop`. Verify no automatic uncordon or duplicate eviction sequence.
-- [ ] **Commit.** `feat: phase2a4-task10 connect Sift plans to native node maintenance`.
+- [x] **Red.** In `TestSiftNode` assert `evictions == 0` for blockers, denied access and unapproved scope. Cover scheduling and partial drain. In `keeps a ten minute drain after Quick expires` use fake time. Assert `expect(cancelDrain).not.toHaveBeenCalled()` after two minutes and `expect(executeNode).toHaveBeenCalledTimes(1)` after Continue. Separately assert explicit cancellation stops further work and leaves scheduling visible.
+- [x] **Run.** `go test ./internal/desktop -run TestSiftNode -count=1` and `npm run test --workspace frontend -- src/operations/NodeActionDialog.test.tsx`. Expect red.
+- [x] **Implement.** Revalidate the original Node UID and approved scope. Use native review for cluster-wide impact, cross-namespace inventory, owners, disruption budgets, local storage and the existing 2, 5 or 10 minute wait. Keep intermediate details local. Independently show scheduling, remaining Pods and blockers. Stop ends Sift work. Native drain cancellation and a later Uncordon require deliberate, distinct user actions.
+- [x] **Green.** Regenerate bindings. Repeat the tests and `go test -race ./internal/operation ./internal/desktop`. Verify no automatic uncordon or duplicate eviction sequence.
+- [x] **Commit.** `feat: phase2a4-task10 connect Sift plans to native node maintenance`.
 
 ### Task 11 · Helm reviews, inputs and asynchronous results
 
@@ -197,12 +197,12 @@ Commit only the listed task changes and verified checkboxes by path. Use `git ad
 
 **Interfaces** · Add `helm-install`, `helm-upgrade`, `helm-rollback` and `helm-uninstall` proposals mapped explicitly to native `install`, `upgrade`, `rollback` and `uninstall`. Extend Tasks 2–4 with a locally resolved `helmmanager.Target`, `PrepareRequest`, `Review` and `Result.ID`. Add `(*AIService).ReadActionSection(id string, k ai.PlanKey, handle, section string, offset int) (helmmanager.ReviewSection, error)` and `ReviseActionChart(k ai.PlanKey, handle string) (helmmanager.ChartSnapshot, error)`.
 
-- [ ] **Red.** In `TestSiftHelm` assert `fetchedModelURLs == 0`, `executes == 0` on stale digest, release revision, ignored mandatory section or revoked source, and `executes == 1` on duplicate confirmation. In `retains native Helm progress after chat Stop` assert `expect(cancelHelmAction).not.toHaveBeenCalled()` until the explicit native cancellation. Verify chart values, hook text, credentials and review handles are absent from all provider requests.
-- [ ] **Run.** `go test ./internal/desktop -run TestSiftHelm -count=1` and `npm run test --workspace frontend -- src/helm/HelmManagement.test.tsx`. Expect red.
-- [ ] **Implement.** Resolve a release name and namespace on the pinned connection through native Helm selection and history. An install supplies a new reviewed name. Keep source, chart, digest, revision, values and credentials in the local workflow. Preserve native impact sections, cluster-wide effects, hooks, timeout and explicit revision selection. Read sections through the bound handle without consuming it. Revising consumes and invalidates the old review before issuing a new one. Retain native discard and expiry.
-- [ ] **Observe.** Follow `ListHelmResults` by result ID, keeping the SDK worker lock through completion. Check observed release status and revision independently of application readiness. Report uncertain or partial effects of timeout, cancellation and uninstall. Do not replay hooks or start a recovery release.
-- [ ] **Green.** Regenerate bindings. Repeat the focused commands and `go test -race ./internal/helmmanager ./internal/desktop`. Confirm all four actions and existing manual Helm tests pass.
-- [ ] **Commit.** `feat: phase2a4-task11 integrate native Helm review and results with Sift`.
+- [x] **Red.** In `TestSiftHelm` assert `fetchedModelURLs == 0`, `executes == 0` on stale digest, release revision, ignored mandatory section or revoked source, and `executes == 1` on duplicate confirmation. In `retains native Helm progress after chat Stop` assert `expect(cancelHelmAction).not.toHaveBeenCalled()` until the explicit native cancellation. Verify chart values, hook text, credentials and review handles are absent from all provider requests.
+- [x] **Run.** `go test ./internal/desktop -run TestSiftHelm -count=1` and `npm run test --workspace frontend -- src/helm/HelmManagement.test.tsx`. Expect red.
+- [x] **Implement.** Resolve a release name and namespace on the pinned connection through native Helm selection and history. An install supplies a new reviewed name. Keep source, chart, digest, revision, values and credentials in the local workflow. Preserve native impact sections, cluster-wide effects, hooks, timeout and explicit revision selection. Read sections through the bound handle without consuming it. Revising consumes and invalidates the old review before issuing a new one. Retain native discard and expiry.
+- [x] **Observe.** Follow `ListHelmResults` by result ID, keeping the SDK worker lock through completion. Check observed release status and revision independently of application readiness. Report uncertain or partial effects of timeout, cancellation and uninstall. Do not replay hooks or start a recovery release.
+- [x] **Green.** Regenerate bindings. Repeat the focused commands and `go test -race ./internal/helmmanager ./internal/desktop`. Confirm all four actions and existing manual Helm tests pass.
+- [x] **Commit.** `feat: phase2a4-task11 integrate native Helm review and results with Sift`.
 
 ### Task 12 · OpenShift Projects and Routes
 
@@ -210,11 +210,11 @@ Commit only the listed task changes and verified checkboxes by path. Use `git ad
 
 **Interfaces** · Map `request-project` to `operation.ProjectFields` and `ProjectRequestPreview`, `delete-project` to native `DeleteRequest` and `DeletePreview`, and `create-route`, `edit-route` and `delete-route` to `RouteRequest` and `WorkflowPreview`. Use Task 3's review lifecycle and Task 4's observation contract.
 
-- [ ] **Red.** In `TestSiftProjectRoute` assert `projectPostsBeforeConfirm == 0`, `writesAfterProjectReplacement == 0` and `effect == "unverified"` for a forbidden follow-up. Add `shows project-wide impact before project deletion` and `keeps Route inputs local` to mounted tests. Assert `expect(confirmAction).not.toHaveBeenCalled()` on a mismatched typed name or a changed project.
-- [ ] **Run.** `go test ./internal/desktop -run TestSiftProjectRoute -count=1` and `npm run test --workspace frontend -- src/openshift/ProjectsMounted.test.tsx src/openshift/WorkflowMounted.test.tsx`. Expect red.
-- [ ] **Implement.** Check API availability, project UID and connection generation before review and confirmation. For named creations use a locally captured creation target, never a fabricated resource UID. Use explicit cluster scope for project requests and a bound project for deletion. Preserve request-only permission evidence, template impact and typed deletion. Never use a trial ProjectRequest. Keep Route creation named and existing changes identity-bound. Preserve TLS inputs locally. Verify actual project visibility, Route admission and backend evidence separately. Do not infer deletion from lost access.
-- [ ] **Green.** Regenerate bindings. Repeat focused tests and `go test ./internal/operation ./internal/desktop`. Absent APIs explain the gap without a generic fallback.
-- [ ] **Commit.** `feat: phase2a4-task12 add OpenShift project and Route reviews to Sift`.
+- [x] **Red.** In `TestSiftProjectRoute` assert `projectPostsBeforeConfirm == 0`, `writesAfterProjectReplacement == 0` and `effect == "unverified"` for a forbidden follow-up. Add `shows project-wide impact before project deletion` and `keeps Route inputs local` to mounted tests. Assert `expect(confirmAction).not.toHaveBeenCalled()` on a mismatched typed name or a changed project.
+- [x] **Run.** `go test ./internal/desktop -run TestSiftProjectRoute -count=1` and `npm run test --workspace frontend -- src/openshift/ProjectsMounted.test.tsx src/openshift/WorkflowMounted.test.tsx`. Expect red.
+- [x] **Implement.** Check API availability, project UID and connection generation before review and confirmation. For named creations use a locally captured creation target, never a fabricated resource UID. Use explicit cluster scope for project requests and a bound project for deletion. Preserve request-only permission evidence, template impact and typed deletion. Never use a trial ProjectRequest. Keep Route creation named and existing changes identity-bound. Preserve TLS inputs locally. Verify actual project visibility, Route admission and backend evidence separately. Do not infer deletion from lost access.
+- [x] **Green.** Regenerate bindings. Repeat focused tests and `go test ./internal/operation ./internal/desktop`. Absent APIs explain the gap without a generic fallback.
+- [x] **Commit.** `feat: phase2a4-task12 add OpenShift project and Route reviews to Sift`.
 
 ### Task 13 · Builds, Operators and end-to-end coverage
 
@@ -222,15 +222,15 @@ Commit only the listed task changes and verified checkboxes by path. Use `git ad
 
 **Interfaces** · Add `operation.BuildActionRequest` and `OperatorRequest` variants returning `WorkflowPreview`. Route `start-build`, `rebuild`, `cancel-build`, `install-operator`, `approve-plan`, `remove-subscription` and `remove-csv` through the matching Prepare, Execute and Revoke methods. Keep the OpenShift Operator resource distinct from the **Sift Operator** role.
 
-- [ ] **Red.** In `TestSiftBuildOperator` assert `approvedPlans == 0` after installation, `csvDeletes == 0` after removing a Subscription and `writes == 0` with a stale Build, catalog or prior operation ID. Test `requires a separate review for CSV removal` with `expect(confirmAction).toHaveBeenCalledTimes(2)` only after the second confirmation. Add `TestOperatorCoverage` with an independent table of every action in the [three increments](../specs/2026-12-17-phase-2a4-sift-operator-design.md#three-independently-usable-increments). Assert `advertised == canReviewAndObserve` for each target and capability combination.
-- [ ] **Run.** `go test ./internal/desktop ./internal/ai -run 'Test(SiftBuildOperator|OperatorCoverage)' -count=1` and `npm run test --workspace frontend -- src/openshift/WorkflowMounted.test.tsx`. Expect red.
-- [ ] **Implement.** Resolve BuildConfig versus Build, catalog and target namespace, subscription, referenced InstallPlan and CSV through the native services. Reuse existing ownership checks and evidence of the accepted Subscription removal. Require a fresh native decision for each action. Check observed build phase, subscription, plan or CSV state. Report missing catalog access or partial progress honestly. Keep logs behind Task 9.
-- [ ] **Green.** Regenerate bindings. Repeat focused tests and `npm run test --workspace frontend -- src/ai src/openshift`. Run `go test -race ./internal/ai ./internal/operation ./internal/desktop`. Check manual, unsupported and conflicting actions as well as approved ones.
-- [ ] **Commit.** `feat: phase2a4-task13 support OpenShift Build and Operator workflows in Sift`.
+- [x] **Red.** In `TestSiftBuildOperator` assert `approvedPlans == 0` after installation, `csvDeletes == 0` after removing a Subscription and `writes == 0` with a stale Build, catalog or prior operation ID. Test `requires a separate review for CSV removal` with `expect(confirmAction).toHaveBeenCalledTimes(2)` only after the second confirmation. Add `TestOperatorCoverage` with an independent table of every action in the [three increments](../specs/2026-12-17-phase-2a4-sift-operator-design.md#three-independently-usable-increments). Assert `advertised == canReviewAndObserve` for each target and capability combination.
+- [x] **Run.** `go test ./internal/desktop ./internal/ai -run 'Test(SiftBuildOperator|OperatorCoverage)' -count=1` and `npm run test --workspace frontend -- src/openshift/WorkflowMounted.test.tsx`. Expect red.
+- [x] **Implement.** Resolve BuildConfig versus Build, catalog and target namespace, subscription, referenced InstallPlan and CSV through the native services. Reuse existing ownership checks and evidence of the accepted Subscription removal. Require a fresh native decision for each action. Check observed build phase, subscription, plan or CSV state. Report missing catalog access or partial progress honestly. Keep logs behind Task 9.
+- [x] **Green.** Regenerate bindings. Repeat focused tests and `npm run test --workspace frontend -- src/ai src/openshift`. Run `go test -race ./internal/ai ./internal/operation ./internal/desktop`. Check manual, unsupported and conflicting actions as well as approved ones.
+- [x] **Commit.** `feat: phase2a4-task13 support OpenShift Build and Operator workflows in Sift`.
 
 ### Platform acceptance
 
-- [ ] Run [the shared checks](#checks-for-each-pr) and PR 3 integration commands. Use only owned synthetic Nodes, Pods and Helm releases. Demonstrate partial drain, timeout followed by Continue, explicit cancellation and a changed chart review. Exercise the local OpenShift contract fixture for present APIs and kind for absence. Confirm every advertised action has a native review and safe result path. Record live OpenShift as unverified.
+- [x] Run [the shared checks](#checks-for-each-pr) and PR 3 integration commands. Use only owned synthetic Nodes, Pods and Helm releases. Demonstrate partial drain, timeout followed by Continue, explicit cancellation and a changed chart review. Exercise the local OpenShift contract fixture for present APIs and kind for absence. Confirm every advertised action has a native review and safe result path. Record live OpenShift as unverified.
 - [ ] Complete [publication](#review-and-publication) for 2A.4-3. Confirm all three merge commits and their review evidence in the checkpoint.
 
 ## Checks for each PR
@@ -281,6 +281,6 @@ Apply the following separately at each PR checkpoint. Tick each checkpoint below
 - [x] **2A.4-2** · Automated checks, relevant integration and packaged evidence recorded.
 - [x] **2A.4-2** · Whole-PR review and targeted fixes cleared on the final head.
 - [x] **2A.4-2** · Ready PR squash-merged into `develop`, reviewed tree and checkpoint verified.
-- [ ] **2A.4-3** · Automated checks, relevant integration and packaged evidence recorded.
+- [x] **2A.4-3** · Automated checks, relevant integration and packaged evidence recorded.
 - [ ] **2A.4-3** · Whole-PR review and targeted fixes cleared on the final head.
 - [ ] **2A.4-3** · Ready PR squash-merged into `develop`, reviewed tree and checkpoint verified.

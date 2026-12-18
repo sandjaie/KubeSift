@@ -234,3 +234,98 @@ test("second-stage CSV removal requires a matching receipt and a fresh permitted
     await v.close();
   }
 });
+
+test("keeps Route inputs local", async () => {
+  const { RouteAction } = await import("./RouteAction");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div")),
+    root = createRoot(host);
+  const target = { connection, kind: "Route", name: "web", namespace: "team", projectUID: "project-one", uid: "", cursor: "" };
+  const confirmAction = vi.fn();
+  const adapter = {
+    revoke: vi.fn(),
+    prepareRoute: vi.fn(() => ({ promise: Promise.reject(new Error("Project changed")), cancel: vi.fn() })),
+  };
+  try {
+    await act(async () =>
+      root.render(<RouteAction action="create-route" target={target} adapter={adapter} close={vi.fn()} submit={confirmAction} />),
+    );
+    const input = [...host.querySelectorAll("input")].find((i) => i.closest("label")?.textContent?.includes("Host"))!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "private.example");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      const service = [...host.querySelectorAll("input")].find((i) => i.closest("label")?.textContent?.includes("Primary Service"))!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(service, "web");
+      service.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Review change")!.click());
+    expect(adapter.prepareRoute).toHaveBeenCalledWith(
+      expect.objectContaining({ target, fields: expect.objectContaining({ host: "private.example" }) }),
+    );
+    expect(host.textContent).toContain("Project changed");
+    expect(api.PrepareRoute).not.toHaveBeenCalled();
+    expect(confirmAction).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+test("requires a separate review for CSV removal", async () => {
+  const { OperatorReview } = await import("./OperatorControls");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div")),
+    root = createRoot(host);
+  const confirmAction = vi.fn();
+  const adapter = { revoke: vi.fn(), prepareOperator: vi.fn() };
+  const click = async (label: string) =>
+    act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === label)!.click());
+  try {
+    for (const action of ["remove-subscription", "remove-csv"] as const) {
+      const csv = action === "remove-csv",
+        name = csv ? "demo.v1" : "demo";
+      const resource = {
+        connection,
+        kind: csv ? "ClusterServiceVersion" : "Subscription",
+        namespace: "team",
+        apiVersion: "operators.coreos.com/v1alpha1",
+        name,
+        uid: name + "-uid",
+      };
+      const target = { ...resource, projectUID: "project-one", cursor: "" };
+      const item = { resource, version: "3", fields: "{}" };
+      adapter.prepareOperator.mockReturnValue({
+        promise: Promise.resolve({ token: action + "-token", name, typed: true, impact: "independent impact" }),
+        cancel: vi.fn(),
+      });
+      await act(async () =>
+        root.render(
+          <OperatorReview
+            key={action}
+            action={action}
+            item={item}
+            target={target}
+            adapter={adapter}
+            close={vi.fn()}
+            submit={confirmAction}
+            removalID={csv ? "prior" : ""}
+          />,
+        ),
+      );
+      await click("Review impact");
+      expect(confirmAction).toHaveBeenCalledTimes(csv ? 1 : 0);
+      await act(async () => host.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+      const input = host.querySelectorAll("input")[1];
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, name);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await click("Confirm " + action);
+    }
+    expect(confirmAction).toHaveBeenCalledTimes(2);
+    expect(confirmAction).toHaveBeenLastCalledWith("remove-csv", "remove-csv-token", "demo.v1");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

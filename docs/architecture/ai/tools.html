@@ -139,9 +139,9 @@
       <details>
         <summary>The engineer asks for a fix</summary>
         <p>
-          Sift can explain a fix. The <a href="#operator">Sift Operator</a> role covers approved workload and configuration changes.
-          <a href="../../security/security-model.html#ai-actions">Phase 2A.4</a> introduces a separate review of the exact operation and
-          verification of its outcome. Sharing a redacted excerpt has its own decision.
+          Sift can explain a fix. The <a href="#operator">Sift Operator</a> role covers approved workload, configuration and platform
+          changes. <a href="../../security/security-model.html#ai-actions">Phase 2A.4</a> introduces a separate review of the exact
+          operation and verification of its outcome. Sharing a redacted excerpt has its own decision.
         </p>
       </details>
       <details>
@@ -164,6 +164,18 @@
         and server preview for changes that require dedicated operations. Apply takeover needs a matching conflict. After submission,
         compare the admitted fields and any required ownership with a fresh capture. A configuration match leaves application health and
         connectivity to separate checks. An uncertain create cannot adopt a same-name object.
+      </p>
+      <p>
+        For <a href="../../superpowers/validation/phase-2a4.html#platform">platform actions</a>, reuse the native review and result
+        services. Drain needs cluster-wide scope for Pod inventory. Sift checks scheduling and aggregate counts for the original Node. For
+        Helm, bind the reviewed chart digest, storage driver and current release record. Check the resulting revision and status separately
+        from workload health. Values, hooks and rendered manifests stay local.
+      </p>
+      <p>
+        Use the OpenShift capabilities discovered for the connection. Refresh discovery before submission. Project requests require cluster
+        scope. Namespaced workflows bind the original Project UID. Check Route admission, the returned Build or the reviewed Operator
+        resource. A Manual Subscription requires a separate InstallPlan decision. Removing its installed CSV requires another review with a
+        matching removal receipt.
       </p>
       <p>
         One conversation can cover several changes. The model outlines the sequence. KubeSift prepares only the next operation the engineer

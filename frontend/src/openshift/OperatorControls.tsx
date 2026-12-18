@@ -4,6 +4,7 @@ Used by: The Operators workspace.
 Responsibilities: Collect catalog identities, keep staged removal separate and show all reviewed impact.
 Important: Lifecycle controls apply only to Classic resources and confirm by native token.
 */
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import { useEffect, useState, useRef } from "react";
 import type { APIResourceDescriptor, WorkflowItem, WorkflowQuery } from "../../bindings/internal/kube/models";
 import type { OperationResult, OperatorRequest, WorkflowPreview } from "../../bindings/internal/operation/models";
@@ -76,7 +77,8 @@ export function OperatorControls({
     </>
   );
 }
-function OperatorReview({
+export function OperatorReview({
+  adapter,
   action,
   item,
   target,
@@ -90,9 +92,15 @@ function OperatorReview({
   submit: SubmitWorkflow;
   removalID: string;
   close: () => void;
+  adapter?: Pick<ActionAdapter, "prepareOperator" | "revoke">;
 }) {
+  const revoke =
+    adapter?.revoke ??
+    ((token: string) => {
+      void api.RevokeOperator(action, token);
+    });
   const install = action === "install-operator";
-  const [name, setName] = useState(install ? "" : item!.resource.name),
+  const [name, setName] = useState(install ? (adapter ? target.name : "") : item!.resource.name),
     [catalogNamespace, setNS] = useState(""),
     [catalog, setCatalog] = useState(""),
     [pkg, setPkg] = useState(""),
@@ -110,7 +118,7 @@ function OperatorReview({
     return () => {
       alive.current = false;
       cancel.current();
-      if (token.current) void api.RevokeOperator(action, token.current);
+      if (token.current) revoke(token.current);
     };
   }, []);
   async function review() {
@@ -126,14 +134,14 @@ function OperatorReview({
       channel,
       removalID,
     };
-    const req = readRequest((id) => api.PrepareOperator(id, r));
+    const req = adapter ? adapter.prepareOperator(r) : readRequest((id) => api.PrepareOperator(id, r));
     cancel.current = req.cancel;
     try {
       const v = await req.promise;
       if (alive.current) {
         token.current = v.token;
         set(v);
-      } else void api.RevokeOperator(action, v.token);
+      } else revoke(v.token);
     } catch (e) {
       if (alive.current) fail(message(e));
     } finally {
@@ -159,7 +167,14 @@ function OperatorReview({
               ).map(([label, val, update]) => (
                 <label key={label}>
                   {label}
-                  <input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={val} onChange={(e) => update(e.target.value)} />
+                  <input
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    readOnly={!!adapter && label === "Subscription name"}
+                    value={val}
+                    onChange={(e) => update(e.target.value)}
+                  />
                 </label>
               ))}
             </fieldset>

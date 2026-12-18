@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"github.com/sandjaie/KubeSift/internal/kube"
 )
 
@@ -33,13 +34,31 @@ func (o *fixtureObserver) Observe(ctx context.Context, target ReviewTarget, r Re
 	return Observation{State: r.State, Effect: o.effect, Detail: o.detail, At: time.Unix(1800000000, 0)}, nil
 }
 
+type discoveryObserver struct {
+	*fixtureObserver
+	expired atomic.Bool
+}
+
+func (o *discoveryObserver) PlatformActions(inv.Scope) []string {
+	if o.expired.Load() {
+		return nil
+	}
+	return []string{"delete-project", "delete-route"}
+}
+
 func TestOperatorContinue(t *testing.T) {
 	for _, state := range []string{"unknown", "partial", "expired", "accepted", "rejected", "replaced", "corrected", "uncited", "failed"} {
 		t.Run(state, func(t *testing.T) {
 			a, s, _, q := agentFixture(t)
 			a.registry.operator = true
 			o := &fixtureObserver{effect: "observed", detail: "desired count observed", expire: state == "expired"}
-			a.SetActionObserver(o)
+			platform := &discoveryObserver{fixtureObserver: o}
+			if state == "unknown" {
+				a.SetActionObserver(platform)
+				q.Scope.ProjectUID = "original-project"
+			} else {
+				a.SetActionObserver(o)
+			}
 			q.Scope.Selection = &kube.ResourceRef{Connection: q.Scope.Connection, APIVersion: "apps/v1", Kind: "Deployment", Namespace: "shop", Name: "checkout", UID: "original"}
 			const priorGoal = "Check [E1] 0123456789abcdef0123456789abcdef"
 			args := strings.Replace(scaleArgs, "Restore checkout", priorGoal, 1)
@@ -157,6 +176,29 @@ func TestOperatorContinue(t *testing.T) {
 				t.Fatal("missing Continue")
 			}
 			in := TurnInput{ThreadID: q.ThreadID, Model: q.Model, Workspace: v.Target, Version: v.Version, AllowReads: true, Scope: &q.Scope, PinnedConnection: &q.Scope.Connection, ContinueFrom: id}
+			if state == "unknown" {
+				platform.expired.Store(true)
+				other := in
+				otherScope := *in.Scope
+				otherScope.ProjectUID = "replacement"
+				other.Scope = &otherScope
+				if v, _ := a.PrepareTurn(other); v.ID != "" {
+					t.Fatal("continued on a different Project")
+				}
+				other = in
+				other.Model = "other"
+				if v, _ := a.PrepareTurn(other); v.ID != "" {
+					t.Fatal("continued on a different model")
+				}
+				other = in
+				otherScope = *in.Scope
+				otherScope.Connection.Generation++
+				other.Scope = &otherScope
+				other.PinnedConnection = &otherScope.Connection
+				if v, _ := a.PrepareTurn(other); v.ID != "" {
+					t.Fatal("continued on a different generation")
+				}
+			}
 			preview, _ := a.PrepareTurn(in)
 			if preview.ID == "" {
 				t.Fatal(preview.State)
@@ -387,5 +429,49 @@ func TestContinueSuppressesNamedCreate(t *testing.T) {
 	}
 	if calls.Load() != 4 || v.ActiveRequestID != "" {
 		t.Fatal("did not complete continuation", v.Problem, calls.Load())
+	}
+}
+
+func TestSiftHelmProjection(t *testing.T) {
+	a, s, _, q := agentFixture(t)
+	t.Cleanup(a.Close)
+	a.registry.operator = true
+	a.SetActionObserver(&fixtureObserver{effect: "observed", detail: "release revision 2 deployed"})
+	const args = `{"goal":"Upgrade the Helm release","steps":["Upgrade web"],"reason":"Requested change","current":0,"action":"helm-upgrade","ref":"release","namespace":"shop","name":"web"}`
+	var calls, fetchedModelURLs atomic.Int32
+	var handle atomic.Value
+	s.transport = transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Hostname() == "example.invalid" {
+			fetchedModelURLs.Add(1)
+		}
+		data, _ := io.ReadAll(r.Body)
+		for _, secret := range []string{"local-only", "private-values", "private-hook", "private-credential", "private-id", fmt.Sprint(handle.Load())} {
+			if secret != "<nil>" && strings.Contains(string(data), secret) {
+				t.Error("local Helm data in request")
+			}
+		}
+		if calls.Add(1) == 1 {
+			return sse(proposalStream("claude", args, false)), nil
+		}
+		return sse(agentText), nil
+	})
+	startAgent(t, a, q)
+	k := waitPlan(t, a, q.ThreadID, 1).Plan.Key
+	rev := testReview(&atomic.Int32{})
+	rev.Action = "helm-upgrade"
+	h, err := a.BindReview(k, rev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handle.Store(h)
+	if _, err = a.ClaimReview(k, h); err != nil {
+		t.Fatal(err)
+	}
+	if err = a.RecordAction(k, Receipt{Action: rev.Action, ResultID: "private-id", State: "accepted", Helm: HelmCheck{Driver: "private-credential", Revision: "private-values"}, FailureCode: "private-hook"}); err != nil {
+		t.Fatal(err)
+	}
+	settled(t, a, q.ThreadID)
+	if calls.Load() != 2 || fetchedModelURLs.Load() != 0 {
+		t.Fatalf("unexpected provider calls %d", calls.Load())
 	}
 }

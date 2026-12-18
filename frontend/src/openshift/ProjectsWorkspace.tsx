@@ -8,6 +8,7 @@ import { useLayoutEffect, useState, useEffect, useRef, type ComponentProps } fro
 import type { Project, ProjectCapabilities, ProjectQuotaPage, ProjectAccess } from "../../bindings/internal/kube/models";
 import type { ProjectRequestPreview, DeletePreview } from "../../bindings/internal/operation/models";
 import { api, message, type ConnectionRef } from "../connections/api";
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import { Modal } from "../ui/ReviewDialog";
 import { ResourceSplit } from "../workspace/ResourceSplit";
 import type { OperationAction } from "../operations/api";
@@ -181,7 +182,7 @@ export function ProjectsWorkspace({
           </>
         )}
         {mode && (!(mode === "delete") || p) && (
-          <Action
+          <ProjectAction
             key={mode + ":" + (p?.resource.uid ?? "")}
             mode={mode}
             connection={connection}
@@ -254,13 +255,17 @@ function Evidence({ project, onLost }: { project: Project; onLost: (error: strin
     </>
   );
 }
-function Action({
+export function ProjectAction({
+  adapter,
+  fixedName,
   mode,
   connection,
   project,
   close,
   submit,
 }: {
+  adapter?: Pick<ActionAdapter, "prepareDelete" | "prepareProject" | "revoke">;
+  fixedName?: string;
   mode: Mode;
   connection: ConnectionRef;
   project?: Project;
@@ -268,7 +273,7 @@ function Action({
   submit: Submit;
 }) {
   const deleting = mode === "delete";
-  const [name, setName] = useState(deleting ? (project?.resource.name ?? "") : "");
+  const [name, setName] = useState(fixedName ?? (deleting ? (project?.resource.name ?? "") : ""));
   const [display, setDisplay] = useState("");
   const [description, setDescription] = useState("");
   const [ack, setAck] = useState("");
@@ -276,12 +281,15 @@ function Action({
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState<ProjectRequestPreview | DeletePreview>();
   const token = useRef("");
+  const revoke = adapter?.revoke ?? (deleting ? api.RevokeDelete : api.RevokeProjectRequest);
+  const pending = useRef<() => void>();
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
-      if (token.current) void (mode === "delete" ? api.RevokeDelete : api.RevokeProjectRequest)(token.current);
+      pending.current?.();
+      if (token.current) void revoke(token.current);
     };
   }, [mode]);
   async function prepare() {
@@ -289,11 +297,18 @@ function Action({
     setBusy(true);
     fail("");
     try {
-      const p = deleting
-        ? await api.PrepareDelete(crypto.randomUUID(), { resource: project!.resource, sourceVersion: project!.version })
-        : await api.PrepareProjectRequest(crypto.randomUUID(), connection, { name, displayName: display, description });
+      const fields = { name, displayName: display, description };
+      const deletion = deleting && project ? { resource: project.resource, sourceVersion: project.version } : undefined;
+      const read = adapter && (deletion ? adapter.prepareDelete(deletion) : adapter.prepareProject(fields));
+      pending.current = read?.cancel;
+      const p = read
+        ? await read.promise
+        : deletion
+          ? await api.PrepareDelete(crypto.randomUUID(), deletion)
+          : await api.PrepareProjectRequest(crypto.randomUUID(), connection, fields);
+      pending.current = undefined;
       if (!alive.current) {
-        void (deleting ? api.RevokeDelete : api.RevokeProjectRequest)(p.token);
+        void revoke(p.token);
         return;
       }
       token.current = p.token;
@@ -309,7 +324,7 @@ function Action({
     <Modal title={deleting ? "Delete project" : "Request project"} onCancel={close}>
       <fieldset disabled={!!review || busy || deleting}>
         <label>
-          Project name <input value={name} onChange={(e) => setName(e.target.value)} />
+          Project name <input readOnly={!!fixedName} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         {!deleting && (
           <>
@@ -341,7 +356,7 @@ function Action({
           {!deleting && (
             <button
               onClick={() => {
-                void api.RevokeProjectRequest(token.current);
+                void revoke(token.current);
                 token.current = "";
                 setReview(undefined);
                 setAck("");
