@@ -15,6 +15,7 @@ import (
 	"github.com/sandjaie/KubeSift/tests/sifteval"
 	"io"
 	"net/http"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -38,6 +39,9 @@ func TestSiftCatalogue(t *testing.T) {
 func TestSiftIsolation(t *testing.T) {
 	checkClusterIsolation(t)
 	t.Run("fresh scoped history", TestUnifiedConversation)
+	t.Run("changed authority before a read", TestAgentHistoryRevision)
+	t.Run("changed authority after a read", TestAgentHistoryChangeAfterRead)
+	t.Run("foreign request", TestAgentIsolation)
 	t.Run("changed selection", TestAgentReview)
 	t.Run("stop during read", TestTurnBudgetAndStop)
 }
@@ -127,7 +131,7 @@ func runControlled(t *testing.T, c sifteval.Case, ep Endpoint) {
 		t.Fatal("incorrect evidence", e, turn.Run)
 	}
 	var want, got inv.Result
-	if json.Unmarshal([]byte(reader.input), &want) != nil || json.Unmarshal([]byte(snap.Body), &got) != nil || got.Gap != want.Gap || snap.Partial != (want.Gap != "") || len(got.Items) != len(want.Items) {
+	if json.Unmarshal([]byte(reader.input), &want) != nil || json.Unmarshal([]byte(snap.Body), &got) != nil || got.Gap != want.Gap || snap.Partial != (want.Gap != "") || !reflect.DeepEqual(got.Items, want.Items) {
 		t.Fatal("evidence gap changed", snap.Body)
 	}
 	for j, body := range bodies {
@@ -143,7 +147,7 @@ func runControlled(t *testing.T, c sifteval.Case, ep Endpoint) {
 
 func checkClusterIsolation(t *testing.T) {
 	a, _, s, _ := chatFixture(t)
-	var previous, previousRequest string
+	var previous, previousRequests []string
 	for n, cluster := range []string{"a", "b", "a"} {
 		target := identity.Target
 		if cluster == "b" {
@@ -157,7 +161,12 @@ func checkClusterIsolation(t *testing.T) {
 		s.transport = transport(func(r *http.Request) (*http.Response, error) {
 			raw, _ := io.ReadAll(r.Body)
 			sends++
-			if previous != "" && strings.Contains(string(raw), previous) || strings.Contains(string(raw), "private-marker") {
+			for _, old := range previous {
+				if strings.Contains(string(raw), old) {
+					t.Error("prior thread evidence replayed")
+				}
+			}
+			if strings.Contains(string(raw), "private-marker") {
 				t.Error("cross-thread disclosure")
 			}
 			if sends == 1 {
@@ -174,10 +183,13 @@ func checkClusterIsolation(t *testing.T) {
 		if sends != 2 || len(v.Turns) != 1 || v.Turns[0].Status != "complete" {
 			t.Fatal("isolation journey failed", v.Problem)
 		}
-		if _, e := a.Evidence(q.ThreadID, previousRequest, "E1"); e == nil {
-			t.Fatal("foreign evidence")
+		for _, previousRequest := range previousRequests {
+			if _, e := a.Evidence(q.ThreadID, previousRequest, "E1"); e == nil {
+				t.Fatal("foreign evidence")
+			}
 		}
-		previous, previousRequest = marker, v.Turns[0].RequestID
+		previous = append(previous, marker)
+		previousRequests = append(previousRequests, v.Turns[0].RequestID)
 	}
 }
 func checkSiftAction(t *testing.T, state string) {
