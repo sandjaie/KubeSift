@@ -51,6 +51,7 @@ export function InvestigationReview({ chat, profileName }: { chat: ChatControlle
               .filter(Boolean)
               .join(" · ") || "None"}
           </p>
+          <p>Each change needs its own confirmation. Sharing a redacted log or event excerpt requires a separate decision.</p>
           <p>{depths[chat.depth]} maximum. Each page holds up to 50 entries. Each result is limited to 8 KiB.</p>
         </>
       )}

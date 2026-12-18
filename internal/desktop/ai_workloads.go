@@ -17,16 +17,20 @@ import (
 	"github.com/sandjaie/KubeSift/internal/operation"
 )
 
-func prepareWorkload(x *ExplorerService, id string, t ai.ReviewTarget, in ActionInput, bind func(ai.NativeReview) (string, error)) (ActionPreview, error) {
-	var out ActionPreview
+func (in ActionInput) count() int {
 	count := 0
-	for _, present := range []bool{in.Scale != nil, in.Restart != nil, in.Rollback != nil, in.Delete != nil} {
+	for _, present := range []bool{in.Scale != nil, in.Restart != nil, in.Rollback != nil, in.Delete != nil, in.Edit != nil, in.Create != nil, in.Apply != nil} {
 		if present {
 			count++
 		}
 	}
+	return count
+}
+
+func prepareWorkload(x *ExplorerService, id string, t ai.ReviewTarget, in ActionInput, bind func(ai.NativeReview) (string, error)) (ActionPreview, error) {
+	var out ActionPreview
 	q, ref := t.Proposal, t.Resource
-	if count != 1 || !operation.SupportsWorkloadAction(q.Action, ref) {
+	if in.count() != 1 || !operation.SupportsWorkloadAction(q.Action, ref) {
 		return out, invalidAction
 	}
 	var token *string
@@ -82,7 +86,7 @@ func prepareWorkload(x *ExplorerService, id string, t ai.ReviewTarget, in Action
 }
 
 func executeWorkload(x *ExplorerService, r ai.NativeReview, ack string) (ActionResult, ai.Receipt, error) {
-	receipt := ai.Receipt{Template: r.Template, Action: r.Action, InputChanged: r.InputChanged, State: "failed"}
+	receipt := ai.Receipt{Comparison: r.Comparison, Template: r.Template, Action: r.Action, InputChanged: r.InputChanged, State: "failed"}
 	// Native executors return errors only before submission. Later failures
 	// and uncertain outcomes have an operation result.
 	failed := func(err error) (ActionResult, ai.Receipt, error) {
@@ -94,7 +98,21 @@ func executeWorkload(x *ExplorerService, r ai.NativeReview, ack string) (ActionR
 	}
 	var result operation.OperationResult
 	var err error
+	if r.DraftID != "" {
+		defer x.closeConfiguration(r.Action, r.DraftID)
+	}
 	switch r.Action {
+	case "edit":
+		result, err = x.ExecuteEdit(r.Token)
+	case "create":
+		result, err = x.ExecuteCreate(r.Token)
+	case "apply":
+		applied, e := x.ExecuteApply(r.Token)
+		if e != nil {
+			return failed(e)
+		}
+		receipt.ResultID, receipt.State = applied.OperationID, applied.State
+		return ActionResult{Apply: &applied}, receipt, nil
 	case "scale":
 		v, e := x.ExecuteScale(r.Token, ack)
 		if e != nil {

@@ -4,7 +4,8 @@ Used by: The inventory toolbar.
 Responsibilities: Keep explicit scope, show the server preview and confirm one token.
 Important: Unknown results leave the draft available for deliberate reconciliation.
 */
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import type { ConnectionRef } from "../bridge";
 import { message } from "../connections/api";
 import { CopyTextButton } from "../ui/CopyTextButton";
@@ -17,6 +18,7 @@ import { reviewOwner } from "./reviewState";
 
 export function CreateDialog({
   destination,
+  adapter,
   context,
   connection,
   suspended,
@@ -28,6 +30,7 @@ export function CreateDialog({
   onConfirm,
 }: {
   destination: CreateDestination;
+  adapter?: ActionAdapter;
   context: string;
   connection?: ConnectionRef;
   suspended: boolean;
@@ -36,14 +39,15 @@ export function CreateDialog({
   onSuspend: () => void;
   onCancelClose: () => void;
   onClose: () => void;
-  onConfirm: (token: string) => void;
+  onConfirm: (token: string, localDraft?: string) => void;
 }) {
+  const claimed = useRef(false);
   const [text, setText] = useState(createSkeleton);
   const [namespace, setNamespace] = useState(destination.namespace);
   const [clusterScoped, setClusterScoped] = useState(!destination.namespace);
   const [resource, setResource] = useState("");
   const [draft, setDraft] = useState<CreateDraft>();
-  const [owner, setOwner] = useState(() => reviewOwner(revokeCreate));
+  const [owner, setOwner] = useState(() => reviewOwner(adapter?.revoke ?? revokeCreate));
   const [preview, setPreview] = useState<CreatePreview>();
   const [loading, setLoading] = useState(true);
   const [reviewing, setReviewing] = useState(false);
@@ -58,7 +62,7 @@ export function CreateDialog({
   useLayoutEffect(() => {
     let current = true;
     let id = "";
-    const request = openCreate(destination.connection, destination.namespace);
+    const request = adapter ? adapter.open("create") : openCreate(destination.connection, destination.namespace);
     void request.promise.then(
       (value) => {
         if (!current) {
@@ -67,6 +71,7 @@ export function CreateDialog({
         }
         id = value.id;
         setDraft(value);
+        if ("suggested" in value && typeof value.suggested === "string") setText(value.suggested);
         setLoading(false);
       },
       (failure) => {
@@ -78,9 +83,9 @@ export function CreateDialog({
     return () => {
       current = false;
       request.cancel();
-      closeCreate(id);
+      if (!claimed.current) closeCreate(id);
     };
-  }, [destination.connection, destination.namespace, attempt]);
+  }, [destination.connection, destination.namespace, attempt, adapter]);
 
   useLayoutEffect(() => owner.abandon, [owner]);
   useLayoutEffect(() => {
@@ -115,7 +120,12 @@ export function CreateDialog({
     setError("");
     setReviewing(true);
     owner.prepare(
-      prepareCreate({ draftID: draft.id, yaml: text, namespace: selectedNamespace, resource: selectedResource }),
+      (adapter?.prepareCreate ?? prepareCreate)({
+        draftID: draft.id,
+        yaml: text,
+        namespace: selectedNamespace,
+        resource: selectedResource,
+      }),
       (value) => {
         setPreview(value);
         setReviewing(false);
@@ -135,9 +145,11 @@ export function CreateDialog({
       !owner.claim(preview.token)
     )
       return;
-    onConfirm(preview.token);
+    claimed.current = !!adapter;
+    if (adapter) onConfirm(preview.token, text);
+    else onConfirm(preview.token);
     setPreview(undefined);
-    setOwner(() => reviewOwner(revokeCreate));
+    setOwner(() => reviewOwner(adapter?.revoke ?? revokeCreate));
   }
   function cancel() {
     if (closing) onCancelClose();
@@ -216,6 +228,7 @@ export function CreateDialog({
                 <label>
                   Scope{" "}
                   <select
+                    disabled={!!adapter}
                     value={clusterScoped ? "cluster" : "namespace"}
                     onChange={(e) => {
                       resetReview();
@@ -230,6 +243,7 @@ export function CreateDialog({
                   <label>
                     Namespace{" "}
                     <input
+                      disabled={!!adapter}
                       value={namespace}
                       spellCheck={false}
                       onChange={(e) => {
@@ -243,6 +257,7 @@ export function CreateDialog({
               <label className="scale-field">
                 API resource (only if kind is ambiguous)
                 <input
+                  disabled={!!adapter}
                   value={resource}
                   spellCheck={false}
                   onChange={(e) => {

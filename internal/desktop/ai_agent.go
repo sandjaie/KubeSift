@@ -49,3 +49,18 @@ func (s *AIService) DecideRead(id, req, decision string, allow bool) error {
 	}
 	return a.DecideRead(id, req, decision, allow)
 }
+
+func (s *AIService) PreviewExcerpt(thread, request, evidence string, item, first, last int) (ai.ExcerptPreview, error) {
+	a, e := s.chatStore()
+	if e != nil {
+		return ai.ExcerptPreview{}, e
+	}
+	return a.PreviewExcerpt(thread, request, evidence, item, first, last)
+}
+func (s *AIService) DecideExcerpt(thread, request, id string, allow bool) error {
+	a, e := s.chatStore()
+	if e != nil {
+		return e
+	}
+	return a.DecideExcerpt(thread, request, id, allow)
+}

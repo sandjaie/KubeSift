@@ -26,20 +26,21 @@ func (a *Chats) SetAgentAccess(access AgentAccess) {
 }
 
 type RunView struct {
-	Plan                 *PlanView     `json:"plan,omitempty"`
-	ReadStarted          bool          `json:"readStarted,omitempty"`
-	Depth                string        `json:"depth"`
-	RemainingCalls       int           `json:"remainingCalls"`
-	RemainingSubmissions int           `json:"remainingSubmissions"`
-	Deadline             string        `json:"deadline"`
-	StopReason           string        `json:"stopReason"`
-	ScopeLabel           string        `json:"scopeLabel"`
-	Activity             []string      `json:"activity"`
-	Pending              *inv.Decision `json:"pending"`
-	EvidenceIDs          []string      `json:"evidenceIDs"`
-	Steps                int           `json:"steps"`
-	Partial              bool          `json:"partial"`
-	Unverified           bool          `json:"unverified"`
+	Excerpt              *ExcerptPreview `json:"excerpt,omitempty"`
+	Plan                 *PlanView       `json:"plan,omitempty"`
+	ReadStarted          bool            `json:"readStarted,omitempty"`
+	Depth                string          `json:"depth"`
+	RemainingCalls       int             `json:"remainingCalls"`
+	RemainingSubmissions int             `json:"remainingSubmissions"`
+	Deadline             string          `json:"deadline"`
+	StopReason           string          `json:"stopReason"`
+	ScopeLabel           string          `json:"scopeLabel"`
+	Activity             []string        `json:"activity"`
+	Pending              *inv.Decision   `json:"pending"`
+	EvidenceIDs          []string        `json:"evidenceIDs"`
+	Steps                int             `json:"steps"`
+	Partial              bool            `json:"partial"`
+	Unverified           bool            `json:"unverified"`
 }
 
 func (r *RunView) copy() *RunView {
@@ -47,6 +48,10 @@ func (r *RunView) copy() *RunView {
 		return nil
 	}
 	v := *r
+	if r.Excerpt != nil {
+		p := *r.Excerpt
+		v.Excerpt = &p
+	}
 	if r.Plan != nil {
 		plan := *r.Plan
 		plan.Steps = slices.Clone(r.Plan.Steps)
@@ -71,6 +76,8 @@ type EvidenceView struct {
 	Local   string `json:"local"`
 }
 type record struct {
+	excerpt      *excerptDecision
+	sources      map[string]excerptSource
 	continuation *continuation
 	pending      *decision
 	planBytes    int

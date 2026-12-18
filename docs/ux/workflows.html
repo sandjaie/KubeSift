@@ -535,6 +535,13 @@
         still finish in Operation results.
       </p>
       <p>
+        For configuration changes, inspect the suggested YAML in the native editor. Edit values locally, then review the server dry run. A
+        new edit invalidates the preview. <strong>Keep draft</strong> returns to chat while the review is active. Reopen
+        <strong>Review change</strong> to resume the draft, including after switching chats. The original editor owns delayed previews.
+        After an uncertain submission, keep a read-only copy for local comparison. Existing manual drafts remain separate. Reveal Secret
+        YAML locally only when needed. Check any field ownership conflict before explicitly requesting takeover.
+      </p>
+      <p>
         The <a href="../superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md">Sift Operator design</a> extends the
         <a href="#ai-unified">existing conversation</a>. In either layout, when KubeSift accepts a plan for review, label that reply
         <strong>Sift Operator</strong>. Keep earlier findings visible. Show the intended sequence, current step and target. Explain why a
@@ -556,7 +563,10 @@
       </p>
       <p>
         Show <a href="../security/security-model.html#ai-excerpts">sensitive excerpt consent</a> independently of a proposed fix. Let the
-        engineer inspect the exact redacted text and decline sharing without ending the investigation.
+        engineer inspect the exact redacted text, source, target, model and destination. After changing the line range, choose
+        <strong>Update preview</strong>. <strong>Share for this run</strong> permits repeat inclusion during this investigation.
+        <strong>Decline</strong> keeps the conversation going with metadata. Use the numbered sent requests in Investigation details to
+        check what the provider received.
       </p>
       <h3 id="mcp">External sources in Ask AI · Phases 2B and 2D</h3>
       <p>

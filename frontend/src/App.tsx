@@ -1074,6 +1074,15 @@ export default function App() {
           />
         </div>
       </div>
+      {chat.configurationReviews.map((review) => (
+        <ActionReview
+          key={review.step.stepID}
+          {...review}
+          suspended={!aiOpen || review.suspended}
+          onResult={operationResults.refresh}
+          onAccepted={operationResults.reportAcceptedMutation}
+        />
+      ))}
       {chat.action && chat.current && (
         <ActionReview
           key={chat.action.stepID}

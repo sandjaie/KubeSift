@@ -121,3 +121,14 @@ func TestOperatorBatch(t *testing.T) {
 		}
 	}
 }
+
+func TestSiftConfigurationProposal(t *testing.T) {
+	edit := strings.Replace(scaleArgs, `"scale","ref":"selected","replicas":2`, `"edit","ref":"selected","changes":[{"path":"/spec/image","json":"\"demo:v2\""}]`, 1)
+	create := strings.Replace(edit, `"edit","ref":"selected"`, `"create","ref":"new","kind":"Widget","apiVersion":"review.test/v1","name":"demo","namespace":"shop"`, 1)
+	for i, text := range []string{edit, create, strings.Replace(edit, "edit", "apply", 1), strings.Replace(edit, "/spec/image", "/metadata/uid", 1), strings.Replace(edit, "/spec/image", "/status", 1), strings.Replace(edit, "/spec/image", "/spec/../status", 1), strings.Replace(create, "shop", "../shop", 1), strings.Replace(create, "Widget", "Secret", 1)} {
+		_, e := parseProposal(modelCall{"id", proposalName, []byte(text)})
+		if (i < 3) != (e == nil) {
+			t.Errorf("case %d: %v", i, e)
+		}
+	}
+}

@@ -43,6 +43,10 @@ export function ConfirmAction(k: ai$0.PlanKey, handle: string, ack: string): $Ca
   return $Call.ByID(511101345, k, handle, ack);
 }
 
+export function DecideExcerpt(thread: string, request: string, id: string, allow: boolean): $CancellablePromise<void> {
+  return $Call.ByID(3000100790, thread, request, id, allow);
+}
+
 export function DecideRead(id: string, req: string, decision: string, allow: boolean): $CancellablePromise<void> {
   return $Call.ByID(1051853869, id, req, decision, allow);
 }
@@ -79,6 +83,10 @@ export function OpenAction(k: ai$0.PlanKey): $CancellablePromise<$models.ActionS
   return $Call.ByID(766015095, k);
 }
 
+export function OpenActionDraft(id: string, k: ai$0.PlanKey): $CancellablePromise<$models.ActionDraft> {
+  return $Call.ByID(3464959378, id, k);
+}
+
 export function OpenChat(target: ai$0.ChatTarget): $CancellablePromise<ai$0.ChatView> {
   return $Call.ByID(1649904291, target);
 }
@@ -89,6 +97,17 @@ export function PrepareAction(id: string, k: ai$0.PlanKey, $in: $models.ActionIn
 
 export function PrepareTurn(q: ai$0.TurnInput): $CancellablePromise<ai$0.TurnReview> {
   return $Call.ByID(994260479, q);
+}
+
+export function PreviewExcerpt(
+  thread: string,
+  request: string,
+  evidence: string,
+  item: number,
+  first: number,
+  last: number,
+): $CancellablePromise<ai$0.ExcerptPreview> {
+  return $Call.ByID(3105455624, thread, request, evidence, item, first, last);
 }
 
 export function RenameChat(id: string, title: string): $CancellablePromise<ai$0.ThreadSummary> {

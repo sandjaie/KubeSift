@@ -59,12 +59,16 @@ func (p *PlanView) setState(state string) {
 }
 
 type ReviewTarget struct {
-	Proposal Proposal
-	Scope    inv.Scope
-	Resource kube.ResourceRef
+	Plural, DraftID string
+	Suggested       [32]byte
+	Proposal        Proposal
+	Scope           inv.Scope
+	Resource        kube.ResourceRef
 }
 
 type NativeReview struct {
+	Comparison    ConfigurationCheck
+	DraftID       string
 	Template      [32]byte
 	PreviewID     string
 	Action, Token string
@@ -73,7 +77,13 @@ type NativeReview struct {
 	InputChanged  bool
 }
 
+type ConfigurationCheck struct {
+	Fields, Ownership [32]byte
+	ExpiresAt         time.Time
+}
+
 type Receipt struct {
+	Comparison              ConfigurationCheck
 	Template                [32]byte
 	Action, ResultID, State string
 	FailureCode             string
@@ -163,6 +173,7 @@ func (a *Chats) ReviewTarget(k PlanKey) (ReviewTarget, error) {
 	err := a.withReview(k, func(d *decision, _ *PlanView) error {
 		target = d.target
 		target.Scope = cloneScope(target.Scope)
+		target.Proposal.Changes = slices.Clone(target.Proposal.Changes)
 		target.Proposal.Steps = slices.Clone(target.Proposal.Steps)
 		if v := target.Proposal.Replicas; v != nil {
 			x := *v
@@ -177,10 +188,24 @@ func (a *Chats) ReviewTarget(k PlanKey) (ReviewTarget, error) {
 	return target, err
 }
 
+func (a *Chats) BindDraft(k PlanKey, id string, digest [32]byte) error {
+	return a.withReview(k, func(d *decision, _ *PlanView) error {
+		if !d.target.Proposal.Configuration() || id == "" || d.handle != "" {
+			return reviewAgain
+		}
+		d.previewID = ""
+		d.target.DraftID, d.target.Suggested = id, digest
+		return nil
+	})
+}
+
 func (a *Chats) BindReview(k PlanKey, r NativeReview) (string, error) {
 	var handle string
 	var old func()
 	err := a.withReview(k, func(d *decision, p *PlanView) error {
+		if d.target.Proposal.Configuration() && (r.DraftID == "" || d.target.DraftID != r.DraftID) {
+			return reviewAgain
+		}
 		if d.previewID != r.PreviewID || r.Token == "" || r.Action != p.Action || r.Revoke == nil || !time.Now().Before(r.ExpiresAt) {
 			return reviewAgain
 		}
@@ -333,19 +358,38 @@ func newPlan(k PlanKey, prior *PlanView, target ReviewTarget) *PlanView {
 	return v
 }
 
+func (t ReviewTarget) actionKey() string {
+	r := t.Resource
+	if t.Proposal.Action == "create" {
+		return "create/" + r.APIVersion + "/" + r.Kind + "/" + r.Namespace + "/" + r.Name
+	}
+	return t.Proposal.Action + "/" + r.UID
+}
+
 func (w *agentWorker) propose(q Proposal, remaining *int) ([]byte, error) {
 	ref, err := w.run.ActionRef(q.Ref)
+	if q.Action == "create" {
+		s := w.q.Scope
+		if !s.ClusterWide && (s.Namespace == "" || s.Namespace != q.Namespace) {
+			return []byte(`{"state":"outside scope"}`), nil
+		}
+		ref = kube.ResourceRef{Connection: s.Connection, Namespace: q.Namespace, Kind: q.Kind, APIVersion: q.APIVersion, Name: q.Name}
+		err = nil
+	}
 	if err != nil {
 		return []byte(`{"state":"outside scope or expired reference"}`), nil
 	}
-	if !operation.SupportsWorkloadAction(q.Action, ref) {
+	if ref.Kind == "Secret" && len(q.Changes) > 0 {
+		return nil, invalidCall
+	}
+	if !q.Configuration() && !operation.SupportsWorkloadAction(q.Action, ref) {
 		return []byte(`{"state":"unsupported operation for this workload"}`), nil
 	}
-	key := q.Action + "/" + ref.UID
+	target := ReviewTarget{Plural: w.run.ActionPlural(q.Ref), Proposal: q, Scope: w.q.Scope, Resource: ref}
+	key := target.actionKey()
 	if w.rejected[key] {
 		return []byte(`{"state":"already rejected"}`), nil
 	}
-	target := ReviewTarget{Proposal: q, Scope: w.q.Scope, Resource: ref}
 	d := &decision{worker: w, target: target, ready: make(chan Receipt, 1)}
 	k := PlanKey{ThreadID: w.q.ThreadID, RequestID: w.id, StepID: model.ID(), Revision: 1}
 	if err := w.update(func(t *thread, r *record, v *Turn) {

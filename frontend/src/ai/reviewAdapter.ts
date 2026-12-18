@@ -1,6 +1,6 @@
 /*
 Purpose: Route one native dialog through its Sift plan key.
-Used by: ActionReview and the four workload dialogs.
+Used by: ActionReview and the native action dialogs.
 Responsibilities: Replace only preparation and revocation while preserving read cancellation.
 Important: Confirmation is handled by the single review owner.
 */
@@ -17,7 +17,19 @@ export function reviewAdapter(key: PlanKey) {
       return value;
     });
   }
+  function open<K extends "edit" | "create" | "apply">(kind: K) {
+    return readRequest(async (id) => {
+      const draft = await api.OpenActionDraft(id, key);
+      const value = draft[kind];
+      if (!value) throw new Error("The requested draft is unavailable.");
+      return { ...value, suggested: draft.suggested };
+    });
+  }
   return {
+    open,
+    prepareEdit: (edit: NonNullable<ActionInput["edit"]>) => prepare("edit", { edit }),
+    prepareCreate: (create: NonNullable<ActionInput["create"]>) => prepare("create", { create }),
+    prepareApply: (apply: NonNullable<ActionInput["apply"]>) => prepare("apply", { apply }),
     prepareScale: (scale: NonNullable<ActionInput["scale"]>) => prepare("scale", { scale }),
     prepareDelete: (input: NonNullable<ActionInput["delete"]>) => prepare("delete", { delete: input }),
     prepareRestart: (restart: NonNullable<ActionInput["restart"]>) => prepare("restart", { restart }),

@@ -777,3 +777,39 @@ test("Continue rechecks only the original result and leaves an unsent draft alon
   expect(JSON.stringify(q)).not.toContain("Unsent");
   expect(chat.current?.draft).toBe("Unsent, keep local");
 });
+
+test("keeps the editor mounted when an active thread is hidden and reselected", async () => {
+  const key = { threadID: "a", requestID: "r", stepID: "edit", revision: 1 };
+  const plan = { key, goal: "Update", steps: [], action: "edit", canReview: true };
+  const one = {
+    ...view,
+    version: 2,
+    activeRequestID: "r",
+    turns: [
+      {
+        answer: "",
+        model: "m",
+        requestID: "r",
+        question: "why?",
+        status: "streaming",
+        run: { plan, activity: [], evidenceIDs: [], steps: 0 },
+      },
+    ],
+  };
+  const two = { ...view, threadID: "b" };
+  api.NewChat.mockResolvedValue(two);
+  api.StartTurn.mockResolvedValue({ state: { code: "ready" }, view: one });
+  api.ViewChat.mockImplementation(async (id) => (id === "b" ? two : one));
+  await click("Send");
+  await act(async () => chat.reviewAction!());
+  const step = chat.configurationReviews[0].step;
+  act(() => chat.configurationReviews[0].onSuspend());
+  await act(async () => chat.open(target, true));
+  expect(chat.current?.view.threadID).toBe("b");
+  expect(chat.configurationReviews[0]?.step).toBe(step);
+  expect(chat.configurationReviews[0]?.suspended).toBe(true);
+  await act(async () => chat.select("a"));
+  await act(async () => chat.reviewAction!());
+  expect(chat.configurationReviews[0]?.step).toBe(step);
+  expect(chat.configurationReviews[0]?.suspended).toBe(false);
+});

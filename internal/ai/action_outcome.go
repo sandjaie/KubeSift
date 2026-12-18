@@ -55,7 +55,7 @@ func (w *agentWorker) resumeCheck(remaining *int) error {
 	}); err != nil {
 		return err
 	}
-	w.rejected = map[string]bool{c.receipt.Action + "/" + c.target.Resource.UID: true}
+	w.rejected = map[string]bool{c.target.actionKey(): true}
 	body, err := w.observe(c.target, c.receipt, remaining, true)
 	if err != nil {
 		return err

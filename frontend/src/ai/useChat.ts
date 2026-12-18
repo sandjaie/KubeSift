@@ -35,6 +35,7 @@ export const depths = {
   deep: "Deep · 60 tools · 61 billable requests · 10 min",
 };
 type Session = {
+  editor?: { step: PlanKey; scope: Scope; model: string; kept: boolean; submitted: boolean };
   actionScope?: Scope | null;
   depth?: keyof typeof depths;
   omitHints?: boolean;
@@ -185,6 +186,42 @@ export function useChat(
       void api.DismissAction(previous, false).catch(() => {});
     }
   }, [action]);
+  // Only keep routing metadata here. The mounted native editor owns all local text.
+  const configurationReviews = Array.from(s.sessions.values()).flatMap((session) => {
+    const editor = session.editor;
+    if (!editor) return [];
+    const latest = session.view.turns?.[session.view.turns.length - 1]?.run?.plan;
+    if (
+      !editor.submitted &&
+      (session.view.activeRequestID !== editor.step.requestID ||
+        (!!session.view.turns?.length && (!latest?.canReview || latest.key.stepID !== editor.step.stepID)))
+    ) {
+      session.editor = undefined;
+      return [];
+    }
+    const visible = session === current && !!available && editor.model === current.model && sameScope(editor.scope, effective);
+    return [
+      {
+        step: editor.step,
+        cluster: session.view.target.cluster.context,
+        suspended: editor.kept || !visible,
+        onSubmit: () => {
+          editor.submitted = true;
+          draw();
+        },
+        onSuspend: () => {
+          editor.kept = true;
+          draw();
+        },
+        onClose: () => {
+          if (session.editor === editor) {
+            session.editor = undefined;
+            draw();
+          }
+        },
+      },
+    ];
+  });
   async function rejectAction() {
     const t = current;
     if (!reviewable || !t || t.decision) return;
@@ -682,6 +719,8 @@ export function useChat(
   return {
     current,
     action,
+    canReviewExcerpt: pinnedAction && !!latestTurn?.run?.excerpt && latestTurn.requestID === current?.view.activeRequestID,
+    configurationReviews,
     closeAction: () => {
       if (s.action !== action) return;
       s.action = undefined;
@@ -690,7 +729,10 @@ export function useChat(
     reviewAction:
       reviewable && !current?.decision
         ? () => {
-            s.action = reviewable;
+            if (current && effective && plan && ["create", "edit", "apply"].includes(plan.action)) {
+              current.editor ??= { step: reviewable, scope: effective, model: current.model, kept: false, submitted: false };
+              current.editor.kept = false;
+            } else s.action = action ?? reviewable;
             draw();
           }
         : undefined,

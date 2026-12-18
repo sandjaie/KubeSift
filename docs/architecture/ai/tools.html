@@ -139,7 +139,7 @@
       <details>
         <summary>The engineer asks for a fix</summary>
         <p>
-          Sift can explain a fix. The <a href="#operator">Sift Operator</a> role covers approved workload changes.
+          Sift can explain a fix. The <a href="#operator">Sift Operator</a> role covers approved workload and configuration changes.
           <a href="../../security/security-model.html#ai-actions">Phase 2A.4</a> introduces a separate review of the exact operation and
           verification of its outcome. Sharing a redacted excerpt has its own decision.
         </p>
@@ -157,6 +157,13 @@
         native plan key binds the thread, request, revision and current step. The dialog exchanges a short-lived handle for one submission.
         The provider receives a bounded result and fresh observations, never the handle or the native preview. An uncertain write cannot be
         replayed. See <a href="../../superpowers/validation/phase-2a4.html#workloads">workload coverage</a>.
+      </p>
+      <p>
+        For edit and server-side apply, a selected object or a reference from discovery pins the original identity. For create, the native
+        resolver checks the proposed API version, kind, scope and name. Suggested fields seed the local editor. Sift checks the final draft
+        and server preview for changes that require dedicated operations. Apply takeover needs a matching conflict. After submission,
+        compare the admitted fields and any required ownership with a fresh capture. A configuration match leaves application health and
+        connectivity to separate checks. An uncertain create cannot adopt a same-name object.
       </p>
       <p>
         One conversation can cover several changes. The model outlines the sequence. KubeSift prepares only the next operation the engineer

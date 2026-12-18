@@ -63,9 +63,16 @@
         <a href="index.html#roles">role map</a> and <a href="../../ux/workflows.html#ai-unified">reply labels</a>.
       </p>
       <p>
-        On an eligible live turn, the controller accepts a <a href="tools.html#operator">workload plan</a> only after validating the
+        On an eligible live turn, the controller accepts a <a href="tools.html#operator">remediation plan</a> only after validating the
         complete tool batch and resolving its target in scope. The reply then becomes <strong>Sift Operator</strong>. Only the engineer can
         authorize the current change in the native review.
+      </p>
+      <p>
+        A request for diagnostic text occupies its own round and uses one tool call. The controller screens the complete native snapshot,
+        then limits the selected text to 20 lines and 4 KiB. A preview binds those bytes to the evidence, source item, target, run, model,
+        profile revision and destination. Changing the selection replaces its ID. Each request containing approved text is checked again
+        before encoding and submission. A decline returns a gap and lets the investigation continue. The exchange and its answer stay out of
+        automatic replay.
       </p>
       <h2 id="scope">What Send captures</h2>
       <p>

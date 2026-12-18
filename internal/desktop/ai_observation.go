@@ -25,7 +25,13 @@ type actionObserver struct{ x *ExplorerService }
 
 func (a actionObserver) Observe(ctx context.Context, t ai.ReviewTarget, r ai.Receipt) (ai.Observation, error) {
 	result, err := a.x.GetOperationResult(r.ResultID)
-	if err != nil || result.OperationID != r.ResultID || result.Action != r.Action || result.Resource != t.Resource || ctx.Err() != nil {
+	if err != nil || result.OperationID != r.ResultID || result.Action != r.Action || ctx.Err() != nil {
+		return ai.Observation{}, invalidAction
+	}
+	if t.Proposal.Configuration() {
+		return a.configuration(ctx, t, r, result)
+	}
+	if result.Resource != t.Resource {
 		return ai.Observation{}, invalidAction
 	}
 	unknown := ai.Observation{State: result.State, At: time.Now().UTC(), Effect: "unverified", Detail: "unavailable"}

@@ -16,6 +16,8 @@ import (
 )
 
 type agentWorker struct {
+	grants   map[string]excerptGrant
+	declined map[declinedExcerpt]bool
 	resume   *continuation
 	rejected map[string]bool
 	window   replayWindow
@@ -121,6 +123,9 @@ func (w *agentWorker) loop(p prepared) error {
 	}
 	for n := 0; n <= l.calls; n++ {
 		if n > 0 || w.resume != nil {
+			if e = w.checkExcerpts(steps, ""); e != nil {
+				return e
+			}
 			r, err := liveRound(w.q, w.registry, steps, remaining)
 			if err != nil {
 				return err
@@ -152,6 +157,9 @@ func (w *agentWorker) loop(p prepared) error {
 		mode := roundTools
 		if remaining == 0 {
 			mode = roundFinal
+		}
+		if e = w.checkExcerpts(steps, p.url); e != nil {
+			return e
 		}
 		reply, e := w.a.s.round(w.ctx, b, p, key, mode, nil)
 		var admitted batch
@@ -208,6 +216,13 @@ func (w *agentWorker) loop(p prepared) error {
 			return e
 		}
 		var step modelStep
+		if admitted.Excerpt != nil {
+			result, err := w.requestExcerpt(*admitted.Excerpt, reply.Calls[0].ID)
+			if err != nil {
+				return err
+			}
+			step = append(step, modelResult{reply.Calls[0], result})
+		}
 		if admitted.Proposal != nil {
 			result, err := w.propose(*admitted.Proposal, &remaining)
 			if err != nil {
@@ -292,7 +307,14 @@ func (w *agentWorker) read(read inv.Read) ([]byte, error) {
 	ev := EvidenceView{ID: x.ID, Source: w.registry.sourceID(r.Action) + " · " + x.Source, Target: s.Target, At: x.At.Format(time.RFC3339), Body: string(data), Local: s.Local, Partial: x.Partial}
 	return data, w.update(func(_ *thread, rec *record, v *Turn) {
 		rec.evidence[x.ID] = ev
-		rec.bytes += len(data) + len(ev.Local) + len(ev.Target) + 256
+		rec.bytes += len(data) + s.LocalBytes() + len(ev.Target) + 256
+		if w.registry.sourceID(r.Action) == "native" && (r.Action == "logs" || r.Action == "inspect" && r.Section == "events") && s.LocalBytes() > 0 {
+			if rec.sources == nil {
+				rec.sources = make(map[string]excerptSource)
+			}
+			rec.sources[x.ID] = excerptSource{snapshot: s, target: r.Target}
+			rec.bytes += len(data) + 512
+		}
 		u := v.Run
 		u.EvidenceIDs = append(u.EvidenceIDs, x.ID)
 		u.Partial = u.Partial || x.Partial

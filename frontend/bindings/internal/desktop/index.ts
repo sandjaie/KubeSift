@@ -16,6 +16,7 @@ export { AIService, ExplorerService, PreferencesService, Service };
 export type {
   AIRow,
   AIView,
+  ActionDraft,
   ActionInput,
   ActionPreview,
   ActionResult,

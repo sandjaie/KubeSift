@@ -49,6 +49,12 @@ func applyProjection(raw []byte) (map[string]any, error) {
 }
 
 func (s *ApplyService) OpenApply(ctx context.Context, target kube.EditTarget) (ApplyDraft, error) {
+	return s.openApply(ctx, target, false)
+}
+func (s *ApplyService) OpenSiftApply(ctx context.Context, target kube.EditTarget) (ApplyDraft, error) {
+	return s.openApply(ctx, target, true)
+}
+func (s *ApplyService) openApply(ctx context.Context, target kube.EditTarget, sift bool) (ApplyDraft, error) {
 	ctx, release, err := s.coordinator.prepare(ctx)
 	if err != nil {
 		return ApplyDraft{}, err
@@ -78,7 +84,7 @@ func (s *ApplyService) OpenApply(ctx context.Context, target kube.EditTarget) (A
 	if err := checkApplySize(draft); err != nil {
 		return ApplyDraft{}, err
 	}
-	if err := s.coordinator.storeDraft(ctx, draft.ID, operationDraft{action: "apply", connection: target.Connection, baseline: baseline, cluster: cluster}); err != nil {
+	if err := s.coordinator.storeDraft(ctx, draft.ID, operationDraft{sift: sift, action: "apply", connection: target.Connection, baseline: baseline, cluster: cluster}); err != nil {
 		return ApplyDraft{}, err
 	}
 	return draft, nil
@@ -144,13 +150,21 @@ type applyReviewPayload struct {
 }
 
 func (s *ApplyService) PrepareApply(ctx context.Context, req ApplyRequest) (ApplyReview, error) {
+	return s.prepareApply(ctx, req, false)
+}
+
+func (s *ApplyService) PrepareSiftApply(ctx context.Context, req ApplyRequest) (ApplyReview, error) {
+	return s.prepareApply(ctx, req, true)
+}
+
+func (s *ApplyService) prepareApply(ctx context.Context, req ApplyRequest, sift bool) (ApplyReview, error) {
 	c := s.coordinator
 	ctx, release, err := c.prepare(ctx)
 	if err != nil {
 		return ApplyReview{}, err
 	}
 	defer release()
-	draft, err := c.reviseDraft("apply", req.DraftID)
+	draft, err := c.reviseDraft("apply", req.DraftID, sift)
 	if err != nil {
 		return ApplyReview{}, err
 	}
@@ -163,6 +177,11 @@ func (s *ApplyService) PrepareApply(ctx context.Context, req ApplyRequest) (Appl
 		return ApplyReview{}, err
 	}
 	target := draft.baseline.Target
+	if sift {
+		if err := checkSiftJSON(target.Ref(), draft.baseline.ObjectJSON, body, false, true); err != nil {
+			return ApplyReview{}, err
+		}
+	}
 	version := draft.baseline.ResourceVersion
 	client, err := newOperationClient(s.connections, target.Connection)
 	if err != nil {
@@ -191,6 +210,11 @@ func (s *ApplyService) PrepareApply(ctx context.Context, req ApplyRequest) (Appl
 	if _, err := target.ReadVersion(raw); err != nil {
 		return ApplyReview{}, err
 	}
+	if sift {
+		if err := CheckSiftDiff(target.Ref(), draft.baseline.ObjectJSON, raw, false); err != nil {
+			return ApplyReview{}, err
+		}
+	}
 	review := ApplyReview{EditPreview: EditPreview{Target: target, Warnings: warnings, ProposedYAML: proposed}, Force: req.TakeOwnership}
 	for _, value := range []struct {
 		raw  []byte
@@ -204,6 +228,9 @@ func (s *ApplyService) PrepareApply(ctx context.Context, req ApplyRequest) (Appl
 		if err != nil {
 			return ApplyReview{}, err
 		}
+	}
+	if sift {
+		review.siftOwnership = ownershipFingerprint(raw, target.Ref().APIVersion)
 	}
 	review.Ownership, review.OwnershipIncomplete, review.OwnershipTruncated = applyOwnership(draft.baseline.ObjectJSON, raw, target.Ref().APIVersion)
 	if err := checkApplySize(review); err != nil {

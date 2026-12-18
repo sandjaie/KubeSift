@@ -99,6 +99,22 @@ export interface EvidenceView {
   local: string;
 }
 
+export interface ExcerptPreview {
+  id: string;
+  evidence: string;
+  source: string;
+  target: string;
+  at: string;
+  model: string;
+  destination: string;
+  item: number;
+  first: number;
+  last: number;
+  lines: number;
+  text: string;
+  truncated: boolean;
+}
+
 export interface Hints {
   target: ChatTarget;
   screen: string;
@@ -176,6 +192,7 @@ export interface Resolution {
 }
 
 export interface RunView {
+  excerpt?: ExcerptPreview | null;
   plan?: PlanView | null;
   readStarted?: boolean;
   depth: string;

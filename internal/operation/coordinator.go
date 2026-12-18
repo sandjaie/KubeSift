@@ -500,12 +500,12 @@ func (s *Coordinator) revokeDraft(id string) {
 	}
 }
 
-func (s *Coordinator) reviseDraft(action, id string) (operationDraft, error) {
+func (s *Coordinator) reviseDraft(action, id string, sift bool) (operationDraft, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.prune(s.now())
 	draft, ok := s.captures[id]
-	if !ok || draft.action != action {
+	if !ok || draft.action != action || draft.sift != sift {
 		return operationDraft{}, model.Fail("expired", "The editor capture expired. Reopen the editor and review again")
 	}
 	draft.revision++

@@ -20,6 +20,7 @@ type ApplyRequest struct {
 }
 
 type ApplyReview struct {
+	siftOwnership [32]byte
 	EditPreview
 	Conflicts           []ApplyConflict        `json:"conflicts,omitempty"`
 	Ownership           []ApplyOwnershipChange `json:"ownership,omitempty"`

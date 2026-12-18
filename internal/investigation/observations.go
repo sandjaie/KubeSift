@@ -14,6 +14,33 @@ import (
 	"time"
 )
 
+type localEvent struct{ uid, text string }
+
+func (s *Snapshot) AddEvent(v kube.ResourceEvent) bool {
+	if !s.add(eventItem(v)) {
+		return false
+	}
+	// Keep the same one-based position even if a message cannot fit.
+	var entry localEvent
+	if v.UID != "" && v.Message != "" && len(v.Message)+len(v.UID) <= 16384-s.LocalBytes() {
+		entry = localEvent{v.UID, v.Message}
+		s.eventBytes += len(v.Message) + len(v.UID)
+	}
+	s.events = append(s.events, entry)
+	return true
+}
+func (s Snapshot) LocalBytes() int { return len(s.Local) + s.eventBytes }
+func (s Snapshot) Diagnostic(item int) (text, identity string, ok bool) {
+	if s.Local != "" && item == 1 {
+		return s.Local, "logs", true
+	}
+	if item > 0 && item <= len(s.events) {
+		v := s.events[item-1]
+		return v.text, v.uid, v.text != ""
+	}
+	return "", "", false
+}
+
 func (s *Snapshot) log(x kube.LogExcerpt) {
 	s.Local = x.Text
 	s.Result.Partial = x.Truncated

@@ -73,7 +73,10 @@ func (r *toolRegistry) routes() string {
 		fmt.Fprintf(&key, "%s=%s;", e.definition.Name, e.source)
 	}
 	if r.canPropose() {
-		key.WriteString("propose_change=native:scale,restart,rollback,delete;")
+		key.WriteString("propose_change=native:scale,restart,rollback,delete,edit,create,apply;")
+	}
+	if r.nativeOnly() {
+		key.WriteString("request_excerpt=native;")
 	}
 	return key.String()
 }
@@ -113,7 +116,7 @@ func (r *toolRegistry) execute(ctx context.Context, run *inv.Run, read inv.Read)
 	if err != nil || ctx.Err() != nil {
 		return inv.Snapshot{}, inv.ErrStale
 	}
-	if len(s.Local) > 16384 || len(s.Target) > 4096 || len(s.Result.Items) > 50 {
+	if s.LocalBytes() > 16384 || len(s.Target) > 4096 || len(s.Result.Items) > 50 {
 		return inv.Snapshot{}, unsafeText
 	}
 	// Native readers construct the reviewed fields locally. Other sources must
@@ -143,12 +146,16 @@ func (r *toolRegistry) fresh() *toolRegistry {
 }
 
 type batch struct {
+	Excerpt  *excerptRequest
 	Reads    []inv.Read
 	Proposal *Proposal
 }
 
 func (r *toolRegistry) canPropose() bool {
-	if !r.operator || len(r.entries) == 0 {
+	return r.operator && r.nativeOnly()
+}
+func (r *toolRegistry) nativeOnly() bool {
+	if len(r.entries) == 0 {
 		return false
 	}
 	for _, entry := range r.entries {
@@ -160,6 +167,21 @@ func (r *toolRegistry) canPropose() bool {
 }
 
 func (r *toolRegistry) admit(calls []modelCall, remaining int) (batch, error) {
+	if len(calls) == 1 && calls[0].Name == excerptName && r.nativeOnly() {
+		c := calls[0]
+		if r.seen[c.ID] {
+			return batch{}, repeatedCall
+		}
+		q, e := parseExcerpt(c)
+		if e != nil {
+			return batch{}, e
+		}
+		if remaining < 1 {
+			return batch{}, agentLimit
+		}
+		r.seen[c.ID] = true
+		return batch{Excerpt: &q}, nil
+	}
 	if len(calls) == 1 && calls[0].Name == proposalName && r.canPropose() {
 		c := calls[0]
 		if r.seen[c.ID] {

@@ -74,7 +74,7 @@ var scopeChanged = errors.New("The scope changed. Review the draft before sendin
 var disconnected = errors.New("Reconnect this cluster to allow reads.")
 var confirmRequired = errors.New("Confirm this gateway and authentication method.")
 
-const sharing = "Names and namespaces can identify infrastructure. Discovery, identity, creation and start times, CPU and memory limits, ports, autoscaling targets, endpoint readiness, status codes, conditions, counts, relationships, event codes, captured Helm status, log availability and metrics may be sent. Log text stays local."
+const sharing = "Names and namespaces can identify infrastructure. Discovery, identity, creation and start times, CPU and memory limits, ports, autoscaling targets, endpoint readiness, status codes, conditions, counts, relationships, event codes, captured Helm status, log availability and metrics may be sent. Log and event text stay local unless you approve an excerpt."
 
 func (a *Chats) PrepareTurn(q TurnInput) (TurnReview, error) {
 	r, _, e := a.prepareTurn(q, reviewTurn, "", false)

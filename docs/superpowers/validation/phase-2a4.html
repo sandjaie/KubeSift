@@ -212,6 +212,96 @@
         <code>f92b087204f534740df1db9bea0a2ef302b73874</code>. The parent matched the base and both trees were
         <code>48f8b6ef9d48c6bd16c4537f700c235a63fbb5cb</code>.
       </p>
+      <h2 id="configuration">Configuration changes and diagnostic excerpts</h2>
+      <p>
+        At <code>5d4531a</code> on base <code>53f24d9</code>, regenerating bindings left a clean binding directory. The frontend build,
+        source descriptions, link checks, formatting, Go tests and vet, two binding normalization tests, 264 frontend tests, lint and type
+        checking passed. The six race suites and five Mac App Store tagged packages passed.
+      </p>
+      <p>
+        Controlled Claude, OpenAI and OpenRouter streams tested a separate excerpt decision with no action. They covered a changed line
+        range, stale preview, altered source, model, route or target, Stop, repeat requests after a decline and repeat inclusion after
+        consent. Tests checked that later turns did not replay an answer containing the shared text. Local redaction tests covered CRLF,
+        UTF-8, credentials split across lines and both size limits.
+      </p>
+      <p>
+        <code>TestExistingApplyProtocol</code>, <code>TestYAMLApply</code>, <code>TestYAMLCreation</code> and
+        <code>TestYAMLEditing</code> passed on both kind-dev-local-a and kind-dev-local-b without skips. Their namespaces and disposable CRD
+        were absent after cleanup. A separate temporary bridge test created a ConfigMap, edited a local override, observed a real apply
+        conflict and confirmed takeover. Fresh captures matched the reviewed fields on both clusters, including the expected Apply
+        ownership. A simulated lost create response issued one write and left the UID unknown.
+      </p>
+      <p>The direct package and both isolated test variants passed strict signature verification. Executable SHA-256 values follow.</p>
+      <ul>
+        <li>Direct · <code>e61de0e99d4f25d8dc1a87291461ef5f0f0f2938a46e71e451641708d1dac242</code></li>
+        <li>Direct test · <code>97acf64239d605bee5372950e9cf8e0c272be3572da28072f370d4f82c389184</code></li>
+        <li>Sandbox test · <code>413642e0941353deb94415f19588a9a512af927b7e03ff603e8058fdb7af1066</code></li>
+      </ul>
+      <h3>Packaged configuration and consent checks</h3>
+      <p>
+        The isolated direct app opened the selected Deployment on A. To avoid switching desktops, subsequent checks used a signed direct
+        test package with activation prohibited and a hidden WebView. The test overlay drove controls inside the packaged frontend, using
+        the native bridge, the isolated fixture vault and loopback TLS provider. This exercised the actual dialogs and layout states without
+        confirming visible pixels, keyboard focus or window movement. The sandbox copy was not exercised interactively.
+      </p>
+      <ul>
+        <li>
+          Dark sidebar · executable <code>1fb3d8ed8282257e6cf621f5afe41964f4ba0a4773e294629ad8e3bb01f73600</code>. On A the Redis example
+          used a synthetic ConfigMap and a Deployment reading it at startup. The ConfigMap edit and restart each received an independent dry
+          run and confirmation. The restart marker was checked. The reply left connectivity unverified. A later template edit triggered
+          rollout without another restart. These fixtures used a pause container and provided no Redis connectivity proof.
+        </li>
+        <li>
+          The same package edited a discovered Widget, created a named ConfigMap and showed a field ownership conflict before takeover and
+          confirmation. A local override prompted a request for direction. A scale in YAML was blocked before and after keeping the draft.
+          Stop ended that step. History reopened the original conversation. Retry after a synthetic 429 resulted in a new answer, preserving
+          the failed attempt.
+        </li>
+        <li>
+          Light expanded chat · executable <code>ba5acd62eb104604a3eab8bba779ad7d598b0dcd9b69a1a72fdf0de16e2e3453</code>. The relaunched
+          package had a fresh history and a test driver that could select numeric inputs by label. On B the event preview was narrowed to
+          lines two and three. In the four inspected sent steps only the last two included the approved marker, with the credential line
+          redacted. A follow-up and separate chat inherited no excerpt. Decline continued with an overview read. All four sent steps were
+          inspected for each decline. Rejection after Widget preview left B unchanged.
+        </li>
+      </ul>
+      <p>
+        Of 42 requests checked by the fixture for disclosure, two contained the approved excerpt marker. None contained either private
+        configuration marker or the hidden credential marker. Independent reads showed A at revision three with one replica and the same
+        single restart marker, and B at revision one. Test processes exited. Namespace UIDs were checked, both namespaces were verified
+        absent and the isolated home was removed.
+      </p>
+      <h3>Independent configuration review</h3>
+      <p>
+        Reviewer <code>configuration_review</code> inspected the complete change from base and merge base
+        <code>53f24d9b359231f3c103ff9f78b53ba9a5c16e26</code> to <code>b167a34142b7333475d133a4f83f3d671e1b9c9e</code>. Seven findings
+        blocked publication.
+      </p>
+      <ul>
+        <li>KSF-001 · Reject ambiguous credential block scalars even when only a continuation line is selected.</li>
+        <li>KSF-002 · Bind each draft to its manual or Sift origin at capture and enforce it before preparation.</li>
+        <li>KSF-003 · Suppress repeat requests for the same declined bytes from that evidence item, including a revised selection.</li>
+        <li>KSF-004 · Identify the original named creation consistently on Continue, even without an initial UID.</li>
+        <li>KSF-005 · Confine delayed Apply differences to the submitting editor, thread, target and connection.</li>
+        <li>KSF-006 · Keep the local editor across navigation and retain a read-only copy after an uncertain submission.</li>
+        <li>KSF-007 · Require normalized local intent and the server preview to agree before a fresh match can establish success.</li>
+      </ul>
+      <p>
+        The first targeted recheck through <code>1a97c326e84e05b42e75c699d151472682d1a050</code> covered 22 files and cleared KSF-002
+        through KSF-005 and KSF-007. All four kind suites and the separate Sift bridge test passed again. The packaged Apply path exercised
+        a real conflict and explicit takeover and verified the final ownership. KSF-001 and KSF-006 needed additional cases for a commented
+        credential header and a temporarily unloaded chat. The new tests failed before the fixes. At
+        <code>d351867a184c0b1b47490c29552d35a6b8318979</code> both passed, along with the repository checks and all 268 frontend tests.
+      </p>
+      <p>
+        Race and macappstore-tagged tests passed again. The direct build passed strict signature verification
+        (<code>d0bd8480b9895fe78bba31cb6f2a5ce9787da92dca28559d10a343841cbfcf99</code>). The hidden test build
+        (<code>922e81cd4420649906656b91440ddee0840223f6af72ecf77298f1786f777c96</code>) exercised excerpt selection and all four sent views.
+        Of 15 requests, only two contained the approved marker. None contained the private or hidden markers. A locally edited Widget
+        survived Keep draft, New chat and History. The server preview showed the local override. Quick expired before confirmation and the
+        change was left unsubmitted. The app exited, both owned namespaces were verified absent and the isolated home was removed. This run
+        did not test visible rendering, focus behavior or sandbox interaction.
+      </p>
     </main>
   </body>
 </html>
