@@ -269,3 +269,65 @@ func TestOperatorContinueAfterSubmissionTimeout(t *testing.T) {
 		t.Fatal("replaced receipt")
 	}
 }
+
+func TestSiftConfigurationWire(t *testing.T) {
+	for _, secret := range []bool{false, true} {
+		a, s, _, q := agentFixture(t)
+		t.Cleanup(a.Close)
+		a.registry.operator = true
+		a.SetActionObserver(&fixtureObserver{effect: "observed", detail: "reviewed configuration observed"})
+		kind := "ConfigMap"
+		if secret {
+			kind = "Secret"
+		}
+		q.Scope.Selection = &kube.ResourceRef{Connection: q.Scope.Connection, APIVersion: "v1", Kind: kind, Namespace: "shop", Name: "checkout", UID: "original"}
+		const privateMarker = "private-local-only"
+		args := strings.Replace(scaleArgs, `"scale","ref":"selected","replicas":2`, `"edit","ref":"selected","changes":[{"path":"/data/key","json":"123"}]`, 1)
+		var calls atomic.Int32
+		s.transport = transport(func(r *http.Request) (*http.Response, error) {
+			raw, _ := io.ReadAll(r.Body)
+			if strings.Contains(string(raw), privateMarker) {
+				t.Error("local values reached model")
+			}
+			if calls.Add(1) == 1 {
+				return sse(proposalStream("claude", args, false)), nil
+			}
+			if secret {
+				t.Error("replayed forbidden Secret input")
+			}
+			if !strings.Contains(string(raw), "inputChanged") {
+				t.Error("correction omitted")
+			}
+			return sse(agentText), nil
+		})
+		startAgent(t, a, q)
+		if secret {
+			settled(t, a, q.ThreadID)
+			continue
+		}
+		k := waitPlan(t, a, q.ThreadID, 1).Plan.Key
+		if err := a.BindDraft(k, privateMarker, [32]byte{1}); err != nil {
+			t.Fatal(err)
+		}
+		review := testReview(&atomic.Int32{})
+		review.Action, review.DraftID = "edit", "old"
+		if _, err := a.BindReview(k, review); err == nil {
+			t.Error("wrong draft accepted")
+		}
+		review.DraftID = privateMarker
+		h, err := a.BindReview(k, review)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = a.ClaimReview(k, h); err != nil {
+			t.Fatal(err)
+		}
+		if err = a.RecordAction(k, Receipt{Action: "edit", ResultID: privateMarker, State: "accepted", InputChanged: true}); err != nil {
+			t.Fatal(err)
+		}
+		v := settled(t, a, q.ThreadID)
+		if calls.Load() != 2 {
+			t.Fatal(calls.Load(), v.Problem)
+		}
+	}
+}

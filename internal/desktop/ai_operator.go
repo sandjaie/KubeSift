@@ -26,6 +26,9 @@ type ActionSeed struct {
 }
 
 type ActionInput struct {
+	Edit     *operation.EditRequest     `json:"edit,omitempty"`
+	Apply    *operation.ApplyRequest    `json:"apply,omitempty"`
+	Create   *operation.CreateRequest   `json:"create,omitempty"`
 	Scale    *operation.ScaleRequest    `json:"scale,omitempty"`
 	Restart  *operation.RestartRequest  `json:"restart,omitempty"`
 	Rollback *operation.RollbackRequest `json:"rollback,omitempty"`
@@ -33,6 +36,9 @@ type ActionInput struct {
 }
 
 type ActionPreview struct {
+	Edit     *operation.EditPreview     `json:"edit,omitempty"`
+	Apply    *operation.ApplyReview     `json:"apply,omitempty"`
+	Create   *operation.CreatePreview   `json:"create,omitempty"`
 	Scale    *operation.ScalePreview    `json:"scale,omitempty"`
 	Restart  *operation.RestartPreview  `json:"restart,omitempty"`
 	Rollback *operation.RollbackPreview `json:"rollback,omitempty"`
@@ -40,6 +46,7 @@ type ActionPreview struct {
 }
 
 type ActionResult struct {
+	Apply     *operation.ApplyExecution  `json:"apply,omitempty"`
 	Scale     *operation.ScaleResult     `json:"scale,omitempty"`
 	Operation *operation.OperationResult `json:"operation,omitempty"`
 }
@@ -56,6 +63,9 @@ func (s *AIService) OpenAction(k ai.PlanKey) (ActionSeed, error) {
 		return ActionSeed{}, err
 	}
 	p := t.Proposal
+	if p.Configuration() {
+		return ActionSeed{Action: p.Action, Resource: t.Resource}, nil
+	}
 	if !operation.SupportsWorkloadAction(p.Action, t.Resource) {
 		return ActionSeed{}, invalidAction
 	}
@@ -96,7 +106,11 @@ func (s *AIService) PrepareAction(id string, k ai.PlanKey, in ActionInput) (Acti
 	if err != nil {
 		return ActionPreview{}, err
 	}
-	return prepareWorkload(s.explorer, id, t, in, func(r ai.NativeReview) (string, error) {
+	prepare := prepareWorkload
+	if t.Proposal.Configuration() {
+		prepare = prepareConfiguration
+	}
+	return prepare(s.explorer, id, t, in, func(r ai.NativeReview) (string, error) {
 		r.PreviewID = nonce
 		return a.BindReview(k, r)
 	})

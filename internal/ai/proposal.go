@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
+	"github.com/sandjaie/KubeSift/internal/operation"
 )
 
 const proposalName = "propose_change"
@@ -28,8 +29,10 @@ var proposalDefinition = inv.Definition{
 			"steps":{"type":"array","minItems":1,"maxItems":12,"items":{"type":"string","maxLength":256}},
 			"current":{"type":"integer","minimum":0,"maximum":11},
 			"reason":{"type":"string","maxLength":512},
-			"action":{"type":"string","enum":["scale","restart","rollback","delete"]},
-			"ref":{"type":"string","pattern":"^(selected|[a-f0-9]{32})$"},
+			"action":{"type":"string","enum":["scale","restart","rollback","delete","edit","apply","create"]},
+			"ref":{"type":"string","pattern":"^(new|selected|[a-f0-9]{32})$"},
+ "apiVersion":{"type":"string"},"kind":{"type":"string"},"namespace":{"type":"string"},"name":{"type":"string"},
+ "changes":{"type":"array","maxItems":16,"items":{"type":"object","additionalProperties":false,"required":["path","json"],"properties":{"path":{"type":"string"},"json":{"type":"string"}}}},
 			"replicas":{"type":"integer","minimum":0,"maximum":2147483647},
 			"revision":{"type":"integer","minimum":1}
 		}
@@ -37,11 +40,13 @@ var proposalDefinition = inv.Definition{
 }
 
 type Proposal struct {
-	Goal, Reason, Action, Ref string
-	Steps                     []string
-	Current                   int
-	Replicas                  *int32
-	Revision                  *int64
+	APIVersion, Kind, Name, Namespace string
+	Changes                           []operation.SiftField
+	Goal, Reason, Action, Ref         string
+	Steps                             []string
+	Current                           int
+	Replicas                          *int32
+	Revision                          *int64
 }
 
 var proposalRef = regexp.MustCompile(`^(selected|[a-f0-9]{32})$`)
@@ -59,7 +64,8 @@ func parseProposal(c modelCall) (Proposal, error) {
 	}
 	// Decode by exact key. Struct unmarshalling alone folds case and accepts duplicate fields.
 	var p Proposal
-	fields := map[string]any{"goal": &p.Goal, "steps": &p.Steps, "current": &p.Current, "reason": &p.Reason, "ref": &p.Ref, "action": &p.Action, "replicas": &p.Replicas, "revision": &p.Revision}
+	var changes []json.RawMessage
+	fields := map[string]any{"apiVersion": &p.APIVersion, "kind": &p.Kind, "name": &p.Name, "namespace": &p.Namespace, "changes": &changes, "goal": &p.Goal, "steps": &p.Steps, "current": &p.Current, "reason": &p.Reason, "ref": &p.Ref, "action": &p.Action, "replicas": &p.Replicas, "revision": &p.Revision}
 	d := json.NewDecoder(bytes.NewReader(raw))
 	if first, e := d.Token(); e != nil || first != json.Delim('{') {
 		return Proposal{}, invalidCall
@@ -73,7 +79,7 @@ func parseProposal(c modelCall) (Proposal, error) {
 		}
 		delete(fields, k)
 	}
-	if fields["current"] != nil || p.Current < 0 || p.Current >= len(p.Steps) || len(p.Steps) > 12 || !summaryOK(p.Goal, 512) || !summaryOK(p.Reason, 512) || !proposalRef.MatchString(p.Ref) {
+	if fields["current"] != nil || p.Current < 0 || p.Current >= len(p.Steps) || len(p.Steps) > 12 || !summaryOK(p.Goal, 512) || !summaryOK(p.Reason, 512) || (p.Action != "create" && !proposalRef.MatchString(p.Ref)) {
 		return Proposal{}, invalidCall
 	}
 	for _, s := range p.Steps {
@@ -81,12 +87,53 @@ func parseProposal(c modelCall) (Proposal, error) {
 			return Proposal{}, invalidCall
 		}
 	}
+	creating := p.Action == "create"
+	for _, k := range []string{"apiVersion", "kind", "namespace", "name"} {
+		if (fields[k] == nil) != creating {
+			return Proposal{}, invalidCall
+		}
+	}
+	if creating && (p.Ref != "new" || !versionName.MatchString(p.APIVersion) || !kindName.MatchString(p.Kind) || !resourceName.MatchString(p.Name) || p.Namespace != "" && !resourceName.MatchString(p.Namespace)) {
+		return Proposal{}, invalidCall
+	}
+	if fields["changes"] == nil && !p.Configuration() {
+		return Proposal{}, invalidCall
+	}
+	for _, item := range changes {
+		var f operation.SiftField
+		d := json.NewDecoder(bytes.NewReader(item))
+		if tok, e := d.Token(); e != nil || tok != json.Delim('{') {
+			return Proposal{}, invalidCall
+		}
+		for d.More() {
+			key, e := d.Token()
+			if e != nil {
+				return Proposal{}, invalidCall
+			}
+			switch key {
+			case "path":
+				if f.Path != "" || d.Decode(&f.Path) != nil || !summaryOK(f.Path, 512) {
+					return Proposal{}, invalidCall
+				}
+			case "json":
+				if f.JSON != "" || d.Decode(&f.JSON) != nil || safeJSON([]byte(f.JSON), "", true) != nil || commandText.MatchString(f.JSON) {
+					return Proposal{}, invalidCall
+				}
+			default:
+				return Proposal{}, invalidCall
+			}
+		}
+		p.Changes = append(p.Changes, f)
+	}
+	if operation.ValidateSiftFields(p.Changes) != nil || p.Kind == "Secret" && len(changes) > 0 {
+		return Proposal{}, invalidCall
+	}
 	switch p.Action {
 	case "scale":
 		if p.Replicas == nil || *p.Replicas < 0 {
 			return Proposal{}, invalidCall
 		}
-	case "rollback", "delete", "restart":
+	case "rollback", "delete", "restart", "edit", "create", "apply":
 	default:
 		return Proposal{}, invalidCall
 	}
@@ -94,4 +141,12 @@ func parseProposal(c modelCall) (Proposal, error) {
 		return Proposal{}, invalidCall
 	}
 	return p, nil
+}
+
+var versionName = regexp.MustCompile(`^([a-z0-9][a-z0-9.-]{0,252}/)?[a-z][a-z0-9]{0,62}$`)
+var resourceName = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`)
+var kindName = regexp.MustCompile(`^[A-Za-z][a-zA-Z0-9]{0,127}$`)
+
+func (p Proposal) Configuration() bool {
+	return p.Action == "edit" || p.Action == "apply" || p.Action == "create"
 }

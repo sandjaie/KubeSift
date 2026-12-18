@@ -79,6 +79,10 @@ export function OpenAction(k: ai$0.PlanKey): $CancellablePromise<$models.ActionS
   return $Call.ByID(766015095, k);
 }
 
+export function OpenActionDraft(id: string, k: ai$0.PlanKey): $CancellablePromise<$models.ActionDraft> {
+  return $Call.ByID(3464959378, id, k);
+}
+
 export function OpenChat(target: ai$0.ChatTarget): $CancellablePromise<ai$0.ChatView> {
   return $Call.ByID(1649904291, target);
 }

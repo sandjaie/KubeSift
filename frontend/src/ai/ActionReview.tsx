@@ -12,6 +12,10 @@ import type { OperationResult } from "../operations/api";
 import type { RolloutHistoryPage } from "../availability/model";
 import { ControllerRevisions } from "../availability/ControllerRevisions";
 import { message } from "../connections/api";
+import { CreateDialog } from "../operations/CreateDialog";
+import { EditDialog } from "../operations/EditDialog";
+import { fixedEditTarget } from "../operations/editState";
+import type { ApplyObservation } from "../operations/applyState";
 import { ScaleDialog } from "../operations/ScaleDialog";
 import { RestartDialog } from "../operations/RestartDialog";
 import { DeleteDialog } from "../operations/DeleteDialog";
@@ -25,11 +29,25 @@ type ActionReviewProps = {
   cluster: string;
   onClose: () => void;
   onResult: () => void;
+  suspended?: boolean;
+  onSuspend?: () => void;
+  onApplyResponse?: (value: ApplyObservation) => void;
   holdDeletion?: WorkloadController["holdDeletionSelection"];
   onAccepted?: (result: OperationResult) => void;
 };
 
-export function ActionReview({ step, cluster, onClose, onResult, holdDeletion, onAccepted }: ActionReviewProps) {
+export function ActionReview({
+  step,
+  cluster,
+  onClose,
+  onResult,
+  holdDeletion,
+  onAccepted,
+  suspended = false,
+  onSuspend,
+  onApplyResponse,
+}: ActionReviewProps) {
+  const [reveal, setReveal] = useState(false);
   const [seed, setSeed] = useState<ActionSeed>();
   const [error, setError] = useState("");
   const [history, setHistory] = useState<RolloutHistoryPage>();
@@ -73,7 +91,7 @@ export function ActionReview({ step, cluster, onClose, onResult, holdDeletion, o
     onClose();
   }
   const [submitting, setSubmitting] = useState(false);
-  function confirm(handle: string, ack: string) {
+  function confirm(handle: string, ack: string, reviewed?: string) {
     if (submitted.current || !handle) return;
     submitted.current = true;
     const release = seed?.action === "delete" ? holdDeletion?.(seed.resource) : undefined;
@@ -81,7 +99,13 @@ export function ActionReview({ step, cluster, onClose, onResult, holdDeletion, o
     void api
       .ConfirmAction(step, handle, ack)
       .then(
-        ({ operation }) => {
+        ({ operation, apply }) => {
+          if (apply) {
+            onAccepted?.(apply);
+            if (apply.state === "accepted" && apply.responseChanged && reviewed !== undefined) {
+              onApplyResponse?.({ before: apply.observedYAML ? reviewed : "", observed: apply.observedYAML || undefined });
+            }
+          }
           if (operation) onAccepted?.(operation);
           release?.(false);
           onClose();
@@ -107,6 +131,55 @@ export function ActionReview({ step, cluster, onClose, onResult, holdDeletion, o
           </p>
         )}
       </Modal>
+    );
+  }
+  const { resource } = seed;
+  const editor = {
+    adapter,
+    context: cluster,
+    connection: resource.connection,
+    suspended,
+    onSuspend: onSuspend ?? cancel,
+    closing: false,
+    replacing: false,
+    onCancelClose: () => {},
+    onClose: cancel,
+  };
+  if (seed.action === "create") {
+    return (
+      <CreateDialog
+        {...editor}
+        destination={{
+          mode: "create",
+          tab: step.threadID,
+          id: step.stepID,
+          connection: resource.connection,
+          namespace: resource.namespace,
+        }}
+        onConfirm={(token) => confirm(token, "")}
+      />
+    );
+  }
+  if (seed.action === "edit" || seed.action === "apply") {
+    if (resource.kind === "Secret" && resource.apiVersion === "v1" && !reveal) {
+      return (
+        <Modal title="Reveal YAML" onCancel={cancel}>
+          <p className="frozen-target">
+            {cluster} / {resource.namespace} / Secret / {resource.name}
+          </p>
+          <p>Secret values will be visible in the local editor. Sift will not receive them.</p>
+          <button onClick={() => setReveal(true)}>Reveal YAML locally</button>
+        </Modal>
+      );
+    }
+    return (
+      <EditDialog
+        {...editor}
+        apply={seed.action === "apply"}
+        target={fixedEditTarget(resource)}
+        reveal={false}
+        onConfirm={(token, _draft, server) => confirm(token, "", server)}
+      />
     );
   }
   const source = {

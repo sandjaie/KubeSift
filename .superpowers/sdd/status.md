@@ -6,7 +6,7 @@ Updated 2026-12-18. Current integration branch is `develop`.
 
 - [Approved design](../../docs/superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md) · [Approval flow](../../docs/architecture/ai/tools.html#operator) · [Implementation plan](../../docs/superpowers/plans/2026-12-18-phase-2a4-sift-operator.md).
 - Tasks 1–5 merged into `develop` in [PR #50](https://github.com/sandjaie/KubeSift/pull/50). Squash `f92b087204f534740df1db9bea0a2ef302b73874` has the reviewed tree of `b2d3453b0187dea78e86d759a59e376475871f27`. [Workload validation](../../docs/superpowers/validation/phase-2a4.html#workloads) records 262 frontend tests, the native suites, both packaged layouts and the locked-screen limitation on the extra interactive run after review.
-- Current work · PR 2 on `feature/phase-2a4-2-sift-configuration` from `53f24d9`. Task 6 passed the dedicated configuration diff checks and full operations suite. Resume at Task 7.
+- Current work · PR 2 on `feature/phase-2a4-2-sift-configuration` from `53f24d9`. Tasks 6–7 passed the native configuration, privacy and editor checks. Resume at Task 8.
 - [Three sequential PRs](../../docs/roadmap/roadmap.html#phase-2a4) · 2A.4-1 workload actions and plan review, 2A.4-2 configuration and diagnostic excerpts, 2A.4-3 node, Helm and OpenShift operations. Each requires separate verification and independent review.
 
 ## Phase 2A.3.1 · Sift in Ask AI

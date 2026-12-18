@@ -79,6 +79,7 @@ export function useChat(
 ) {
   const [, draw] = useReducer((x) => x + 1, 0);
   const store = useRef({
+    actionSuspended: false,
     action: undefined as PlanKey | undefined,
     sessions: new Map<string, Session>(),
     selected: "",
@@ -682,6 +683,12 @@ export function useChat(
   return {
     current,
     action,
+    actionSuspended: s.actionSuspended,
+    suspendAction: () => {
+      if (s.action !== action) return;
+      s.actionSuspended = true;
+      draw();
+    },
     closeAction: () => {
       if (s.action !== action) return;
       s.action = undefined;
@@ -690,7 +697,8 @@ export function useChat(
     reviewAction:
       reviewable && !current?.decision
         ? () => {
-            s.action = reviewable;
+            s.action = action ?? reviewable;
+            s.actionSuspended = false;
             draw();
           }
         : undefined,

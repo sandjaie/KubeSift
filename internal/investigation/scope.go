@@ -202,6 +202,9 @@ func (a *Run) Decide(id string, allow bool) (Read, error) {
 	return d.Read, nil
 }
 
+// ActionPlural returns the discovered collection bound to a validated object.
+func (a *Run) ActionPlural(ref string) string { return a.objects[ref].plural }
+
 // ActionRef resolves only identities in the original scope. Temporary read
 // permissions never extend the set of objects eligible for review.
 func (a *Run) ActionRef(ref string) (kube.ResourceRef, error) {

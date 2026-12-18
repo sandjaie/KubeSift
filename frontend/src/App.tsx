@@ -35,6 +35,7 @@ import { commandForKey } from "./workspace/commands";
 import { Modal } from "./ui/ReviewDialog";
 import { ResizeHandle } from "./ui/ResizeHandle";
 import brandIcon from "../../build/branding/kubesift.svg?url";
+import type { ApplyObservation } from "./operations/applyState";
 import { ActionReview } from "./ai/ActionReview";
 import { InvestigationPanel } from "./ai/InvestigationPanel";
 import { useLogSessions } from "./sessions/useLogSessions";
@@ -283,6 +284,7 @@ export default function App() {
       return next;
     });
   }
+  const [applyResponse, setApplyResponse] = useState<ApplyObservation>();
   const [editor, setEditor] = useState<EditorSession<EditorDestination>>();
   const origin = editor && state.tabs[editor.tab];
   const inOriginWorkspace = !!editor && editor.tab === state.active && page === "workspace";
@@ -1074,10 +1076,14 @@ export default function App() {
           />
         </div>
       </div>
+      {applyResponse && <ApplyResponseDialog observation={applyResponse} onClose={() => setApplyResponse(undefined)} />}
       {chat.action && chat.current && (
         <ActionReview
           key={chat.action.stepID}
           step={chat.action}
+          onApplyResponse={setApplyResponse}
+          suspended={chat.actionSuspended}
+          onSuspend={chat.suspendAction}
           cluster={chat.current.view.target.cluster.context}
           onClose={chat.closeAction}
           onResult={operationResults.refresh}

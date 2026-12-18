@@ -223,6 +223,9 @@ func (s *ApplyService) prepareApply(ctx context.Context, req ApplyRequest, sift 
 			return ApplyReview{}, err
 		}
 	}
+	if sift {
+		review.siftOwnership = ownershipFingerprint(raw, target.Ref().APIVersion)
+	}
 	review.Ownership, review.OwnershipIncomplete, review.OwnershipTruncated = applyOwnership(draft.baseline.ObjectJSON, raw, target.Ref().APIVersion)
 	if err := checkApplySize(review); err != nil {
 		return ApplyReview{}, err

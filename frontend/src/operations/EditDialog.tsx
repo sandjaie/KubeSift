@@ -5,6 +5,7 @@ Responsibilities: Retain drafts in memory, discard late reviews and confirm one 
 Important: YAML is visible only within the deliberately opened editor.
 */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import type { ConnectionRef } from "../bridge";
 import { message } from "../connections/api";
 import { CopyTextButton } from "../ui/CopyTextButton";
@@ -32,6 +33,7 @@ import { ApplyReviewContent } from "./ApplyDialog";
 
 export function EditDialog({
   target,
+  adapter,
   context,
   connection,
   suspended,
@@ -45,6 +47,7 @@ export function EditDialog({
   onConfirm,
 }: {
   target: EditTarget;
+  adapter?: ActionAdapter;
   context: string;
   connection?: ConnectionRef;
   suspended: boolean;
@@ -66,7 +69,7 @@ export function EditDialog({
   const [reviewing, setReviewing] = useState(false);
   const [error, setError] = useState("");
   const [discard, setDiscard] = useState<"close" | "refresh">();
-  const [owner] = useState(() => reviewOwner(apply ? revokeApply : revokeEdit));
+  const [owner] = useState(() => reviewOwner(adapter?.revoke ?? (apply ? revokeApply : revokeEdit)));
   const claimed = useRef(false);
   const [invalidatedID, setInvalidatedID] = useState("");
   const connectedToDraft = sameEditConnection((draft?.target ?? requestTarget.target).connection, connection);
@@ -77,7 +80,11 @@ export function EditDialog({
     let current = true;
     let id = "";
     const closeDraft = apply ? closeApply : closeEdit;
-    const request = apply ? openApply(requestTarget.target) : openEdit(requestTarget.target);
+    const request = adapter
+      ? adapter.open(apply ? "apply" : "edit")
+      : apply
+        ? openApply(requestTarget.target)
+        : openEdit(requestTarget.target);
     void request.promise.then(
       (value) => {
         if (!current) {
@@ -86,7 +93,7 @@ export function EditDialog({
         }
         id = value.id;
         setDraft(value);
-        setText(value.yaml);
+        setText("suggested" in value && typeof value.suggested === "string" ? value.suggested : value.yaml);
         setLoading(false);
       },
       (failure) => {
@@ -100,7 +107,7 @@ export function EditDialog({
       request.cancel();
       if (!claimed.current) closeDraft(id);
     };
-  }, [requestTarget, apply]);
+  }, [requestTarget, apply, adapter]);
 
   useLayoutEffect(() => {
     if (!suspended && apply && claimed.current) {
@@ -155,7 +162,9 @@ export function EditDialog({
     setError("");
     setReviewing(true);
     owner.prepare(
-      apply ? prepareApply({ draftID: draft.id, yaml: text, takeOwnership }) : prepareEdit({ draftID: draft.id, yaml: text }),
+      apply
+        ? (adapter?.prepareApply ?? prepareApply)({ draftID: draft.id, yaml: text, takeOwnership })
+        : (adapter?.prepareEdit ?? prepareEdit)({ draftID: draft.id, yaml: text }),
       (value) => {
         setPreview(value);
         setReviewing(false);

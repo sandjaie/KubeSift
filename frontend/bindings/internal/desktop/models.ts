@@ -44,7 +44,17 @@ export interface AIView {
   warnings: string[] | null;
 }
 
+export interface ActionDraft {
+  edit?: operation$0.EditDraft | null;
+  apply?: operation$0.ApplyDraft | null;
+  create?: operation$0.CreateDraft | null;
+  suggested: string;
+}
+
 export interface ActionInput {
+  edit?: operation$0.EditRequest | null;
+  apply?: operation$0.ApplyRequest | null;
+  create?: operation$0.CreateRequest | null;
   scale?: operation$0.ScaleRequest | null;
   restart?: operation$0.RestartRequest | null;
   rollback?: operation$0.RollbackRequest | null;
@@ -52,6 +62,9 @@ export interface ActionInput {
 }
 
 export interface ActionPreview {
+  edit?: operation$0.EditPreview | null;
+  apply?: operation$0.ApplyReview | null;
+  create?: operation$0.CreatePreview | null;
   scale?: operation$0.ScalePreview | null;
   restart?: operation$0.RestartPreview | null;
   rollback?: operation$0.RollbackPreview | null;
@@ -59,6 +72,7 @@ export interface ActionPreview {
 }
 
 export interface ActionResult {
+  apply?: operation$0.ApplyExecution | null;
   scale?: operation$0.ScaleResult | null;
   operation?: operation$0.OperationResult | null;
 }
