@@ -159,7 +159,52 @@
         private home was removed. Packaged checks used the OpenAI protocol with synthetic data. Other provider adapters were checked
         automatically. The desktop expiry case exercised the Quick deadline. The separate native preview timer has automated coverage.
         Sandbox runtime, live inference, hosted Kubernetes and distribution signing remain unverified. The existing large frontend chunk and
-        macOS linker warnings remain. Independent review and publication are pending.
+        macOS linker warnings remain.
+      </p>
+      <h3>Independent review</h3>
+      <p>
+        The independent <code>workload_review</code> agent used the KubeSift review skill on all 63 changed files at
+        <code>d3bf3fde0c82a5b374c2cd09bb4f4dd89bcbed02</code>. The develop base and merge base were both
+        <code>c83a63c96c85e617f74a6f74863445edc87de3c5</code>. Five findings blocked merge. The same reviewer rechecked the 17 changed
+        files, generated binding and affected callers at <code>45e18239cfe5c3a89fdbdc5ae0c084d66bc7d493</code> and cleared all five fixes.
+      </p>
+      <ul>
+        <li>
+          KSF-001 (P1) · Continue uses a fixed instruction and fresh evidence. A prior goal containing an old citation or object handle
+          stays local.
+        </li>
+        <li>
+          KSF-002 (P2) · Deletion retains only the original selected identity while the reply is pending. The mounted tests cover both
+          response orders, explicit replacement selection and a lost reply in both paths.
+        </li>
+        <li>KSF-003 (P2) · An uncited answer after a native observation or Continue now shows the missing-reference warning.</li>
+        <li>
+          KSF-004 (P2) · Results resolves a late receipt by the exact step key. A missing receipt cannot open unrelated results. Stop still
+          suppresses late chat events.
+        </li>
+        <li>
+          KSF-005 (P2) · A native conflict before submission reports a safe reason on the step and to the model. It creates no Sift
+          operation result.
+        </li>
+      </ul>
+      <p>
+        Additional privacy testing found that fresh status could repeat a replica count corrected in the dialog. The provider now gets the
+        effect and a change indicator while the actual count remains in the local result. The reviewer cleared this change too.
+      </p>
+      <p>
+        The production build and repeat binding generation passed with no binding diff. A Go package scan overlapped binding replacement
+        during packaging. After generation finished, the entire repository check passed, including 262 frontend tests. Race and
+        macappstore-tagged checks passed for the same packages listed above. Wails packaged the direct app with executable SHA-256
+        <code>556653c92bbd3003f09d8ee05aa68564964acd4735ff9afb5b46325005d13a29</code>. The direct app and both fixture bundles passed strict
+        local signature verification.
+      </p>
+      <p>
+        All four local workload suites passed again without skips at <code>45e1823</code>. The runner verified fixture cleanup. The
+        interactive checks above ran before independent review. The fixes received focused Go and mounted UI regression tests and the full
+        automated rerun. An additional interactive pass on the rebuilt fixture
+        (<code>a21dea5166d36ccf491ccb0a05e34c0d7f8e261f2a7a6bc3b408915d5d0f9744</code>) could not proceed because the Mac locked. No
+        provider requests were made. Both initial workload snapshots were unchanged. The fixture process exited, both owned namespaces were
+        verified absent and the private home was removed.
       </p>
     </main>
   </body>
