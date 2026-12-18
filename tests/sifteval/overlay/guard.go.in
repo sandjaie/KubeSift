@@ -1,0 +1,156 @@
+//go:build !macappstore && !aitest
+
+/*
+Purpose: Limit only the explicitly instrumented direct build.
+Used by: Phase 2A.5 Sift evaluation.
+Responsibilities: Check reviewed routing, encoded bounds and every billable round.
+Important: No credentials or headers enter this hook.
+*/
+package ai
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/sandjaie/KubeSift/tests/sifteval"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+const evalDir = "@RUN@"
+const evalModel = "gpt-5.4-mini"
+const evalURL = "https://api.openai.com/v1/chat/completions"
+const maxCompletion = 4096
+
+var paused = errors.New("Evaluation paused before further submissions.")
+
+type permit struct {
+	Run, Model, Depth, Date, Namespace string
+	InputRate, OutputRate              int64
+	Prior                              sifteval.Balance
+}
+type evaluation struct {
+	config    permit
+	budget    *sifteval.Budget
+	synthetic bool
+}
+
+var roundGuard = loadEvaluation()
+
+func readPermit() (permit, error) {
+	var p permit
+	file := filepath.Join(evalDir, "permit.json")
+	st, e := os.Lstat(file)
+	if e != nil || !st.Mode().IsRegular() || st.Mode().Perm() != 0600 {
+		return p, paused
+	}
+	raw, e := os.ReadFile(file)
+	if e != nil || json.Unmarshal(raw, &p) != nil || p.Run == "" || p.Namespace == "" || p.Model != evalModel || p.InputRate != 750000 || p.OutputRate != 4500000 || p.Date != time.Now().UTC().Format(time.DateOnly) {
+		return permit{}, paused
+	}
+	return p, nil
+}
+func loadEvaluation() *evaluation {
+	if testing.Testing() || os.Getenv("KUBESIFT_SIFT_LIVE") != "reviewed-baseline" {
+		return nil
+	}
+	p, e := readPermit()
+	if e != nil {
+		return nil
+	}
+	b, e := sifteval.OpenBudget(evalDir, 1, p.Prior)
+	if e != nil {
+		return nil
+	}
+	return &evaluation{config: p, budget: b}
+}
+
+func evaluationOptions(ep Endpoint, body wire) error {
+	if ep.Provider != "openai" || ep.BaseURL != "https://api.openai.com" || ep.Auth != "bearer" || body["model"] != evalModel {
+		return paused
+	}
+	body["max_completion_tokens"] = maxCompletion
+	body["stream_options"] = wire{"include_usage": true}
+	return nil
+}
+
+type evalDepth struct{}
+
+func withEvalDepth(ctx context.Context, depth string) context.Context {
+	return context.WithValue(ctx, evalDepth{}, depth)
+}
+
+func reserveRound(ctx context.Context, p prepared, mode roundMode) (sifteval.Ticket, error) {
+	var none sifteval.Ticket
+	if roundGuard == nil || ctx.Err() != nil || p.url != evalURL || len(p.body) > maxRequest {
+		return none, paused
+	}
+	cfg := roundGuard.config
+	if !roundGuard.synthetic {
+		current, e := readPermit()
+		if e != nil || current != cfg {
+			return none, paused
+		}
+	}
+	depth, _ := ctx.Value(evalDepth{}).(string)
+	if mode == roundText {
+		depth = "text"
+	} else if depth == "" || depthLimits(depth).depth != depth {
+		return none, paused
+	}
+	if depth != cfg.Depth || cfg.Date != time.Now().UTC().Format(time.DateOnly) {
+		return none, paused
+	}
+	var body struct {
+		Model   string
+		Stream  bool
+		Options struct {
+			Include bool `json:"include_usage"`
+		} `json:"stream_options"`
+		Limit    int `json:"max_completion_tokens"`
+		Messages []struct {
+			Role    string
+			Content json.RawMessage
+		}
+	}
+	if json.Unmarshal(p.body, &body) != nil || body.Model != evalModel || !body.Stream || !body.Options.Include || body.Limit != maxCompletion || len(body.Messages) == 0 {
+		return none, paused
+	}
+	if !roundGuard.synthetic {
+		var system string
+		if body.Messages[0].Role != "system" || json.Unmarshal(body.Messages[0].Content, &system) != nil {
+			return none, paused
+		}
+		_, scope, found := strings.Cut(system, "\nReviewed scope ")
+		var checked struct {
+			Namespace   string
+			ClusterWide bool
+		}
+		if !found || json.Unmarshal([]byte(strings.SplitN(scope, "\n", 2)[0]), &checked) != nil || checked.ClusterWide || checked.Namespace != cfg.Namespace {
+			return none, paused
+		}
+	}
+	// Full context window covers framing, replay, schemas and every tool result.
+	// Standard direct text rates per million, no cached-input discount.
+	rates := sifteval.Rates{Model: evalModel, Date: cfg.Date, Units: 1000000, Input: 750000, Output: 4500000}
+	b := roundGuard.budget
+	id := fmt.Sprintf("submission-%d", b.Balance().Sequence+1)
+	return b.Reserve(sifteval.Request{Run: cfg.Run, Submission: id, Model: body.Model, Depth: depth, Destination: "direct-openai", Rates: rates, Input: 400000, Output: maxCompletion})
+}
+
+func finishRound(ticket sifteval.Ticket, reply modelReply, err error) error {
+	var u sifteval.Usage
+	if v := reply.Usage; v != nil {
+		u = sifteval.Usage{Input: int64(v.Input), Output: int64(v.Output), HasInput: v.HasInput, HasOutput: v.HasOutput}
+	}
+	outcome := "complete"
+	if err != nil {
+		outcome = "failed"
+	}
+	_, e := roundGuard.budget.Finish(ticket, u, outcome)
+	return e
+}

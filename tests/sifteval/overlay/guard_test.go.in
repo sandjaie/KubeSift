@@ -1,0 +1,124 @@
+/*
+Purpose: Verify native reservation and settlement with synthetic traffic.
+Used by: Phase 2A.5 Sift evaluation.
+Responsibilities: Compare the encoded and submitted data for each round.
+Important: No live credential or provider access.
+*/
+package ai
+
+import (
+	"bytes"
+	"context"
+	"github.com/sandjaie/KubeSift/tests/sifteval"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestEvaluationRounds(t *testing.T) {
+	dir := t.TempDir()
+	if e := os.Chmod(dir, 0700); e != nil {
+		t.Fatal(e)
+	}
+	budget, e := sifteval.OpenBudget(dir, 1, sifteval.Balance{Initial: true})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer budget.Close()
+	prior := roundGuard
+	defer func() { roundGuard = prior }()
+	roundGuard = &evaluation{budget: budget, config: permit{Run: "synthetic", Depth: "quick", Date: time.Now().UTC().Format(time.DateOnly)}, synthetic: true}
+	s, _, _ := fixture(t)
+	ep := Endpoint{"openai", "https://api.openai.com", "bearer"}
+	b := binding{endpoint: ep}
+	ctx := withEvalDepth(t.Context(), "quick")
+	sends := 0
+	var expected []byte
+	var response string
+	s.transport = transport(func(r *http.Request) (*http.Response, error) {
+		sends++
+		body, _ := io.ReadAll(r.Body)
+		if !bytes.Equal(body, expected) || bytes.Contains(body, []byte("answer-key")) || budget.Balance().Pending == 0 {
+			t.Error("unchecked transmission")
+		}
+		if response == "cancel" {
+			return nil, context.Canceled
+		}
+		return sse(response), nil
+	})
+	run := func(mode roundMode, reply string, alter func(*prepared)) error {
+		req := modelRound{Model: evalModel, Mode: mode, Messages: []message{{"user", "synthetic"}}}
+		if mode != roundText {
+			req.Tools = []toolSpec{{Name: "inspect", Schema: []byte("{}")}}
+		}
+		p, e := (codec{"openai"}).encode(ep, req)
+		if e != nil {
+			return e
+		}
+		if alter != nil {
+			alter(&p)
+		}
+		expected = p.body
+		response = reply
+		_, e = s.round(ctx, b, p, sentinel, mode, nil)
+		return e
+	}
+	complete := func(s string) string {
+		return strings.Replace(s, "data: [DONE]", "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":2}}\n\ndata: [DONE]", 1)
+	}
+	for n, mode := range []roundMode{roundTools, roundTools, roundFinal} {
+		answer := ""
+		if n == 2 {
+			answer = "done"
+		}
+		if e := run(mode, complete(restartReply(ep, answer)), nil); e != nil {
+			t.Fatal(n, e)
+		}
+	}
+	if v := budget.Balance(); v.Sequence != 3 || v.Pending != 0 || v.Settled != 54 || sends != 3 {
+		t.Fatal(v, sends)
+	}
+	for _, alter := range []func(*prepared){
+		func(p *prepared) { p.url = "https://other.invalid/v1/chat/completions" },
+		func(p *prepared) { p.url += "/bad" },
+		func(p *prepared) { p.body = bytes.ReplaceAll(p.body, []byte(evalModel), []byte("other")) },
+		func(p *prepared) { p.body = bytes.ReplaceAll(p.body, []byte("4096"), []byte("0")) },
+		func(p *prepared) { roundGuard.config.Depth = "deep" },
+		func(p *prepared) { roundGuard.config.Date = "2000-01-01" },
+		func(p *prepared) { roundGuard = nil },
+	} {
+		g := roundGuard
+		cfg := g.config
+		if e := run(roundTools, openSuccess, alter); e == nil || sends != 3 {
+			t.Fatal("unexpected dispatch")
+		}
+		roundGuard = g
+		g.config = cfg
+	}
+	roundGuard.config.Depth = "text"
+	ctx = t.Context()
+	for _, result := range []string{openText + "data: [DONE]\n\n", "data: bad\n\n", "cancel", complete(openText + "data: [DONE]\n\n")} {
+		e := run(roundText, result, nil)
+		if (result == "data: bad\n\n" || result == "cancel") != (e != nil) {
+			t.Fatal(e)
+		}
+	}
+	if v := budget.Balance(); v.Sequence != 7 || v.Pending != 3*318432 || sends != 7 {
+		t.Fatal(v, sends)
+	}
+	ctx = withEvalDepth(t.Context(), "quick")
+	roundGuard.config.Depth = "quick"
+	for j := 0; j < 12; j++ {
+		before := sends
+		if e := run(roundFinal, restartReply(ep, "last"), nil); e != nil {
+			if sends != before || budget.Balance().Pending != 12*318432 {
+				t.Fatal("wrong stop point", sends, budget.Balance())
+			}
+			return
+		}
+	}
+	t.Fatal("unbounded dispatch")
+}
