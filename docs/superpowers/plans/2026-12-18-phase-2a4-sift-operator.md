@@ -174,7 +174,7 @@ Commit only the listed task changes and verified checkboxes by path. Use `git ad
 
 ### Configuration acceptance
 
-- [ ] Run [the shared checks](#checks-for-each-pr) and PR 2 integration command. Exercise the [Redis conversation](../specs/2026-12-17-phase-2a4-sift-operator-design.md#a-conversation-in-shop) on owned fixtures. Confirm a local override, two separate approvals and a skipped restart when unnecessary. Show “connectivity unverified” where evidence is missing. Check a discovery-backed edit, named creation, Apply conflict and escalation blocked by a mixed draft. Inspect every sent step after accepting, declining and changing excerpts. Verify no later chat or new run inherits the excerpt.
+- [x] Run [the shared checks](#checks-for-each-pr) and PR 2 integration command. Exercise the [Redis conversation](../specs/2026-12-17-phase-2a4-sift-operator-design.md#a-conversation-in-shop) on owned fixtures. Confirm a local override, two separate approvals and a skipped restart when unnecessary. Show “connectivity unverified” where evidence is missing. Check a discovery-backed edit, named creation, Apply conflict and escalation blocked by a mixed draft. Inspect every sent step after accepting, declining and changing excerpts. Verify no later chat or new run inherits the excerpt.
 - [ ] Complete [publication](#review-and-publication) for 2A.4-2 before Task 10.
 
 ## PR 3 · Platform operations
@@ -278,7 +278,7 @@ Apply the following separately at each PR checkpoint. Tick each checkpoint below
 - [x] **2A.4-1** · Automated checks, relevant integration and packaged evidence recorded.
 - [x] **2A.4-1** · Whole-PR review and targeted fixes cleared on the final head.
 - [x] **2A.4-1** · Ready PR squash-merged into `develop`, reviewed tree and checkpoint verified.
-- [ ] **2A.4-2** · Automated checks, relevant integration and packaged evidence recorded.
+- [x] **2A.4-2** · Automated checks, relevant integration and packaged evidence recorded.
 - [ ] **2A.4-2** · Whole-PR review and targeted fixes cleared on the final head.
 - [ ] **2A.4-2** · Ready PR squash-merged into `develop`, reviewed tree and checkpoint verified.
 - [ ] **2A.4-3** · Automated checks, relevant integration and packaged evidence recorded.

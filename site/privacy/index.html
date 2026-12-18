@@ -66,9 +66,14 @@
               from the scope shown in the chat. Check the destination and scope before sending. You can inspect the requests in Ask AI.
             </p>
             <p>
-              In unreleased development builds, Sift Operator can propose workload changes. You approve each change locally. The same
-              provider can receive a summary of the decision, operation outcome and fresh status to assess the next step. Native
-              confirmation tokens and raw previews stay on your Mac.
+              In unreleased development builds, Sift Operator can propose workload and configuration changes. You approve each change
+              locally. The same provider can receive a summary of the decision, operation outcome and fresh status to assess the next step.
+              Native confirmation tokens, YAML drafts, Secret values and raw previews stay on your Mac.
+            </p>
+            <p>
+              In those builds, log and event text stays local unless you select <strong>Share for this run</strong>. Check the redacted text
+              and destination before you approve. The provider may receive the same excerpt again during that run. Declining lets Sift
+              continue with metadata. KubeSift excludes that exchange from later chat requests.
             </p>
             <p>
               Provider keys are stored in macOS Keychain. Local chat history clears when you quit. Your provider or gateway may retain
