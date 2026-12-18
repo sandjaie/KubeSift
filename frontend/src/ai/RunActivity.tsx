@@ -5,6 +5,7 @@ Responsibilities: Offer single-use decisions and scoped evidence inspection.
 Important: Keep private data local and use explicit targets.
 */
 import type { Turn } from "../../bindings/internal/ai/models";
+import { ExcerptReview } from "./ExcerptReview";
 import { OperatorPlan } from "./OperatorPlan";
 import { depths, type ChatController } from "./useChat";
 export function RunActivity({ turn, chat, onResults }: { turn: Turn; chat: ChatController; onResults?: (resultID?: string) => void }) {
@@ -70,6 +71,14 @@ export function RunActivity({ turn, chat, onResults }: { turn: Turn; chat: ChatC
           ))}
         </div>
       </details>
+      {r.excerpt &&
+        last &&
+        chat.current &&
+        (chat.canReviewExcerpt ? (
+          <ExcerptReview key={r.excerpt.id} preview={r.excerpt} thread={chat.current.view.threadID} request={turn.requestID} />
+        ) : (
+          <p role="status">Return to the original scope and model to review this excerpt, or stop the run.</p>
+        ))}
       {d && (
         <div className="ai-confirm">
           <strong>

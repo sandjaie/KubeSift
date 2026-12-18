@@ -16,7 +16,7 @@ import (
 
 type localEvent struct{ uid, text string }
 
-func (s *Snapshot) event(v kube.ResourceEvent) bool {
+func (s *Snapshot) AddEvent(v kube.ResourceEvent) bool {
 	if !s.add(eventItem(v)) {
 		return false
 	}

@@ -683,6 +683,7 @@ export function useChat(
   return {
     current,
     action,
+    canReviewExcerpt: pinnedAction && !!latestTurn?.run?.excerpt && latestTurn.requestID === current?.view.activeRequestID,
     actionSuspended: s.actionSuspended,
     suspendAction: () => {
       if (s.action !== action) return;

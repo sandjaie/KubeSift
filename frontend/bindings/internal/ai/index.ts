@@ -19,6 +19,7 @@ export type {
   Draft,
   Endpoint,
   EvidenceView,
+  ExcerptPreview,
   Hints,
   Model,
   Payload,

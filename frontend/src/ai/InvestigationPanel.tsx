@@ -297,7 +297,8 @@ export function InvestigationPanel({
                           </select>
                         </label>
                         <small>
-                          Limits apply per question. Deeper runs may cost more. Names and status may be shared. Log text stays local.
+                          Limits apply per question. Deeper runs may cost more. Names and status may be shared. Log and event text stay
+                          local unless you approve an excerpt.
                         </small>
                         {(scope?.selection || scope?.projectUID) && (
                           <div>

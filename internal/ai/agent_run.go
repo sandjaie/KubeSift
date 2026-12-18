@@ -16,6 +16,8 @@ import (
 )
 
 type agentWorker struct {
+	grants   map[string]excerptGrant
+	declined map[excerptRequest]bool
 	resume   *continuation
 	rejected map[string]bool
 	window   replayWindow
@@ -121,6 +123,9 @@ func (w *agentWorker) loop(p prepared) error {
 	}
 	for n := 0; n <= l.calls; n++ {
 		if n > 0 || w.resume != nil {
+			if e = w.checkExcerpts(steps, ""); e != nil {
+				return e
+			}
 			r, err := liveRound(w.q, w.registry, steps, remaining)
 			if err != nil {
 				return err
@@ -152,6 +157,9 @@ func (w *agentWorker) loop(p prepared) error {
 		mode := roundTools
 		if remaining == 0 {
 			mode = roundFinal
+		}
+		if e = w.checkExcerpts(steps, p.url); e != nil {
+			return e
 		}
 		reply, e := w.a.s.round(w.ctx, b, p, key, mode, nil)
 		var admitted batch
@@ -208,6 +216,13 @@ func (w *agentWorker) loop(p prepared) error {
 			return e
 		}
 		var step modelStep
+		if admitted.Excerpt != nil {
+			result, err := w.requestExcerpt(*admitted.Excerpt, reply.Calls[0].ID)
+			if err != nil {
+				return err
+			}
+			step = append(step, modelResult{reply.Calls[0], result})
+		}
 		if admitted.Proposal != nil {
 			result, err := w.propose(*admitted.Proposal, &remaining)
 			if err != nil {

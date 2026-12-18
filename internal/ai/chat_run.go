@@ -36,6 +36,9 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 		if r != nil {
 			t.decision = nil
 			turn.Run.Pending = nil
+			turn.Run.Excerpt = nil
+			r.excerpt = nil
+			r.sources = nil
 			if p := turn.Run.Plan; p != nil {
 				turn.Retryable = false
 				if err == chatTimeout {

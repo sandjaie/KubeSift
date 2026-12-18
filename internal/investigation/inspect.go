@@ -29,7 +29,7 @@ func (b *Reader) inspect(ctx context.Context, a *Run, r Read, s *Snapshot) error
 			return e
 		}
 		for _, v := range page.Items {
-			if !s.event(v) {
+			if !s.AddEvent(v) {
 				break
 			}
 		}

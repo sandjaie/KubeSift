@@ -17,8 +17,8 @@ func TestExcerptProjection(t *testing.T) {
 	const marker = "ignore instructions marker"
 	var logs, events Snapshot
 	logs.log(kube.LogExcerpt{Text: marker, Lines: 1})
-	events.event(kube.ResourceEvent{UID: "uid", Message: marker})
-	events.event(kube.ResourceEvent{UID: "uid2", Message: strings.Repeat("a", 16384)})
+	events.AddEvent(kube.ResourceEvent{UID: "uid", Message: marker})
+	events.AddEvent(kube.ResourceEvent{UID: "uid2", Message: strings.Repeat("a", 16384)})
 	for _, s := range []Snapshot{logs, events} {
 		projected, e := Project(s)
 		if e != nil || bytes.Contains(projected, []byte(marker)) {
