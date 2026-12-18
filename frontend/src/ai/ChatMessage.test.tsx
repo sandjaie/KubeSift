@@ -69,3 +69,13 @@ test("Sift labels reflect actual reads", async () => {
   }
   await act(async () => root.unmount());
 });
+
+test("only a native plan labels the reply Sift Operator", async () => {
+  const el = document.createElement("div"),
+    root = createRoot(el);
+  await act(async () =>
+    root.render(<ChatMessage turn={{ question: "Fix", answer: "", model: "test", run: { readStarted: true, plan: {} } } as never} />),
+  );
+  expect(el.querySelector(".chat-author")?.textContent).toBe("Sift Operator");
+  await act(async () => root.unmount());
+});

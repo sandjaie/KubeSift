@@ -118,6 +118,42 @@ export interface Payload {
   destination: string;
 }
 
+export interface PlanKey {
+  threadID: string;
+  requestID: string;
+  stepID: string;
+  revision: number;
+}
+
+export interface PlanStep {
+  /**
+   * Local Operation results only.
+   */
+  resultID?: string;
+  summary: string;
+  state: string;
+  reason: string;
+  effect: string;
+}
+
+export interface PlanView {
+  submitted: boolean;
+  detail: string;
+  evidenceID: string;
+  key: PlanKey;
+  goal: string;
+  steps: PlanStep[] | null;
+  current: number;
+  target: string;
+  action: string;
+  reason: string;
+  state: string;
+  effect: string;
+  canReview: boolean;
+  canReject: boolean;
+  canContinue: boolean;
+}
+
 export interface Profile {
   id: string;
   revision: string;
@@ -140,6 +176,7 @@ export interface Resolution {
 }
 
 export interface RunView {
+  plan?: PlanView | null;
   readStarted?: boolean;
   depth: string;
   remainingCalls: number;
@@ -181,6 +218,7 @@ export interface Turn {
 }
 
 export interface TurnInput {
+  continueFrom?: string;
   threadID: string;
   model: string;
   question: string;

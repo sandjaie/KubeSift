@@ -8,6 +8,7 @@ Important: All native calls are mocked and no cluster is used.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ActionReview } from "../ai/ActionReview";
 import { ResourceDetail } from "../workspace/ResourceDetail";
 import type { ResourceDetail as CapturedDetail, ResourceRef } from "../workloads/model";
 import { emptyKind } from "../workloads/state";
@@ -16,6 +17,10 @@ import { useOperationResults } from "./OperationResults";
 import type { DeletePreview, OperationResult } from "./api";
 
 const bridge = vi.hoisted(() => ({
+  OpenAction: vi.fn(),
+  PrepareAction: vi.fn(),
+  ConfirmAction: vi.fn(),
+  RevokeAction: vi.fn(),
   prepareDelete: vi.fn(),
   cancel: vi.fn(),
   revokeDelete: vi.fn(),
@@ -32,6 +37,7 @@ const bridge = vi.hoisted(() => ({
   readWorkloads: vi.fn(),
   readResource: vi.fn(),
 }));
+vi.mock("../ai/api", () => ({ api: bridge }));
 vi.mock("./api", () => bridge);
 vi.mock("@wailsio/runtime", () => ({}));
 vi.mock("../workloads/api", () => ({
@@ -137,58 +143,86 @@ const accepted: OperationResult = {
   problem: null,
 };
 
-test.each(["inventory first", "acceptance first", "explicit selection", "lost reply"] as const)(
-  "the mounted inspector handles %s",
-  async (order) => {
-    const page = deferred<{ items: { resource: ResourceRef }[] }>();
-    const execution = deferred<OperationResult>();
-    bridge.readWorkloads.mockResolvedValueOnce({ items: [row] }).mockReturnValue(page.promise);
-    bridge.readResource.mockResolvedValue(detail);
-    bridge.executeDelete.mockReturnValueOnce(execution.promise);
-    bridge.listOperationResults.mockResolvedValue([]);
+for (const sift of [true, false])
+  test.each(["inventory first", "acceptance first", "explicit selection", "lost reply"] as const)(
+    `${sift ? "Sift" : "Manual"} mounted inspector handles %s`,
+    async (order) => {
+      const page = deferred<{ items: { resource: ResourceRef }[] }>();
+      const execution = deferred<OperationResult>();
+      bridge.readWorkloads.mockResolvedValueOnce({ items: [row] }).mockReturnValue(page.promise);
+      bridge.readResource.mockResolvedValue(detail);
+      const step = { threadID: "chat", requestID: "run", stepID: "step", revision: 1 };
+      if (sift) {
+        bridge.OpenAction.mockResolvedValue({ action: "delete", resource, version: "7" });
+        bridge.PrepareAction.mockResolvedValue({
+          delete: { resource, token: "handle", expiresAt: new Date(Date.now() + 60000).toISOString(), impact: {} },
+        });
+        bridge.ConfirmAction.mockImplementationOnce(() => execution.promise.then((operation) => ({ operation })));
+      } else bridge.executeDelete.mockReturnValueOnce(execution.promise);
+      bridge.listOperationResults.mockResolvedValue([]);
 
-    let controller!: WorkloadController;
-    let operations!: ReturnType<typeof useOperationResults>;
-    function WorkspaceFlow() {
-      controller = useWorkloads("A", resource.connection, resource.namespace, true, () => {});
-      operations = useOperationResults((result) => {
-        if (result.state === "accepted") controller.refreshOperationTarget(result.resource, result.action === "delete");
+      let controller!: WorkloadController;
+      let operations!: ReturnType<typeof useOperationResults>;
+      function WorkspaceFlow() {
+        controller = useWorkloads("A", resource.connection, resource.namespace, true, () => {});
+        operations = useOperationResults((result) => {
+          if (result.state === "accepted") controller.refreshOperationTarget(result.resource, result.action === "delete");
+        });
+        return sift ? (
+          <ActionReview
+            step={step}
+            cluster="local"
+            onClose={() => {}}
+            onResult={operations.refresh}
+            holdDeletion={controller.holdDeletionSelection}
+            onAccepted={operations.reportAcceptedMutation}
+          />
+        ) : null;
+      }
+      await act(async () => root.render(<WorkspaceFlow />));
+      await act(async () => controller.selectKind("Deployment"));
+      await act(async () => controller.selectResource(row));
+      if (sift) {
+        expect(controller.holdDeletionSelection({ ...resource, uid: "other" })).toBeUndefined();
+        await click("Review deletion");
+        const input = host.querySelector("dialog input") as HTMLInputElement;
+        await act(async () => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, resource.name);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        await click("Confirm deletion");
+        expect(bridge.ConfirmAction).toHaveBeenCalledWith(step, "handle", resource.name);
+      }
+      await act(async () => {
+        if (!sift) operations.submit("delete", "review", resource.name, controller.holdDeletionSelection());
+        controller.refresh();
       });
-      return null;
-    }
-    await act(async () => root.render(<WorkspaceFlow />));
-    await act(async () => controller.selectKind("Deployment"));
-    await act(async () => controller.selectResource(row));
-    await act(async () => {
-      operations.submit("delete", "review", resource.name, controller.holdDeletionSelection());
-      controller.refresh();
-    });
-    const replacement = { resource: { ...resource, uid: "replacement" } };
-    if (order === "acceptance first") await act(async () => execution.resolve(accepted));
-    if (order === "lost reply") await act(async () => execution.reject(new Error("bridge response lost")));
-    await act(async () => page.resolve({ items: [replacement] }));
-    if (order === "inventory first") {
-      expect(controller.selection?.resource).toEqual(resource);
-      await act(async () => execution.resolve(accepted));
-    }
-    if (order === "lost reply") {
+      const replacement = { resource: { ...resource, uid: "replacement" } };
+      if (order === "acceptance first") await act(async () => execution.resolve(accepted));
+      if (order === "lost reply") await act(async () => execution.reject(new Error("bridge response lost")));
+      await act(async () => page.resolve({ items: [replacement] }));
+      if (order === "inventory first") {
+        expect(controller.selection?.resource).toEqual(resource);
+        await act(async () => execution.resolve(accepted));
+      }
+      if (order === "lost reply") {
+        expect(controller.selection).toBeNull();
+        bridge.listOperationResults.mockResolvedValue([accepted]);
+        await act(async () => operations.refresh());
+      }
+      if (order === "explicit selection") {
+        await act(async () => controller.selectResource(replacement));
+        await act(async () => execution.resolve(accepted));
+        expect(controller.inventory.retainedAfterDeletion).toBe(false);
+        expect(controller.selection?.resource).toEqual(replacement.resource);
+      } else {
+        expect(controller.inventory.retainedAfterDeletion).toBe(true);
+        expect(controller.selection?.resource).toEqual(resource);
+      }
+      await act(async () => controller.backToInventory());
       expect(controller.selection).toBeNull();
-      bridge.listOperationResults.mockResolvedValue([accepted]);
-      await act(async () => operations.refresh());
-    }
-    if (order === "explicit selection") {
-      await act(async () => controller.selectResource(replacement));
-      await act(async () => execution.resolve(accepted));
-      expect(controller.inventory.retainedAfterDeletion).toBe(false);
-      expect(controller.selection?.resource).toEqual(replacement.resource);
-    } else {
-      expect(controller.inventory.retainedAfterDeletion).toBe(true);
-      expect(controller.selection?.resource).toEqual(resource);
-    }
-    await act(async () => controller.backToInventory());
-    expect(controller.selection).toBeNull();
-  },
-);
+    },
+  );
 
 test.each(["completed", "partial", "unknown"])("a terminal Node %s refreshes its target once after background polling", async (state) => {
   const finished = { ...accepted, action: "node", state, resource: { ...resource, kind: "Node", apiVersion: "v1", namespace: "" } };

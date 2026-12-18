@@ -29,6 +29,7 @@ type toolEntry struct {
 }
 
 type toolRegistry struct {
+	operator bool
 	entries  []toolEntry
 	seen     map[string]bool
 	sequence int
@@ -70,6 +71,9 @@ func (r *toolRegistry) routes() string {
 	var key strings.Builder
 	for _, e := range r.entries {
 		fmt.Fprintf(&key, "%s=%s;", e.definition.Name, e.source)
+	}
+	if r.canPropose() {
+		key.WriteString("propose_change=native:scale,restart,rollback,delete;")
 	}
 	return key.String()
 }
@@ -135,5 +139,44 @@ func (r *toolRegistry) execute(ctx context.Context, run *inv.Run, read inv.Read)
 }
 
 func (r *toolRegistry) fresh() *toolRegistry {
-	return &toolRegistry{entries: r.entries, seen: map[string]bool{}}
+	return &toolRegistry{entries: r.entries, operator: r.operator, seen: map[string]bool{}}
+}
+
+type batch struct {
+	Reads    []inv.Read
+	Proposal *Proposal
+}
+
+func (r *toolRegistry) canPropose() bool {
+	if !r.operator || len(r.entries) == 0 {
+		return false
+	}
+	for _, entry := range r.entries {
+		if entry.source != "native" {
+			return false
+		}
+	}
+	return true
+}
+
+func (r *toolRegistry) admit(calls []modelCall, remaining int) (batch, error) {
+	if len(calls) == 1 && calls[0].Name == proposalName && r.canPropose() {
+		c := calls[0]
+		if r.seen[c.ID] {
+			return batch{}, repeatedCall
+		}
+		p, e := parseProposal(c)
+		if e != nil {
+			return batch{}, e
+		}
+		if remaining < 1 {
+			return batch{}, agentLimit
+		}
+		r.seen[c.ID] = true
+		return batch{Proposal: &p}, nil
+	}
+	// Decisions have no read entry. The read validator rejects mixed batches
+	// without consuming any of their call IDs.
+	reads, e := r.validate(calls, remaining)
+	return batch{Reads: reads}, e
 }

@@ -515,3 +515,20 @@ func (s *Coordinator) reviseDraft(action, id string) (operationDraft, error) {
 	s.revokeDraft(id)
 	return draft, nil
 }
+
+// SupportsWorkloadAction uses the native fixed routes before reading a
+// suggested target. Strategy and permission checks still run on preparation.
+func SupportsWorkloadAction(action string, ref kube.ResourceRef) bool {
+	var path string
+	switch action {
+	case "scale":
+		path, _ = scaleTarget(ref)
+	case "restart", "rollback":
+		path, _ = workloadTarget(ref)
+	case "delete":
+		if ref.Kind != "Project" {
+			path, _ = deleteTarget(ref)
+		}
+	}
+	return path != ""
+}

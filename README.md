@@ -41,6 +41,8 @@ KubeSift does not install agents, monitoring stacks or other infrastructure for 
 
 ## AI with visible evidence
 
+**Unreleased development builds** add [Sift Operator workload reviews](docs/ux/workflows.html#ai-approval). A proposed plan can open the native scale, restart, rollback or delete dialog. Each change needs your approval. Check the observed effect and Operation results before deciding what to do next.
+
 **Ask AI and Sift Investigator are experimental in 0.6.0.** Some requests may fail, and answers may be incomplete or incorrect. Check the cited evidence before acting. Sift can investigate a cluster within the selected scope. It cannot apply fixes.
 
 Ask AI can send your question, eligible conversation history and selected cluster evidence to the provider or gateway you choose. Check the destination and scope before sending. See the [privacy policy](https://sandjaie.github.io/KubeSift/privacy/).

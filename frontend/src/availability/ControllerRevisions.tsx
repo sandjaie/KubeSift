@@ -4,6 +4,7 @@ Used by: Deployment, StatefulSet and DaemonSet Revisions tabs.
 Responsibilities: Select an exact source, keep inspection links and open a review for that row.
 Important: Retention is not complete rollout or audit history.
 */
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import { useId, useState } from "react";
 import type { ResourceRef } from "../workloads/model";
 import { evidenceTime } from "../workspace/ResourceOverview";
@@ -18,6 +19,7 @@ export function ControllerRevisions({
   context,
   canReview,
   onNext,
+  adapter,
   onInspect,
   onConfirm,
 }: {
@@ -26,7 +28,8 @@ export function ControllerRevisions({
   context: string;
   canReview: boolean;
   onNext: (cursor: string) => void;
-  onInspect: (target: ResourceRef) => void;
+  adapter?: ActionAdapter;
+  onInspect?: (target: ResourceRef) => void;
   onConfirm: (token: string) => void;
 }) {
   const name = useId();
@@ -95,9 +98,13 @@ export function ControllerRevisions({
                         </label>
                       </td>
                       <td>
-                        <button className="network-value" onClick={() => onInspect(row.resource)}>
-                          {row.resource.name}
-                        </button>
+                        {onInspect ? (
+                          <button className="network-value" onClick={() => onInspect(row.resource)}>
+                            {row.resource.name}
+                          </button>
+                        ) : (
+                          row.resource.name
+                        )}
                       </td>
                       {showMarkers && (
                         <td>
@@ -135,6 +142,7 @@ export function ControllerRevisions({
       </div>
       {activeReview && (
         <RollbackDialog
+          adapter={adapter}
           key={rollbackSelectionKey(activeReview)}
           request={activeReview}
           context={context}

@@ -45,6 +45,9 @@ func (s *DeleteService) CheckDeleteTarget(ctx context.Context, operationID strin
 		obs.State = "absent"
 	case ref.Kind == "Project" && errors.Is(err, operationHTTPStatus(403)):
 		obs.State = "forbidden"
+	case errors.Is(err, operationHTTPStatus(http.StatusForbidden)):
+		obs.State = "unavailable"
+		obs.Problem = &model.Problem{Code: "forbidden", Message: "Access denied while checking the original workload."}
 	case err != nil || object.Kind != ref.Kind || object.APIVersion != ref.APIVersion ||
 		object.Metadata.Name != ref.Name || object.Metadata.Namespace != ref.Namespace ||
 		object.Metadata.UID == "" || len(object.Metadata.UID) > 128 || object.Metadata.Version == "" || len(object.Metadata.Version) > 128:

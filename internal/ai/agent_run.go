@@ -16,6 +16,8 @@ import (
 )
 
 type agentWorker struct {
+	resume   *continuation
+	rejected map[string]bool
 	window   replayWindow
 	reviewID string
 	registry *toolRegistry
@@ -30,7 +32,7 @@ type agentWorker struct {
 func (w *agentWorker) execute(first prepared) {
 	defer w.a.workers.Done()
 	err := w.loop(first)
-	if w.ctx.Err() == context.DeadlineExceeded {
+	if context.Cause(w.ctx) == context.DeadlineExceeded {
 		err = chatTimeout
 	} else if w.ctx.Err() != nil {
 		err = routeChanged
@@ -112,8 +114,13 @@ func (w *agentWorker) loop(p prepared) error {
 	var steps []modelStep
 	l := depthLimits(w.q.Depth)
 	remaining := l.calls
+	if w.resume != nil {
+		if err := w.resumeCheck(&remaining); err != nil {
+			return err
+		}
+	}
 	for n := 0; n <= l.calls; n++ {
-		if n > 0 {
+		if n > 0 || w.resume != nil {
 			r, err := liveRound(w.q, w.registry, steps, remaining)
 			if err != nil {
 				return err
@@ -147,10 +154,10 @@ func (w *agentWorker) loop(p prepared) error {
 			mode = roundFinal
 		}
 		reply, e := w.a.s.round(w.ctx, b, p, key, mode, nil)
-		var reads []inv.Read
+		var admitted batch
 		var batchErr error
 		if e == nil && len(reply.Calls) > 0 {
-			reads, batchErr = w.registry.validate(reply.Calls, remaining)
+			admitted, batchErr = w.registry.admit(reply.Calls, remaining)
 			// Over-budget calls are well formed but must never be dispatched.
 			if batchErr != nil && batchErr != agentLimit {
 				return batchErr
@@ -169,7 +176,7 @@ func (w *agentWorker) loop(p prepared) error {
 			return w.update(func(t *thread, r *record, v *Turn) {
 				v.Answer = reply.Text
 				matches := citation.FindAllStringSubmatch(reply.Text, -1)
-				v.Run.Unverified = v.Run.ReadStarted && len(matches) == 0
+				v.Run.Unverified = (v.Run.ReadStarted || len(r.evidence) > 0) && len(matches) == 0
 				for _, m := range matches {
 					if _, ok := r.evidence[m[1]]; !ok {
 						v.Run.Unverified = true
@@ -196,12 +203,19 @@ func (w *agentWorker) loop(p prepared) error {
 			}
 			continue
 		}
-		remaining -= len(reads)
+		remaining -= len(reply.Calls)
 		if e = w.update(func(_ *thread, _ *record, v *Turn) { v.Run.RemainingCalls = remaining }); e != nil {
 			return e
 		}
 		var step modelStep
-		for i, read := range reads {
+		if admitted.Proposal != nil {
+			result, err := w.propose(*admitted.Proposal, &remaining)
+			if err != nil {
+				return err
+			}
+			step = append(step, modelResult{reply.Calls[0], result})
+		}
+		for i, read := range admitted.Reads {
 			res, e := w.read(read)
 			if e != nil {
 				return e

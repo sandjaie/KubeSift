@@ -4,6 +4,7 @@ Used by: The workload Overview toolbar.
 Responsibilities: Present the frozen target, native impact and mandatory preview.
 Important: Acceptance leaves removal to Kubernetes and background garbage collection.
 */
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { message } from "../connections/api";
 import { Modal } from "../ui/ReviewDialog";
@@ -131,11 +132,13 @@ export function DeleteEvidence({ review }: { review: DeletePreview }) {
 }
 
 export function DeleteDialog({
+  adapter,
   source,
   cluster,
   onDismiss,
   onExecute,
 }: {
+  adapter?: ActionAdapter;
   source: ResourceDetail;
   cluster: string;
   onDismiss: () => void;
@@ -146,7 +149,7 @@ export function DeleteDialog({
     sourceVersion: source.resourceVersion,
     cluster,
   }));
-  const [owner] = useState(() => reviewOwner(revokeDelete));
+  const [owner] = useState(() => reviewOwner(adapter?.revoke ?? revokeDelete));
   const { abandon } = owner;
   const [review, setReview] = useState<DeletePreview>();
   const [error, setError] = useState("");
@@ -173,7 +176,7 @@ export function DeleteDialog({
     setError("");
     setAck("");
     owner.prepare(
-      prepareDelete({ resource: target.resource, sourceVersion: target.sourceVersion }),
+      (adapter?.prepareDelete ?? prepareDelete)({ resource: target.resource, sourceVersion: target.sourceVersion }),
       (value) => {
         setReview(value);
         setLoading(false);

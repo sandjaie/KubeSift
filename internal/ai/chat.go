@@ -59,18 +59,20 @@ type thread struct {
 	charge, reserved int
 }
 type Chats struct {
-	registry *toolRegistry
-	caps     capabilityCache
-	access   AgentAccess
-	next     uint64
-	s        *Service
-	guard    IdentityGuard
-	notify   func(ChatEvent)
-	mu       sync.Mutex
-	workers  sync.WaitGroup
-	threads  map[string]*thread
-	used     int
-	closed   bool
+	observer    ActionObserver
+	turnContext func(context.Context, time.Duration) (context.Context, context.CancelFunc)
+	registry    *toolRegistry
+	caps        capabilityCache
+	access      AgentAccess
+	next        uint64
+	s           *Service
+	guard       IdentityGuard
+	notify      func(ChatEvent)
+	mu          sync.Mutex
+	workers     sync.WaitGroup
+	threads     map[string]*thread
+	used        int
+	closed      bool
 }
 
 const sessionLimit = 16 << 20
@@ -79,7 +81,7 @@ var capacity = errors.New("Chat capacity reached. Delete a chat from history to 
 var reviewAgain = errors.New("Request changed. Review the payload again.")
 
 func NewChats(s *Service, guard IdentityGuard, notify func(ChatEvent)) *Chats {
-	return &Chats{caps: capabilityCache{}, s: s, guard: guard, notify: notify, threads: map[string]*thread{}}
+	return &Chats{turnContext: context.WithTimeout, caps: capabilityCache{}, s: s, guard: guard, notify: notify, threads: map[string]*thread{}}
 }
 func (t *thread) view() ChatView {
 	v := t.ChatView

@@ -13,4 +13,15 @@ import * as PreferencesService from "./preferencesservice.js";
 import * as Service from "./service.js";
 export { AIService, ExplorerService, PreferencesService, Service };
 
-export type { AIRow, AIView, FixtureTarget, RuntimeStats, ValidationSample, ValidationSetup } from "./models.js";
+export type {
+  AIRow,
+  AIView,
+  ActionInput,
+  ActionPreview,
+  ActionResult,
+  ActionSeed,
+  FixtureTarget,
+  RuntimeStats,
+  ValidationSample,
+  ValidationSetup,
+} from "./models.js";

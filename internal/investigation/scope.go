@@ -201,3 +201,18 @@ func (a *Run) Decide(id string, allow bool) (Read, error) {
 	}
 	return d.Read, nil
 }
+
+// ActionRef resolves only identities in the original scope. Temporary read
+// permissions never extend the set of objects eligible for review.
+func (a *Run) ActionRef(ref string) (kube.ResourceRef, error) {
+	o, ok := a.objects[ref]
+	if !ok || a.pending != nil || !time.Now().Before(a.expires) || a.Scope.Validate() != nil || !a.Scope.covers(o.ref) {
+		return kube.ResourceRef{}, ErrInvalid
+	}
+	s := a.Scope
+	s.Selection, s.SelectionPlural = &o.ref, o.plural
+	if s.Validate() != nil {
+		return kube.ResourceRef{}, ErrInvalid
+	}
+	return o.ref, nil
+}

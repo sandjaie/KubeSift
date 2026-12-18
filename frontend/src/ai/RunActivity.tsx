@@ -1,20 +1,23 @@
 /*
 Purpose: Display local investigation progress and per-step payloads.
-Used by: KubeSift read-only investigations.
+Used by: KubeSift chat.
 Responsibilities: Offer single-use decisions and scoped evidence inspection.
 Important: Keep private data local and use explicit targets.
 */
 import type { Turn } from "../../bindings/internal/ai/models";
-import type { ChatController } from "./useChat";
-export function RunActivity({ turn, chat }: { turn: Turn; chat: ChatController }) {
+import { OperatorPlan } from "./OperatorPlan";
+import { depths, type ChatController } from "./useChat";
+export function RunActivity({ turn, chat, onResults }: { turn: Turn; chat: ChatController; onResults?: (resultID?: string) => void }) {
   const r = turn.run;
   if (!r) return null;
+  const turns = chat.current?.view.turns;
+  const last = turns?.[turns.length - 1]?.requestID === turn.requestID;
   const d = r.pending;
   const running = turn.status === "streaming" || !!d;
   const reason = r.stopReason && r.stopReason !== "Completed" ? r.stopReason : "";
   const budget = (
     <small>
-      Read-only · {r.depth} · {r.remainingCalls} {r.remainingCalls === 1 ? "read" : "reads"} left · {r.remainingSubmissions}{" "}
+      {r.depth} · {r.remainingCalls} {r.remainingCalls === 1 ? "tool" : "tools"} left · {r.remainingSubmissions}{" "}
       {r.remainingSubmissions === 1 ? "request" : "requests"} left
     </small>
   );
@@ -23,7 +26,7 @@ export function RunActivity({ turn, chat }: { turn: Turn; chat: ChatController }
       {reason && <div role={turn.status === "cancelled" ? "status" : "alert"}>{reason}</div>}
       {!reason && !running && turn.status !== "complete" && <small>Reply incomplete</small>}
       <div role="status">
-        {!running && !r.readStarted && turn.status === "complete" && <small>No live evidence used</small>}
+        {!running && !r.plan && !r.readStarted && turn.status === "complete" && <small>No live evidence used</small>}
         {r.partial && !reason.includes("Coverage is incomplete") && <small>Partial coverage</small>}
         {r.unverified && <small>Unverified answer · Missing or unknown evidence reference</small>}
         {running && (
@@ -34,6 +37,16 @@ export function RunActivity({ turn, chat }: { turn: Turn; chat: ChatController }
           </>
         )}
       </div>
+      {r.plan && (
+        <OperatorPlan
+          plan={r.plan}
+          onReview={last ? chat.reviewAction : undefined}
+          onReject={last ? chat.rejectAction : undefined}
+          onContinue={last ? chat.continueAction : undefined}
+          limits={depths[chat.depth]}
+          onResults={onResults}
+        />
+      )}
       <details>
         <summary>Investigation details{!running && r.scopeLabel && " · " + r.scopeLabel}</summary>
         {running && <small>{r.scopeLabel}</small>}

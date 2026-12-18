@@ -4,7 +4,8 @@ Updated 2026-12-18. Current integration branch is `develop`.
 
 ## Phase 2A.4 · Sift Operator
 
-- [Approved design](../../docs/superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md) · [Approval flow](../../docs/architecture/ai/tools.html#operator) · [Implementation plan](../../docs/superpowers/plans/2026-12-18-phase-2a4-sift-operator.md). Implementation has not started. Begin with Task 1 in a separate session.
+- [Approved design](../../docs/superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md) · [Approval flow](../../docs/architecture/ai/tools.html#operator) · [Implementation plan](../../docs/superpowers/plans/2026-12-18-phase-2a4-sift-operator.md). PR 2A.4-1 on `feature/phase-2a4-1-sift-workloads` from `c83a63c`. Tasks 1–5 implemented and reviewed through `45e1823`. Repository checks, 262 frontend tests, race and sandbox-tagged checks, four kind suites and package signatures passed. [Workload validation](../../docs/superpowers/validation/phase-2a4.html#workloads) records dark sidebar and light expanded checks, the post-submission timeout and cleanup of both test clusters’ fixtures and private homes.
+- The same independent reviewer cleared KSF-001 through KSF-005 and the corrected-count privacy fix. The post-review package built and passed signature checks. A locked screen prevented a further interactive rerun. Verify the evidence delta and publication gates before the PR 1 squash merge. Confirm the reviewed tree on `develop` before Task 6.
 - [Three sequential PRs](../../docs/roadmap/roadmap.html#phase-2a4) · 2A.4-1 workload actions and plan review, 2A.4-2 configuration and diagnostic excerpts, 2A.4-3 node, Helm and OpenShift operations. Each requires separate verification and independent review.
 
 ## Phase 2A.3.1 · Sift in Ask AI
