@@ -173,7 +173,7 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 			}
 			c.plan = *last.Run.copy().Plan
 			resume = &c
-			q.Question = "Check the previous native result with fresh evidence. Do not repeat the change. Goal: " + c.plan.Goal
+			q.Question = "Check the previous native result with fresh evidence. Do not repeat the change."
 			q.ExcludeEarlier = true
 			if c.receipt.State == "unknown" || c.receipt.State == "partial" || c.receipt.InputChanged {
 				registry.operator = false

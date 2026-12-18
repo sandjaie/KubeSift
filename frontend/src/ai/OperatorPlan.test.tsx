@@ -13,6 +13,7 @@ import { ActionReview } from "./ActionReview";
 import type { PlanView } from "../../bindings/internal/ai/models";
 
 const api = vi.hoisted(() => ({
+  ActionResultID: vi.fn(),
   OpenAction: vi.fn(),
   PrepareAction: vi.fn(),
   ConfirmAction: vi.fn(),
@@ -122,5 +123,38 @@ test("links only submitted steps to their original result after a revision", asy
   await act(async () => host.querySelector("button")!.click());
   expect(results.mock.calls[0]?.[0]).toBe("local-scale");
   await act(async () => root.unmount());
+  vi.unstubAllGlobals();
+});
+
+test("resolves the submitted step after navigation without opening unrelated results", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const results = vi.fn();
+  const key = { threadID: "a", requestID: "run", stepID: "two", revision: 2 };
+  const plan = {
+    key,
+    state: "Check Results",
+    target: "Deployment shop/web",
+    submitted: true,
+    current: 1,
+    steps: [
+      { state: "accepted", summary: "Scale web", resultID: "first" },
+      { state: "Check Results", summary: "Restart web" },
+    ],
+  } as PlanView;
+  api.ActionResultID.mockResolvedValueOnce("").mockResolvedValueOnce("second");
+  await act(async () => root.render(<OperatorPlan plan={plan} onResults={results} />));
+  await act(async () => host.querySelectorAll("button")[1].click());
+  expect(results).not.toHaveBeenCalled();
+  expect(host.textContent).toContain("not available yet");
+  await act(async () => root.render(null));
+  await act(async () => root.render(<OperatorPlan plan={plan} onResults={results} />));
+  await act(async () => host.querySelectorAll("button")[1].click());
+  expect(api.ActionResultID).toHaveBeenCalledWith(key);
+  expect(results).toHaveBeenCalledWith("second");
+  await act(async () => root.unmount());
+  host.remove();
   vi.unstubAllGlobals();
 });

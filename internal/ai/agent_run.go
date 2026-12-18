@@ -176,7 +176,7 @@ func (w *agentWorker) loop(p prepared) error {
 			return w.update(func(t *thread, r *record, v *Turn) {
 				v.Answer = reply.Text
 				matches := citation.FindAllStringSubmatch(reply.Text, -1)
-				v.Run.Unverified = v.Run.ReadStarted && len(matches) == 0
+				v.Run.Unverified = (v.Run.ReadStarted || len(r.evidence) > 0) && len(matches) == 0
 				for _, m := range matches {
 					if _, ok := r.evidence[m[1]]; !ok {
 						v.Run.Unverified = true

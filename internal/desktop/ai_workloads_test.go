@@ -182,6 +182,9 @@ func TestSiftWorkloadReview(t *testing.T) {
 			}
 			reviewed.Store(true)
 			_, receipt, e := executeWorkload(x, native, ack)
+			if tc.scenario == "manual lock" && (receipt.FailureCode != "busy" || receipt.ResultID != "") {
+				t.Fatal("manual conflict lost its pre-submission reason", receipt)
+			}
 			if receipt.State != tc.want || writes.Load() != tc.writes {
 				t.Fatal(receipt, e, writes.Load())
 			}

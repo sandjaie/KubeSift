@@ -25,11 +25,11 @@ type Observation struct {
 }
 
 type continuation struct {
-	awaiting PlanKey
-	binding  memoryKey
-	target   ReviewTarget
-	receipt  Receipt
-	plan     PlanView
+	key     PlanKey
+	binding memoryKey
+	target  ReviewTarget
+	receipt Receipt
+	plan    PlanView
 }
 
 func (a *Chats) SetActionObserver(observer ActionObserver) {
@@ -72,6 +72,13 @@ func (w *agentWorker) observe(t ReviewTarget, r Receipt, remaining *int, resumin
 		w.registry.operator = false
 		facts["changesAllowed"] = false
 	}
+	if r.State == "failed" {
+		facts["detail"] = r.failureReason()
+		if r.InputChanged {
+			w.registry.operator = false
+		}
+		facts["changesAllowed"] = w.registry.canPropose()
+	}
 	if r.State == "declined" || r.State == "failed" {
 		return json.Marshal(facts)
 	}
@@ -105,6 +112,10 @@ func (w *agentWorker) observe(t ReviewTarget, r Receipt, remaining *int, resumin
 		w.registry.operator = false
 	}
 	facts["state"], facts["effect"], facts["detail"], facts["changesAllowed"] = o.State, o.Effect, o.Detail, canChange
+	// The observed value may repeat a correction made only in the local dialog.
+	if r.InputChanged {
+		facts["detail"] = "Checked the locally reviewed change. Ask for direction before proceeding."
+	}
 	var id, at string
 	if !o.At.IsZero() {
 		w.registry.sequence++

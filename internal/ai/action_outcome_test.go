@@ -34,14 +34,18 @@ func (o *fixtureObserver) Observe(ctx context.Context, target ReviewTarget, r Re
 }
 
 func TestOperatorContinue(t *testing.T) {
-	for _, state := range []string{"unknown", "partial", "expired", "accepted", "rejected", "replaced"} {
+	for _, state := range []string{"unknown", "partial", "expired", "accepted", "rejected", "replaced", "corrected", "uncited", "failed"} {
 		t.Run(state, func(t *testing.T) {
 			a, s, _, q := agentFixture(t)
 			a.registry.operator = true
 			o := &fixtureObserver{effect: "observed", detail: "desired count observed", expire: state == "expired"}
 			a.SetActionObserver(o)
 			q.Scope.Selection = &kube.ResourceRef{Connection: q.Scope.Connection, APIVersion: "apps/v1", Kind: "Deployment", Namespace: "shop", Name: "checkout", UID: "original"}
-			args := scaleArgs
+			const priorGoal = "Check [E1] 0123456789abcdef0123456789abcdef"
+			args := strings.Replace(scaleArgs, "Restore checkout", priorGoal, 1)
+			if state == "corrected" {
+				o.detail = "desired 173, current 173, ready 1 of 173"
+			}
 			if state == "replaced" {
 				args = strings.Replace(args, `"scale","ref":"selected","replicas":2`, `"delete","ref":"selected"`, 1)
 				o.detail = "replaced"
@@ -56,11 +60,28 @@ func TestOperatorContinue(t *testing.T) {
 				if n == 1 {
 					return sse(proposalStream("claude", args, false)), nil
 				}
+				if n > 2 && strings.Contains(string(raw), priorGoal) {
+					t.Error("Continue replayed a model-authored goal with stale references")
+				}
+				if state == "corrected" {
+					if strings.Contains(string(raw), "desired 173") || strings.Contains(string(raw), "of 173") {
+						t.Error("provider received the locally corrected count")
+					}
+					if !strings.Contains(string(raw), "inputChanged") || !strings.Contains(string(raw), "observed") {
+						t.Error("missing safe correction evidence")
+					}
+				}
 				if state == "replaced" {
 					t.Error("provider request after UID loss")
 				}
 				if n > 2 && (strings.Contains(string(raw), "propose_change") || !strings.Contains(string(raw), "observed")) {
 					t.Error("unsafe continuation")
+				}
+				if state == "uncited" || n > 2 {
+					return sse(strings.Replace(agentText, " [E1]", "", 1)), nil
+				}
+				if state == "failed" && !strings.Contains(string(raw), "already in progress") {
+					t.Error("missing sanitized failure reason")
 				}
 				return sse(agentText), nil
 			})
@@ -86,10 +107,14 @@ func TestOperatorContinue(t *testing.T) {
 				if state == "expired" {
 					outcome = "unknown"
 				}
-				if state == "replaced" {
+				if state == "replaced" || state == "corrected" || state == "uncited" {
 					outcome = "accepted"
 				}
-				if e = a.RecordAction(p.Key, Receipt{Action: p.Action, State: outcome, ResultID: "private"}); e != nil {
+				receipt := Receipt{Action: p.Action, State: outcome, ResultID: "private", InputChanged: state == "corrected"}
+				if state == "failed" {
+					receipt.ResultID, receipt.FailureCode = "", "busy"
+				}
+				if e = a.RecordAction(p.Key, receipt); e != nil {
 					t.Fatal(e)
 				}
 			}
@@ -98,6 +123,18 @@ func TestOperatorContinue(t *testing.T) {
 			if state == "rejected" {
 				if run.Plan.CanContinue || o.reads.Load() != 0 {
 					t.Fatal("continued rejected step")
+				}
+				return
+			}
+			if state == "failed" {
+				if !strings.Contains(run.Plan.Detail, "already in progress") || run.Plan.Submitted || o.reads.Load() != 0 {
+					t.Error("failed claim looked like a submitted change", run.Plan)
+				}
+				return
+			}
+			if state == "uncited" || state == "accepted" {
+				if run.Unverified != (state == "uncited") {
+					t.Error("wrong citation status for native evidence")
 				}
 				return
 			}
@@ -110,7 +147,10 @@ func TestOperatorContinue(t *testing.T) {
 				}
 				return
 			}
-			if state == "accepted" {
+			if state == "corrected" {
+				if calls.Load() != 2 || !strings.Contains(run.Plan.Detail, "desired 173") {
+					t.Fatal("missing local observation")
+				}
 				return
 			}
 			if !run.Plan.CanContinue {
@@ -126,6 +166,9 @@ func TestOperatorContinue(t *testing.T) {
 				t.Fatal(start.State)
 			}
 			last := settled(t, a, q.ThreadID)
+			if !o.expire && !last.Turns[1].Run.Unverified {
+				t.Error("uncited Continue answer was trusted")
+			}
 			want := int32(3)
 			if o.expire {
 				want = 2

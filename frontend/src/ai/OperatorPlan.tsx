@@ -4,6 +4,8 @@ Used by: Ask AI run activity and provider settings.
 Responsibilities: Keep proposal text separate from native action and evidence states.
 Important: Reviewing the plan never confirms a change.
 */
+import { useState } from "react";
+import { api } from "./api";
 import type { PlanView } from "../../bindings/internal/ai/models";
 
 export const responsibility =
@@ -19,6 +21,15 @@ type OperatorPlanProps = {
 };
 
 export function OperatorPlan({ plan, onReview, onReject, onContinue, onResults, limits }: OperatorPlanProps) {
+  const [missing, setMissing] = useState("");
+  async function openResult(button: HTMLButtonElement) {
+    const id = await api.ActionResultID(plan.key).catch(() => "");
+    if (!button.isConnected) return;
+    if (id) {
+      setMissing("");
+      onResults?.(id);
+    } else setMissing(plan.key.stepID);
+  }
   return (
     <section className="ai-confirm operator-plan" aria-label="Remediation plan">
       <strong>{plan.goal}</strong>
@@ -72,9 +83,12 @@ export function OperatorPlan({ plan, onReview, onReject, onContinue, onResults, 
         </>
       )}
       {(plan.state === "Submitting" || plan.state === "Check Results") && onResults && (
-        <button className="chat-link" onClick={() => onResults()}>
+        <button className="chat-link" onClick={(event) => void openResult(event.currentTarget)}>
           Results
         </button>
+      )}
+      {missing && missing === plan.key.stepID && (
+        <small role="status">The original result is not available yet. Check again shortly.</small>
       )}
     </section>
   );

@@ -19,6 +19,10 @@ import * as ai$0 from "../ai/models.js";
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function ActionResultID(k: ai$0.PlanKey): $CancellablePromise<string> {
+  return $Call.ByID(346149687, k);
+}
+
 export function ApplyAIChange(change: ai$0.Change): $CancellablePromise<$models.AIView> {
   return $Call.ByID(2952681537, change);
 }

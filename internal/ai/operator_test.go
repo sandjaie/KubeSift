@@ -247,6 +247,11 @@ func TestOperatorExpiryAndStopAfterDispatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	latest, _ := a.View(k.ThreadID)
+	wrong := k
+	wrong.StepID = "another"
+	if a.ActionResultID(k) != "after-stop" || a.ActionResultID(wrong) != "" {
+		t.Fatal("lost or misbound delayed receipt")
+	}
 	turn := latest.Turns[0]
 	if revoked.Load() != 1 || stopped.Version != latest.Version || turn.Retryable || turn.Run.Plan.CanContinue || turn.Run.Plan.State != "Check Results" || turn.Run.Steps != 1 {
 		t.Fatal("Stop revoked a claimed submission or allowed a late chat event", turn.Run)

@@ -119,6 +119,14 @@ func (s *AIService) DismissAction(k ai.PlanKey, reject bool) error {
 	return a.DismissReview(k, reject)
 }
 
+func (s *AIService) ActionResultID(k ai.PlanKey) (string, error) {
+	a, err := s.chatStore()
+	if err != nil {
+		return "", err
+	}
+	return a.ActionResultID(k), nil
+}
+
 func (s *AIService) ConfirmAction(k ai.PlanKey, handle, ack string) (ActionResult, error) {
 	a, err := s.chatStore()
 	if err != nil {

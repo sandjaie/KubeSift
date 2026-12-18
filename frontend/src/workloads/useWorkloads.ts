@@ -422,8 +422,19 @@ export function useWorkloads(
         },
       );
     },
-    holdDeletionSelection: () => {
+    holdDeletionSelection: (target?: ResourceRef) => {
       if (!t || !selected || !canOpen(selected.resource)) return;
+      const r = selected.resource;
+      if (
+        target &&
+        (!canOpen(target) ||
+          target.kind !== r.kind ||
+          target.apiVersion !== r.apiVersion ||
+          target.name !== r.name ||
+          target.uid !== r.uid ||
+          target.namespace !== r.namespace)
+      )
+        return;
       const capture = { row: selected, submitting: true };
       patch({ deletionCapture: capture });
       return (recoverable: boolean) => {

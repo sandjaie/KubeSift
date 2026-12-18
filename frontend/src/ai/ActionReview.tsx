@@ -7,6 +7,8 @@ Important: Only the native confirm callback can consume a handle. Never retry su
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PlanKey } from "../../bindings/internal/ai/models";
 import type { ActionSeed } from "../../bindings/internal/desktop/models";
+import type { WorkloadController } from "../workloads/useWorkloads";
+import type { OperationResult } from "../operations/api";
 import type { RolloutHistoryPage } from "../availability/model";
 import { ControllerRevisions } from "../availability/ControllerRevisions";
 import { message } from "../connections/api";
@@ -23,9 +25,11 @@ type ActionReviewProps = {
   cluster: string;
   onClose: () => void;
   onResult: () => void;
+  holdDeletion?: WorkloadController["holdDeletionSelection"];
+  onAccepted?: (result: OperationResult) => void;
 };
 
-export function ActionReview({ step, cluster, onClose, onResult }: ActionReviewProps) {
+export function ActionReview({ step, cluster, onClose, onResult, holdDeletion, onAccepted }: ActionReviewProps) {
   const [seed, setSeed] = useState<ActionSeed>();
   const [error, setError] = useState("");
   const [history, setHistory] = useState<RolloutHistoryPage>();
@@ -72,12 +76,21 @@ export function ActionReview({ step, cluster, onClose, onResult }: ActionReviewP
   function confirm(handle: string, ack: string) {
     if (submitted.current || !handle) return;
     submitted.current = true;
+    const release = seed?.action === "delete" ? holdDeletion?.(seed.resource) : undefined;
     setSubmitting(true);
     void api
       .ConfirmAction(step, handle, ack)
-      .then(onClose, () => {
-        setError("Confirmation could not be verified. Check Results before requesting another change.");
-      })
+      .then(
+        ({ operation }) => {
+          if (operation) onAccepted?.(operation);
+          release?.(false);
+          onClose();
+        },
+        () => {
+          release?.(true);
+          setError("Confirmation could not be verified. Check Results before requesting another change.");
+        },
+      )
       .finally(onResult);
   }
   function execute(review: { token: string }, ack: string) {

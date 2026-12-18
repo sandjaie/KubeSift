@@ -8,10 +8,12 @@ package desktop
 
 import (
 	"crypto/sha256"
+	"errors"
 	"strconv"
 	"time"
 
 	"github.com/sandjaie/KubeSift/internal/ai"
+	"github.com/sandjaie/KubeSift/internal/model"
 	"github.com/sandjaie/KubeSift/internal/operation"
 )
 
@@ -81,13 +83,22 @@ func prepareWorkload(x *ExplorerService, id string, t ai.ReviewTarget, in Action
 
 func executeWorkload(x *ExplorerService, r ai.NativeReview, ack string) (ActionResult, ai.Receipt, error) {
 	receipt := ai.Receipt{Template: r.Template, Action: r.Action, InputChanged: r.InputChanged, State: "failed"}
+	// Native executors return errors only before submission. Later failures
+	// and uncertain outcomes have an operation result.
+	failed := func(err error) (ActionResult, ai.Receipt, error) {
+		var problem *model.Problem
+		if errors.As(err, &problem) {
+			receipt.FailureCode = problem.Code
+		}
+		return ActionResult{}, receipt, err
+	}
 	var result operation.OperationResult
 	var err error
 	switch r.Action {
 	case "scale":
 		v, e := x.ExecuteScale(r.Token, ack)
 		if e != nil {
-			return ActionResult{}, receipt, e
+			return failed(e)
 		}
 		receipt.ResultID, receipt.State = v.OperationID, v.State
 		return ActionResult{Scale: &v}, receipt, nil
@@ -101,7 +112,7 @@ func executeWorkload(x *ExplorerService, r ai.NativeReview, ack string) (ActionR
 		return ActionResult{}, receipt, invalidAction
 	}
 	if err != nil {
-		return ActionResult{}, receipt, err
+		return failed(err)
 	}
 	receipt.ResultID, receipt.State = result.OperationID, result.State
 	return ActionResult{Operation: &result}, receipt, nil

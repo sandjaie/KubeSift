@@ -1081,6 +1081,8 @@ export default function App() {
           cluster={chat.current.view.target.cluster.context}
           onClose={chat.closeAction}
           onResult={operationResults.refresh}
+          holdDeletion={workloads.holdDeletionSelection}
+          onAccepted={operationResults.reportAcceptedMutation}
         />
       )}
       {manageTarget && (

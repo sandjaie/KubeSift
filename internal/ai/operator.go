@@ -76,7 +76,22 @@ type NativeReview struct {
 type Receipt struct {
 	Template                [32]byte
 	Action, ResultID, State string
+	FailureCode             string
 	InputChanged            bool
+}
+
+func (r Receipt) failureReason() string {
+	switch r.FailureCode {
+	case "busy":
+		return "Not submitted. Another operation is already in progress or the execution limit was reached."
+	case "expired", "invalid_token":
+		return "Not submitted. The review expired or is unavailable."
+	case "acknowledgement":
+		return "Not submitted. The required confirmation did not match."
+	case "cancelled":
+		return "Not submitted. The operation service closed."
+	}
+	return "Not submitted. The native review could not be confirmed."
 }
 
 type decision struct {
@@ -198,7 +213,7 @@ func (a *Chats) ClaimReview(k PlanKey, handle string) (NativeReview, error) {
 		d.detach()
 		t := a.threads[k.ThreadID]
 		rec := t.records[k.RequestID]
-		rec.continuation = &continuation{awaiting: k, target: d.target, binding: t.memory.key}
+		rec.continuation = &continuation{key: k, target: d.target, binding: t.memory.key}
 		rec.bytes += 12288
 		p.Submitted = true
 		p.setState("Submitting")
@@ -243,13 +258,12 @@ func (a *Chats) RecordAction(k PlanKey, r Receipt) error {
 		return reviewAgain
 	}
 	c := t.records[k.RequestID].continuation
-	if c == nil || k.StepID == "" || c.awaiting != k || c.target.Proposal.Action != r.Action {
+	if c == nil || k.StepID == "" || c.key != k || c.receipt.Action != "" || c.target.Proposal.Action != r.Action {
 		a.mu.Unlock()
 		return reviewAgain
 	}
 	// A submission can outlive its turn. Preserve its private result link
 	// for explicit Continue without publishing any late chat activity.
-	c.awaiting = PlanKey{}
 	c.receipt = r
 	d, p := a.pendingLocked(k)
 	if d == nil {
@@ -258,11 +272,31 @@ func (a *Chats) RecordAction(k PlanKey, r Receipt) error {
 	}
 	p.setState(r.State)
 	p.Steps[p.Current].ResultID = r.ResultID
+	if r.State == "failed" {
+		p.Submitted = slices.ContainsFunc(p.Steps, func(s PlanStep) bool { return s.ResultID != "" })
+		p.Detail = r.failureReason()
+		p.Steps[p.Current].Reason = p.Detail
+	}
 	d.ready <- r
 	ev := a.threads[k.ThreadID].event(k.RequestID)
 	a.mu.Unlock()
 	a.emit(ev)
 	return nil
+}
+
+// ActionResultID resolves a late native receipt only for its original step.
+func (a *Chats) ActionResultID(k PlanKey) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	t := a.threads[k.ThreadID]
+	if t == nil || k.StepID == "" || t.records[k.RequestID] == nil {
+		return ""
+	}
+	c := t.records[k.RequestID].continuation
+	if c == nil || c.key != k {
+		return ""
+	}
+	return c.receipt.ResultID
 }
 
 func newPlan(k PlanKey, prior *PlanView, target ReviewTarget) *PlanView {

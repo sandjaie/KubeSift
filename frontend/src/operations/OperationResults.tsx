@@ -153,7 +153,7 @@ export function useOperationResults(onResult: (result: Pick<OperationResult, "re
         setPending((count) => count - 1);
       });
   };
-  return { results, pending, error, refresh, submit };
+  return { results, pending, error, refresh, submit, reportAcceptedMutation };
 }
 
 const outcomes: Record<string, string> = {
