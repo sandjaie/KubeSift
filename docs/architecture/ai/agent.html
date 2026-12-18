@@ -68,6 +68,11 @@
         authorize the current change in the native review.
       </p>
       <p>
+        Node and Helm operations can outlive a conversation turn. While the turn is active, Sift waits for the native result ID and checks
+        current state. The native worker owns execution and cancellation. Continue opens a new turn for a fresh check of the same result. It
+        cannot repeat the submission. The model decides whether to adapt the remaining plan.
+      </p>
+      <p>
         A request for diagnostic text occupies its own round and uses one tool call. The controller screens the complete native snapshot,
         then limits the selected text to 20 lines and 4 KiB. A preview binds those bytes to the evidence, source item, target, run, model,
         profile revision and destination. Changing the selection replaces its ID. Each request containing approved text is checked again

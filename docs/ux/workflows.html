@@ -542,6 +542,20 @@
         YAML locally only when needed. Check any field ownership conflict before explicitly requesting takeover.
       </p>
       <p>
+        For a drain, select Entire cluster and check the Node and Pod inventory. Cancel an active drain from Operation results. Stopping
+        chat or reaching its time limit leaves the native operation running. Use Continue to check progress. Uncordon requires its own
+        approval.
+      </p>
+      <p>
+        For Helm, check the release and storage driver, choose a chart or retained revision when needed and review all sections locally.
+        Changing chart inputs requires a fresh preview. Check the resulting revision and workload health separately.
+      </p>
+      <p>
+        For OpenShift, check the Project and target in the existing review. Review a Build action separately from sharing any log excerpt.
+        Installing an Operator creates a Manual Subscription. Review the referenced InstallPlan separately. Removing the Subscription leaves
+        the installed CSV in place until you separately review and confirm eligible CSV removal.
+      </p>
+      <p>
         The <a href="../superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md">Sift Operator design</a> extends the
         <a href="#ai-unified">existing conversation</a>. In either layout, when KubeSift accepts a plan for review, label that reply
         <strong>Sift Operator</strong>. Keep earlier findings visible. Show the intended sequence, current step and target. Explain why a

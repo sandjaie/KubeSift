@@ -41,7 +41,7 @@ KubeSift does not install agents, monitoring stacks or other infrastructure for 
 
 ## AI with visible evidence
 
-**Unreleased development builds** add [Sift Operator reviews](docs/ux/workflows.html#ai-approval). A proposed plan can open the native scale, restart, rollback or delete dialog or a YAML editor for edit, create or server-side apply. Each change needs your approval. You can also review and share a specific redacted log or event excerpt for one investigation. Check the observed effect and Operation results before deciding what to do next.
+**Unreleased development builds** add [Sift Operator reviews](docs/ux/workflows.html#ai-approval). Review workload and YAML changes, node maintenance, Helm releases and supported OpenShift actions in the existing native dialogs. Each change needs your approval. You can also review and share a specific redacted log or event excerpt for one investigation. Check the observed effect and Operation results before deciding what to do next.
 
 **Ask AI and Sift Investigator are experimental in 0.6.0.** Some requests may fail, and answers may be incomplete or incorrect. Check the cited evidence before acting. Sift can investigate a cluster within the selected scope. It cannot apply fixes.
 

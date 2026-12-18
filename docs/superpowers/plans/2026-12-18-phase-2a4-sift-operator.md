@@ -230,7 +230,7 @@ Commit only the listed task changes and verified checkboxes by path. Use `git ad
 
 ### Platform acceptance
 
-- [ ] Run [the shared checks](#checks-for-each-pr) and PR 3 integration commands. Use only owned synthetic Nodes, Pods and Helm releases. Demonstrate partial drain, timeout followed by Continue, explicit cancellation and a changed chart review. Exercise the local OpenShift contract fixture for present APIs and kind for absence. Confirm every advertised action has a native review and safe result path. Record live OpenShift as unverified.
+- [x] Run [the shared checks](#checks-for-each-pr) and PR 3 integration commands. Use only owned synthetic Nodes, Pods and Helm releases. Demonstrate partial drain, timeout followed by Continue, explicit cancellation and a changed chart review. Exercise the local OpenShift contract fixture for present APIs and kind for absence. Confirm every advertised action has a native review and safe result path. Record live OpenShift as unverified.
 - [ ] Complete [publication](#review-and-publication) for 2A.4-3. Confirm all three merge commits and their review evidence in the checkpoint.
 
 ## Checks for each PR
@@ -281,6 +281,6 @@ Apply the following separately at each PR checkpoint. Tick each checkpoint below
 - [x] **2A.4-2** · Automated checks, relevant integration and packaged evidence recorded.
 - [x] **2A.4-2** · Whole-PR review and targeted fixes cleared on the final head.
 - [x] **2A.4-2** · Ready PR squash-merged into `develop`, reviewed tree and checkpoint verified.
-- [ ] **2A.4-3** · Automated checks, relevant integration and packaged evidence recorded.
+- [x] **2A.4-3** · Automated checks, relevant integration and packaged evidence recorded.
 - [ ] **2A.4-3** · Whole-PR review and targeted fixes cleared on the final head.
 - [ ] **2A.4-3** · Ready PR squash-merged into `develop`, reviewed tree and checkpoint verified.
