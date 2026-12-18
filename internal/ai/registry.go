@@ -113,7 +113,7 @@ func (r *toolRegistry) execute(ctx context.Context, run *inv.Run, read inv.Read)
 	if err != nil || ctx.Err() != nil {
 		return inv.Snapshot{}, inv.ErrStale
 	}
-	if len(s.Local) > 16384 || len(s.Target) > 4096 || len(s.Result.Items) > 50 {
+	if s.LocalBytes() > 16384 || len(s.Target) > 4096 || len(s.Result.Items) > 50 {
 		return inv.Snapshot{}, unsafeText
 	}
 	// Native readers construct the reviewed fields locally. Other sources must

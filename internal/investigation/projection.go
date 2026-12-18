@@ -24,8 +24,11 @@ type Result struct {
 	Gap     string    `json:"gap,omitempty"`
 }
 type Snapshot struct {
-	Target, Local string
-	Result        Result
+	Target     string
+	Local      string `json:"-"`
+	events     []localEvent
+	eventBytes int
+	Result     Result
 }
 
 func Project(s Snapshot) ([]byte, error) {

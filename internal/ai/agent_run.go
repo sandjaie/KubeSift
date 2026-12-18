@@ -292,7 +292,14 @@ func (w *agentWorker) read(read inv.Read) ([]byte, error) {
 	ev := EvidenceView{ID: x.ID, Source: w.registry.sourceID(r.Action) + " · " + x.Source, Target: s.Target, At: x.At.Format(time.RFC3339), Body: string(data), Local: s.Local, Partial: x.Partial}
 	return data, w.update(func(_ *thread, rec *record, v *Turn) {
 		rec.evidence[x.ID] = ev
-		rec.bytes += len(data) + len(ev.Local) + len(ev.Target) + 256
+		rec.bytes += len(data) + s.LocalBytes() + len(ev.Target) + 256
+		if w.registry.sourceID(r.Action) == "native" && (r.Action == "logs" || r.Action == "inspect" && r.Section == "events") && s.LocalBytes() > 0 {
+			if rec.sources == nil {
+				rec.sources = make(map[string]excerptSource)
+			}
+			rec.sources[x.ID] = excerptSource{snapshot: s, target: r.Target}
+			rec.bytes += len(data) + 512
+		}
 		u := v.Run
 		u.EvidenceIDs = append(u.EvidenceIDs, x.ID)
 		u.Partial = u.Partial || x.Partial

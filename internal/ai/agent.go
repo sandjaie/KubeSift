@@ -71,6 +71,7 @@ type EvidenceView struct {
 	Local   string `json:"local"`
 }
 type record struct {
+	sources      map[string]excerptSource
 	continuation *continuation
 	pending      *decision
 	planBytes    int
