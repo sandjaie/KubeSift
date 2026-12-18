@@ -271,6 +271,37 @@
         single restart marker, and B at revision one. Test processes exited. Namespace UIDs were checked, both namespaces were verified
         absent and the isolated home was removed.
       </p>
+      <h3>Independent configuration review</h3>
+      <p>
+        Reviewer <code>configuration_review</code> inspected the complete change from base and merge base
+        <code>53f24d9b359231f3c103ff9f78b53ba9a5c16e26</code> to <code>b167a34142b7333475d133a4f83f3d671e1b9c9e</code>. Seven findings
+        blocked publication.
+      </p>
+      <ul>
+        <li>KSF-001 · Reject ambiguous credential block scalars even when only a continuation line is selected.</li>
+        <li>KSF-002 · Bind each draft to its manual or Sift origin at capture and enforce it before preparation.</li>
+        <li>KSF-003 · Suppress repeat requests for the same declined bytes from that evidence item, including a revised selection.</li>
+        <li>KSF-004 · Identify the original named creation consistently on Continue, even without an initial UID.</li>
+        <li>KSF-005 · Confine delayed Apply differences to the submitting editor, thread, target and connection.</li>
+        <li>KSF-006 · Keep the local editor across navigation and retain a read-only copy after an uncertain submission.</li>
+        <li>KSF-007 · Require normalized local intent and the server preview to agree before a fresh match can establish success.</li>
+      </ul>
+      <p>
+        The first targeted recheck through <code>1a97c326e84e05b42e75c699d151472682d1a050</code> covered 22 files and cleared KSF-002
+        through KSF-005 and KSF-007. All four kind suites and the separate Sift bridge test passed again. The packaged Apply path exercised
+        a real conflict and explicit takeover and verified the final ownership. KSF-001 and KSF-006 needed additional cases for a commented
+        credential header and a temporarily unloaded chat. The new tests failed before the fixes. At
+        <code>d351867a184c0b1b47490c29552d35a6b8318979</code> both passed, along with the repository checks and all 268 frontend tests.
+      </p>
+      <p>
+        Race and macappstore-tagged tests passed again. The direct build passed strict signature verification
+        (<code>d0bd8480b9895fe78bba31cb6f2a5ce9787da92dca28559d10a343841cbfcf99</code>). The hidden test build
+        (<code>922e81cd4420649906656b91440ddee0840223f6af72ecf77298f1786f777c96</code>) exercised excerpt selection and all four sent views.
+        Of 15 requests, only two contained the approved marker. None contained the private or hidden markers. A locally edited Widget
+        survived Keep draft, New chat and History. The server preview showed the local override. Quick expired before confirmation and the
+        change was left unsubmitted. The app exited, both owned namespaces were verified absent and the isolated home was removed. This run
+        did not test visible rendering, focus behavior or sandbox interaction.
+      </p>
     </main>
   </body>
 </html>
