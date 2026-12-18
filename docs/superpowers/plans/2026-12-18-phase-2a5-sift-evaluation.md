@@ -277,7 +277,7 @@ For every PR use the [previous desktop method](../validation/phase-2a3-1.html) f
 
 - [x] **2A.5-1** · Baseline, safety, cleanup, checks and first budget handoff recorded.
 - [x] **2A.5-1** · Whole-PR review and targeted follow-ups cleared.
-- [ ] **2A.5-1** · Squash merge, reviewed tree and checkpoint verified.
+- [x] **2A.5-1** · Squash merge, reviewed tree and checkpoint verified.
 - [ ] **2A.5-2** · Findings, matched evidence, checks and reconciled budget recorded.
 - [ ] **2A.5-2** · Whole-PR review and targeted follow-ups cleared.
 - [ ] **2A.5-2** · Squash merge, reviewed tree and checkpoint verified.
