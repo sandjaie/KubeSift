@@ -318,7 +318,7 @@ export default function App() {
     }
     setEditor({ ...editor, suspended: false });
   }
-  const [resultsOpen, setResultsOpen] = useState(false);
+  const [resultsOpen, setResultsOpen] = useState<boolean | string>(false);
   const helmResults = useHelmOperationResults();
   const [helmAction, setHelmAction] = useState<{
     id: string;
@@ -653,6 +653,7 @@ export default function App() {
       )}
       {resultsOpen && (
         <OperationResults
+          selectedID={typeof resultsOpen === "string" ? resultsOpen : undefined}
           results={operationResults.results}
           pending={operationResults.pending}
           error={operationResults.error}
@@ -1035,9 +1036,9 @@ export default function App() {
             />
           )}
           <InvestigationPanel
-            onResults={() => {
+            onResults={(id) => {
               operationResults.refresh();
-              setResultsOpen(true);
+              setResultsOpen(id ?? true);
             }}
             visible={aiOpen}
             expanded={expanded}

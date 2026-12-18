@@ -385,10 +385,16 @@ func TestOperatorJourney(t *testing.T) {
 			if writes != 1 || reader.reads.Load() != 1 || len(requests) != 5 || end.Problem != "" || end.Turns[1].Run.Plan.State != "Rejected" {
 				t.Fatal(writes, reader.reads.Load(), end.Problem)
 			}
-			for _, body := range requests {
-				if strings.Contains(body, "private-") || strings.Contains(body, handle) || !strings.Contains(body, "propose_change") || !strings.Contains(body, "native confirmation") {
+			for i, body := range requests {
+				if (i < 3) != strings.Contains(body, proposalDefinition.Description) {
+					t.Errorf("request %d: unexpected proposal capability", i)
+				}
+				if strings.Contains(body, "private-") || strings.Contains(body, handle) || !strings.Contains(body, "propose_change") || i < 3 && !strings.Contains(body, "native confirmation") {
 					t.Fatal("missing safeguards or leaked native state")
 				}
+			}
+			if end.Turns[1].Run.Plan.Steps[0].ResultID != "private-result" {
+				t.Fatal("lost original operation link")
 			}
 			if !strings.Contains(requests[2], "desired 2, ready 1") || !strings.Contains(requests[3], "declined") {
 				t.Fatal("missing fresh evidence or decision")

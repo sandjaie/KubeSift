@@ -7,7 +7,7 @@ Important: Keep private data local and use explicit targets.
 import type { Turn } from "../../bindings/internal/ai/models";
 import { OperatorPlan } from "./OperatorPlan";
 import { depths, type ChatController } from "./useChat";
-export function RunActivity({ turn, chat, onResults }: { turn: Turn; chat: ChatController; onResults?: () => void }) {
+export function RunActivity({ turn, chat, onResults }: { turn: Turn; chat: ChatController; onResults?: (resultID?: string) => void }) {
   const r = turn.run;
   if (!r) return null;
   const turns = chat.current?.view.turns;

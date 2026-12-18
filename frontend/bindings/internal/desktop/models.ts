@@ -64,6 +64,7 @@ export interface ActionResult {
 }
 
 export interface ActionSeed {
+  desired?: number | null;
   action: string;
   resource: kube$0.ResourceRef;
   version: string;

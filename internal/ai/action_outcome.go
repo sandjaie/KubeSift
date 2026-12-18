@@ -68,6 +68,10 @@ func (w *agentWorker) observe(t ReviewTarget, r Receipt, remaining *int, resumin
 	action := t.Proposal.Action
 	ref := t.Resource
 	facts := wire{"action": action, "state": r.State, "kind": ref.Kind, "namespace": ref.Namespace, "name": ref.Name, "inputChanged": r.InputChanged}
+	if r.State == "declined" {
+		w.registry.operator = false
+		facts["changesAllowed"] = false
+	}
 	if r.State == "declined" || r.State == "failed" {
 		return json.Marshal(facts)
 	}
@@ -117,6 +121,7 @@ func (w *agentWorker) observe(t ReviewTarget, r Receipt, remaining *int, resumin
 		p.setState(o.State)
 		p.Detail, p.Effect, p.EvidenceID = o.Detail, o.Effect, id
 		p.Steps[p.Current].Effect = o.Effect
+		p.Steps[p.Current].ResultID = r.ResultID
 		p.CanContinue = !lost && err == nil && r.ResultID != "" && (uncertain || o.Effect != "observed" || *remaining == 0)
 		if id != "" {
 			rec.evidence[id] = EvidenceView{ID: id, Source: "native · " + action, Target: p.Target, At: at, Body: string(body), Partial: o.Effect != "observed" || uncertain}

@@ -38,8 +38,16 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 			turn.Run.Pending = nil
 			if p := turn.Run.Plan; p != nil {
 				turn.Retryable = false
-				if cancelled || err == routeChanged {
-					p.CanContinue = err == chatTimeout && r.continuation != nil
+				if err == chatTimeout {
+					t.Problem = "Chat timed out. Unconfirmed steps have ended."
+					if p.Submitted {
+						t.Problem = "Chat timed out. Check Operation results before requesting another change."
+					}
+					t.Failure.Message = t.Problem
+					t.Failure.Actions = slices.DeleteFunc(t.Failure.Actions, func(action string) bool { return action == "retry" })
+					p.CanContinue = r.continuation != nil && (p.State == "Submitting" || r.continuation.receipt.ResultID != "")
+				} else if cancelled || err == routeChanged {
+					p.CanContinue = false
 				}
 				if p.CanReview {
 					p.setState("Ended")

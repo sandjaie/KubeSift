@@ -24,7 +24,10 @@ vi.mock("./api", () => ({ api }));
 vi.mock("../../bindings/internal/desktop", () => ({
   ExplorerService: { ExecuteScale: manualExecute, CancelWorkloadRead: vi.fn(async () => {}) },
 }));
-vi.mock("../workspace/ResourceOverview", () => ({ overviewObject: () => ({}), evidenceTime: String }));
+vi.mock("../workspace/ResourceOverview", () => ({
+  overviewObject: (source: { objectJSON: string }) => JSON.parse(source.objectJSON),
+  evidenceTime: String,
+}));
 vi.mock("../connections/api", () => ({ message: String }));
 
 test("shows one plan and one native approval across layout changes", async () => {
@@ -51,7 +54,7 @@ test("shows one plan and one native approval across layout changes", async () =>
     canReview: true,
     canReject: true,
   } as PlanView;
-  api.OpenAction.mockResolvedValue({ action: "scale", resource, version: "7", replicas: 2 });
+  api.OpenAction.mockResolvedValue({ action: "scale", resource, version: "7", desired: 1, replicas: 2 });
   api.PrepareAction.mockResolvedValue({
     scale: {
       resource,
@@ -78,6 +81,7 @@ test("shows one plan and one native approval across layout changes", async () =>
   const button = (label: string) => Array.from(host.querySelectorAll("button")).find((b) => b.textContent === label)!;
   await act(async () => root.render(<Harness expanded={false} />));
   await act(async () => button("Review change").click());
+  expect(host.textContent).toContain("Current desired replicas: 1");
   await act(async () => host.querySelector<HTMLButtonElement>("dialog .primary")!.click());
   await act(async () => root.render(<Harness expanded />));
   expect(host.querySelectorAll("dialog")).toHaveLength(1);
@@ -94,5 +98,29 @@ test("shows one plan and one native approval across layout changes", async () =>
   expect(api.DismissAction).not.toHaveBeenCalled();
   await act(async () => root.unmount());
   host.remove();
+  vi.unstubAllGlobals();
+});
+
+test("links only submitted steps to their original result after a revision", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const results = vi.fn();
+  const plan = { state: "Ended", steps: [{ state: "Ended", summary: "Scale" }] } as PlanView;
+  await act(async () => root.render(<OperatorPlan plan={plan} onResults={results} />));
+  expect(host.textContent).not.toContain("Results");
+  const revised = {
+    ...plan,
+    submitted: true,
+    steps: [
+      { state: "accepted", summary: "Scale", reason: "", effect: "observed", resultID: "local-scale" },
+      { state: "Rejected", summary: "Restart", reason: "", effect: "" },
+    ],
+  };
+  await act(async () => root.render(<OperatorPlan plan={revised} onResults={results} />));
+  expect(host.querySelectorAll("button")).toHaveLength(1);
+  await act(async () => host.querySelector("button")!.click());
+  expect(results.mock.calls[0]?.[0]).toBe("local-scale");
+  await act(async () => root.unmount());
   vi.unstubAllGlobals();
 });

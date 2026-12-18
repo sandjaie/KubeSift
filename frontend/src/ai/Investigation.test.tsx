@@ -736,3 +736,44 @@ test("an unavailable project offers reselection without reconnecting the workspa
   await click("Turn off cluster reads");
   expect(chat.reads).toBe(false);
 });
+
+test("Continue rechecks only the original result and leaves an unsent draft alone", async () => {
+  const plan = {
+    key: { threadID: "a", requestID: "run", stepID: "one", revision: 1 },
+    goal: "Check web",
+    current: 0,
+    action: "delete",
+    target: "Pod shop/web",
+    canContinue: true,
+    steps: [{ summary: "Remove web", state: "unknown", effect: "pending", resultID: "local" }],
+  };
+  const v = {
+    ...view,
+    version: 2,
+    activeRequestID: "",
+    turns: [
+      {
+        requestID: "run",
+        model: "m",
+        investigation: true,
+        question: "why?",
+        status: "complete",
+        answer: "",
+        run: { scopeLabel: "Namespace shop · Pod web", activity: [], steps: 1, plan },
+      },
+    ],
+  };
+  api.ViewChat.mockResolvedValue(v);
+  api.StartTurn.mockResolvedValue({ state: { code: "ready" }, view: { ...v, activeRequestID: "run" } });
+  await click("Send");
+  await act(async () => chat.draft("Unsent, keep local"));
+  await act(async () => root.render(<Harness generation={2} />));
+  expect(host.textContent).not.toContain("Recheck the original result");
+  await act(async () => root.render(<Harness />));
+  expect(host.textContent).toContain("Recheck the original result");
+  await click("Continue");
+  const q = api.PrepareTurn.mock.calls[1][0];
+  expect(q).toMatchObject({ threadID: "a", continueFrom: "run", question: "", retryID: "", scope: { selection: { uid: "uid" } } });
+  expect(JSON.stringify(q)).not.toContain("Unsent");
+  expect(chat.current?.draft).toBe("Unsent, keep local");
+});

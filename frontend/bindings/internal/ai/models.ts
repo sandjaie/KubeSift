@@ -126,6 +126,10 @@ export interface PlanKey {
 }
 
 export interface PlanStep {
+  /**
+   * Local Operation results only.
+   */
+  resultID?: string;
   summary: string;
   state: string;
   reason: string;
@@ -133,6 +137,7 @@ export interface PlanStep {
 }
 
 export interface PlanView {
+  submitted: boolean;
   detail: string;
   evidenceID: string;
   key: PlanKey;

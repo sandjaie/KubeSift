@@ -14,7 +14,7 @@ type OperatorPlanProps = {
   onReview?: () => void;
   onReject?: () => void;
   onContinue?: () => void;
-  onResults?: () => void;
+  onResults?: (resultID?: string) => void;
   limits?: string;
 };
 
@@ -31,6 +31,11 @@ export function OperatorPlan({ plan, onReview, onReject, onContinue, onResults, 
               {step.effect && " · " + step.effect}
             </small>
             {i !== plan.current && step.reason && <small>{step.reason}</small>}
+            {step.resultID && onResults && (
+              <button className="chat-link" onClick={() => onResults(step.resultID)}>
+                Results
+              </button>
+            )}
           </li>
         ))}
       </ol>
@@ -46,6 +51,7 @@ export function OperatorPlan({ plan, onReview, onReject, onContinue, onResults, 
       {plan.canReview && (
         <>
           <small>{responsibility}</small>
+          <small>Stop ends this turn. A submitted change can still finish in Operation results.</small>
           {!onReview && <small>Return to the original workspace and scope to review.</small>}
           <div className="ai-line">
             <button className="primary" disabled={!onReview} onClick={onReview}>
@@ -65,8 +71,8 @@ export function OperatorPlan({ plan, onReview, onReject, onContinue, onResults, 
           <button onClick={onContinue}>Continue</button>
         </>
       )}
-      {!plan.canReview && plan.state !== "Rejected" && onResults && (
-        <button className="chat-link" onClick={onResults}>
+      {(plan.state === "Submitting" || plan.state === "Check Results") && onResults && (
+        <button className="chat-link" onClick={() => onResults()}>
           Results
         </button>
       )}

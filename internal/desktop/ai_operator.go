@@ -7,6 +7,7 @@ Important: The only confirmation input is a single-use handle and the native ack
 package desktop
 
 import (
+	"encoding/json"
 	"errors"
 
 	"github.com/sandjaie/KubeSift/internal/ai"
@@ -16,6 +17,7 @@ import (
 )
 
 type ActionSeed struct {
+	Desired  *int32           `json:"desired,omitempty"`
 	Action   string           `json:"action"`
 	Resource kube.ResourceRef `json:"resource"`
 	Version  string           `json:"version"`
@@ -67,7 +69,18 @@ func (s *AIService) OpenAction(k ai.PlanKey) (ActionSeed, error) {
 	if _, err = a.ReviewTarget(k); err != nil {
 		return ActionSeed{}, err
 	}
-	return ActionSeed{Action: p.Action, Resource: t.Resource, Version: detail.ResourceVersion, Replicas: p.Replicas, Revision: p.Revision}, nil
+	return workloadSeed(p, detail), nil
+}
+
+func workloadSeed(p ai.Proposal, detail kube.ResourceDetail) ActionSeed {
+	seed := ActionSeed{Action: p.Action, Resource: detail.Resource, Version: detail.ResourceVersion, Replicas: p.Replicas, Revision: p.Revision}
+	if p.Action == "scale" {
+		var data struct{ Spec struct{ Replicas *int32 } }
+		if json.Unmarshal([]byte(detail.ObjectJSON), &data) == nil {
+			seed.Desired = data.Spec.Replicas
+		}
+	}
+	return seed
 }
 
 func (s *AIService) PrepareAction(id string, k ai.PlanKey, in ActionInput) (ActionPreview, error) {

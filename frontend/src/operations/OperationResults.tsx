@@ -165,6 +165,7 @@ const outcomes: Record<string, string> = {
   unknown: "Outcome unknown",
 };
 export function OperationResults({
+  selectedID,
   results,
   pending,
   error,
@@ -175,6 +176,7 @@ export function OperationResults({
   children,
 }: {
   children?: ReactNode;
+  selectedID?: string;
   results: OperationResult[];
   pending: number;
   error: string;
@@ -183,6 +185,7 @@ export function OperationResults({
   onTarget: (ref: ResourceRef, created?: CreatedResourceOpening) => void;
   canOpen: (ref: ResourceRef) => boolean;
 }) {
+  const visible = selectedID ? results.filter((row) => row.operationID === selectedID) : results;
   return (
     <Modal title="Operation results" onCancel={onClose}>
       <button onClick={onRefresh}>Refresh results</button>
@@ -192,8 +195,9 @@ export function OperationResults({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      {!results.length && !pending && <p>No operation results in this app session.</p>}
-      {results.map((row) => (
+      {!selectedID && !results.length && !pending && <p>No operation results in this app session.</p>}
+      {selectedID && !visible.length && <p role="status">The original result is unavailable. Refresh to check again.</p>}
+      {visible.map((row) => (
         <section key={row.operationID} className="scale-result">
           <h3>
             {row.node?.action ?? actionLabel[row.action] ?? row.action} · {outcomes[row.state] ?? row.state}
@@ -290,7 +294,7 @@ export function OperationResults({
           )}
         </section>
       ))}
-      {children}
+      {!selectedID && children}
     </Modal>
   );
 }

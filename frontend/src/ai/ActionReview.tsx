@@ -96,7 +96,13 @@ export function ActionReview({ step, cluster, onClose, onResult }: ActionReviewP
       </Modal>
     );
   }
-  const source = { resource: seed.resource, resourceVersion: seed.version, job: null, objectJSON: "{}", fetchedAt: "" };
+  const source = {
+    resource: seed.resource,
+    resourceVersion: seed.version,
+    job: null,
+    objectJSON: JSON.stringify({ spec: { replicas: seed.desired } }),
+    fetchedAt: "",
+  };
   const props = { source, cluster, adapter, onDismiss: cancel, onExecute: execute };
   switch (seed.action) {
     case "scale":

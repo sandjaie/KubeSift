@@ -26,13 +26,15 @@ type PlanKey struct {
 }
 
 type PlanStep struct {
-	Summary string `json:"summary"`
-	State   string `json:"state"`
-	Reason  string `json:"reason"`
-	Effect  string `json:"effect"`
+	ResultID string `json:"resultID,omitempty"` // Local Operation results only.
+	Summary  string `json:"summary"`
+	State    string `json:"state"`
+	Reason   string `json:"reason"`
+	Effect   string `json:"effect"`
 }
 
 type PlanView struct {
+	Submitted   bool       `json:"submitted"`
 	Detail      string     `json:"detail"`
 	EvidenceID  string     `json:"evidenceID"`
 	Key         PlanKey    `json:"key"`
@@ -198,6 +200,7 @@ func (a *Chats) ClaimReview(k PlanKey, handle string) (NativeReview, error) {
 		rec := t.records[k.RequestID]
 		rec.continuation = &continuation{awaiting: k, target: d.target, binding: t.memory.key}
 		rec.bytes += 12288
+		p.Submitted = true
 		p.setState("Submitting")
 		return nil
 	})
@@ -254,6 +257,7 @@ func (a *Chats) RecordAction(k PlanKey, r Receipt) error {
 		return nil
 	}
 	p.setState(r.State)
+	p.Steps[p.Current].ResultID = r.ResultID
 	d.ready <- r
 	ev := a.threads[k.ThreadID].event(k.RequestID)
 	a.mu.Unlock()
@@ -265,6 +269,7 @@ func newPlan(k PlanKey, prior *PlanView, target ReviewTarget) *PlanView {
 	q, ref := target.Proposal, target.Resource
 	v := &PlanView{Key: k, Goal: q.Goal, Action: q.Action, Reason: q.Reason, Target: ref.Kind + " " + strings.TrimPrefix(ref.Namespace+"/"+ref.Name, "/")}
 	if prior != nil {
+		v.Submitted = prior.Submitted
 		v.Key.Revision = prior.Key.Revision + 1
 		for _, step := range prior.Steps {
 			if step.State == "Planned" {

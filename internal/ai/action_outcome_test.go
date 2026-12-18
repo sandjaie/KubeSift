@@ -211,6 +211,9 @@ func TestOperatorContinueAfterSubmissionTimeout(t *testing.T) {
 	a.mu.Unlock()
 	a.workers.Wait()
 	before, _ := a.View(q.ThreadID)
+	if strings.Contains(before.Problem, "retry") || !strings.Contains(before.Problem, "Operation results") || !before.Turns[0].Run.Plan.Submitted {
+		t.Errorf("unsafe timeout advice %q", before.Problem)
+	}
 	result := Receipt{Action: "scale", State: "accepted", ResultID: "retained"}
 	if e = a.RecordAction(k, result); e != nil {
 		t.Fatal("lost submitted result", e)

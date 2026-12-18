@@ -198,3 +198,12 @@ func TestSiftWorkloadReview(t *testing.T) {
 		t.Fatal("forged approval")
 	}
 }
+
+func TestSiftScaleSeed(t *testing.T) {
+	ref := kube.ResourceRef{Kind: "Deployment", Name: "web", UID: "123"}
+	seed := workloadSeed(ai.Proposal{Action: "scale"}, kube.ResourceDetail{Resource: ref, ResourceVersion: "42", ObjectJSON: `{"spec":{"replicas":0,"template":{"private":"sentinel"}}}`})
+	b, _ := json.Marshal(seed)
+	if seed.Desired == nil || *seed.Desired != 0 || strings.Contains(string(b), "sentinel") {
+		t.Fatal(string(b))
+	}
+}

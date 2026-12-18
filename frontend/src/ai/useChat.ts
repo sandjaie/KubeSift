@@ -683,6 +683,7 @@ export function useChat(
     current,
     action,
     closeAction: () => {
+      if (s.action !== action) return;
       s.action = undefined;
       draw();
     },

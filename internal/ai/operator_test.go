@@ -206,3 +206,49 @@ func TestOperatorClaimRaceReplacement(t *testing.T) {
 		t.Fatal("revoked after edit")
 	}
 }
+
+func TestOperatorExpiryAndStopAfterDispatch(t *testing.T) {
+	a, q := operatorFixture(t, proposalStream("claude", scaleArgs, false))
+	k := waitPlan(t, a, q.ThreadID, 1).Plan.Key
+	var revoked atomic.Int32
+	review := testReview(&revoked)
+	review.ExpiresAt = time.Now().Add(250 * time.Millisecond)
+	old, err := a.BindReview(k, review)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for until := time.Now().Add(5 * time.Second); revoked.Load() == 0 && time.Now().Before(until); {
+		time.Sleep(time.Millisecond)
+	}
+	if revoked.Load() != 1 {
+		t.Fatal("expired preview was not revoked")
+	}
+	paused := waitPlan(t, a, q.ThreadID, 1).Plan
+	if paused.State != "Paused" || paused.Key == k {
+		t.Fatal("expired preview did not rotate the step")
+	}
+	if _, err = a.ClaimReview(k, old); err == nil {
+		t.Fatal("claimed expired review")
+	}
+	k = paused.Key
+	current, err := a.BindReview(k, testReview(&revoked))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = a.ClaimReview(k, current); err != nil {
+		t.Fatal(err)
+	}
+	if err = a.Stop(k.ThreadID, k.RequestID); err != nil {
+		t.Fatal(err)
+	}
+	a.workers.Wait()
+	stopped, _ := a.View(k.ThreadID)
+	if err = a.RecordAction(k, Receipt{Action: "scale", ResultID: "after-stop", State: "accepted"}); err != nil {
+		t.Fatal(err)
+	}
+	latest, _ := a.View(k.ThreadID)
+	turn := latest.Turns[0]
+	if revoked.Load() != 1 || stopped.Version != latest.Version || turn.Retryable || turn.Run.Plan.CanContinue || turn.Run.Plan.State != "Check Results" || turn.Run.Steps != 1 {
+		t.Fatal("Stop revoked a claimed submission or allowed a late chat event", turn.Run)
+	}
+}

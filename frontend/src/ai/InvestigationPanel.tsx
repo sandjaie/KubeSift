@@ -34,7 +34,7 @@ export function InvestigationPanel({
   expanded?: boolean;
   onExpand?: (expanded: boolean) => void;
   onClose: () => void;
-  onResults?: () => void;
+  onResults?: (resultID?: string) => void;
   onSettings: () => void;
   onRecover?: (action: string) => void;
   chat: ChatController;
