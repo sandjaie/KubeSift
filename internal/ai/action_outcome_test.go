@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"github.com/sandjaie/KubeSift/internal/kube"
 )
 
@@ -33,13 +34,31 @@ func (o *fixtureObserver) Observe(ctx context.Context, target ReviewTarget, r Re
 	return Observation{State: r.State, Effect: o.effect, Detail: o.detail, At: time.Unix(1800000000, 0)}, nil
 }
 
+type discoveryObserver struct {
+	*fixtureObserver
+	expired atomic.Bool
+}
+
+func (o *discoveryObserver) PlatformActions(inv.Scope) []string {
+	if o.expired.Load() {
+		return nil
+	}
+	return []string{"delete-project", "delete-route"}
+}
+
 func TestOperatorContinue(t *testing.T) {
 	for _, state := range []string{"unknown", "partial", "expired", "accepted", "rejected", "replaced", "corrected", "uncited", "failed"} {
 		t.Run(state, func(t *testing.T) {
 			a, s, _, q := agentFixture(t)
 			a.registry.operator = true
 			o := &fixtureObserver{effect: "observed", detail: "desired count observed", expire: state == "expired"}
-			a.SetActionObserver(o)
+			platform := &discoveryObserver{fixtureObserver: o}
+			if state == "unknown" {
+				a.SetActionObserver(platform)
+				q.Scope.ProjectUID = "original-project"
+			} else {
+				a.SetActionObserver(o)
+			}
 			q.Scope.Selection = &kube.ResourceRef{Connection: q.Scope.Connection, APIVersion: "apps/v1", Kind: "Deployment", Namespace: "shop", Name: "checkout", UID: "original"}
 			const priorGoal = "Check [E1] 0123456789abcdef0123456789abcdef"
 			args := strings.Replace(scaleArgs, "Restore checkout", priorGoal, 1)
@@ -157,6 +176,29 @@ func TestOperatorContinue(t *testing.T) {
 				t.Fatal("missing Continue")
 			}
 			in := TurnInput{ThreadID: q.ThreadID, Model: q.Model, Workspace: v.Target, Version: v.Version, AllowReads: true, Scope: &q.Scope, PinnedConnection: &q.Scope.Connection, ContinueFrom: id}
+			if state == "unknown" {
+				platform.expired.Store(true)
+				other := in
+				otherScope := *in.Scope
+				otherScope.ProjectUID = "replacement"
+				other.Scope = &otherScope
+				if v, _ := a.PrepareTurn(other); v.ID != "" {
+					t.Fatal("continued on a different Project")
+				}
+				other = in
+				other.Model = "other"
+				if v, _ := a.PrepareTurn(other); v.ID != "" {
+					t.Fatal("continued on a different model")
+				}
+				other = in
+				otherScope = *in.Scope
+				otherScope.Connection.Generation++
+				other.Scope = &otherScope
+				other.PinnedConnection = &otherScope.Connection
+				if v, _ := a.PrepareTurn(other); v.ID != "" {
+					t.Fatal("continued on a different generation")
+				}
+			}
 			preview, _ := a.PrepareTurn(in)
 			if preview.ID == "" {
 				t.Fatal(preview.State)

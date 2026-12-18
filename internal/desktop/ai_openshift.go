@@ -147,6 +147,10 @@ func prepareOpenShift(x *ExplorerService, id string, t ai.ReviewTarget, in Actio
 		if in.Operator == nil || in.Operator.Target != workflowQuery(t) || in.Operator.Action != action {
 			return out, invalidAction
 		}
+		if action == "install-operator" {
+			req := in.Operator
+			digest = subscriptionDigest(req.Catalog, req.CatalogNamespace, req.Package, req.Channel, "Manual")
+		}
 		p, e := x.PrepareOperator(id, *in.Operator)
 		if e != nil {
 			return out, e
@@ -172,6 +176,11 @@ func prepareOpenShift(x *ExplorerService, id string, t ai.ReviewTarget, in Actio
 	}
 	*token = h
 	return out, nil
+}
+
+func subscriptionDigest(catalog, namespace, pkg, channel, approval string) [32]byte {
+	raw, _ := json.Marshal([5]string{catalog, namespace, pkg, channel, approval})
+	return sha256.Sum256(raw)
 }
 
 func routeDigest(fields string) [32]byte {
@@ -219,9 +228,6 @@ func (a actionObserver) openShift(ctx context.Context, t ai.ReviewTarget, r ai.R
 				o.Detail = "forbidden"
 			}
 			if p.Code == "not_found" && removing && result.State == "accepted" {
-				if _, err := a.x.core.kube.ReadProject(ctx, ref.Connection, ref.Namespace, t.Scope.ProjectUID); err != nil {
-					return o, nil
-				}
 				o.Detail = "absent"
 				o.Effect = "observed"
 			}
@@ -274,26 +280,14 @@ func (a actionObserver) openShift(ctx context.Context, t ai.ReviewTarget, r ai.R
 		if json.Unmarshal([]byte(fields), &b) != nil {
 			return o, nil
 		}
-		switch b.Phase {
-		case "New", "Pending", "Running", "Complete", "Failed", "Cancelled", "Error":
-			o.Detail = "Build phase " + b.Phase
-			o.Effect = "observed"
-			if action == "cancel-build" && b.Phase != "Cancelled" {
-				if b.Cancelled {
-					o.Detail += ", cancellation requested"
-				} else {
-					o.Effect = "contradicted"
-				}
-			}
-		}
-		return o, nil
+		return buildEffect(o, action, b), nil
 	case "Subscription", "InstallPlan":
 		var v kube.OperatorEvidence
 		if json.Unmarshal([]byte(fields), &v) != nil {
 			return o, nil
 		}
 		o.Effect = "contradicted"
-		if ref.Kind == "Subscription" && v.Approval == "Manual" {
+		if ref.Kind == "Subscription" && v.Approval == "Manual" && r.Template == subscriptionDigest(v.Catalog, v.CatalogNamespace, v.Package, v.Channel, v.Approval) {
 			o.Detail = "Manual Subscription present, installation unverified"
 			o.Effect = "observed"
 		} else if ref.Kind == "InstallPlan" && v.Approved {
@@ -326,4 +320,29 @@ func (a actionObserver) openShift(ctx context.Context, t ai.ReviewTarget, r ai.R
 		o.Effect = "contradicted"
 	}
 	return o, nil
+}
+
+// A cancellation request can race completion. Only the final phase establishes cancellation.
+func buildEffect(o ai.Observation, action string, b kube.BuildEvidence) ai.Observation {
+	switch b.Phase {
+	case "New", "Pending", "Running":
+		o.Effect = "observed"
+		if action == "cancel-build" {
+			o.Effect = "pending"
+		}
+	case "Complete", "Failed", "Error":
+		o.Effect = "observed"
+		if action == "cancel-build" {
+			o.Effect = "contradicted"
+		}
+	case "Cancelled":
+		o.Effect = "observed"
+	default:
+		return o
+	}
+	o.Detail = "Build phase " + b.Phase
+	if o.Effect == "pending" && b.Cancelled {
+		o.Detail += ", cancellation requested"
+	}
+	return o
 }

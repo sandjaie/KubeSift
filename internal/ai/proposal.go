@@ -30,6 +30,10 @@ func availableActions(s inv.Scope, platform []string) []string {
 			if !s.ClusterWide && (s.Selection == nil || s.Selection.Kind != "Node" || s.Selection.APIVersion != "v1") {
 				continue
 			}
+		case "helm-install", "helm-upgrade", "helm-rollback", "helm-uninstall":
+			if !s.ClusterWide && s.Namespace == "" {
+				continue
+			}
 		case "drain":
 			if !s.ClusterWide {
 				continue

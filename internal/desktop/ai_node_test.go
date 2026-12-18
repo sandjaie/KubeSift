@@ -68,9 +68,10 @@ func platformServer(t *testing.T, handler http.HandlerFunc) (*ExplorerService, k
 }
 
 func TestSiftNode(t *testing.T) {
-	for _, scenario := range []string{"outside", "denied", "blocked", "replacement", "completed", "partial"} {
+	for _, scenario := range []string{"outside", "denied", "blocked", "replacement", "completed", "partial", "replaced-during-check", "uncordoned-during-check"} {
 		t.Run(scenario, func(t *testing.T) {
 			var evictions, inventory atomic.Int32
+			var verifying, afterInventory atomic.Bool
 			x, ref := platformServer(t, func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				if strings.HasSuffix(r.URL.Path, "/eviction") {
@@ -81,10 +82,10 @@ func TestSiftNode(t *testing.T) {
 				switch r.URL.Path {
 				case "/api/v1/nodes/web":
 					uid := "uid"
-					if scenario == "replacement" {
+					if scenario == "replacement" || scenario == "replaced-during-check" && afterInventory.Load() {
 						uid = "other"
 					}
-					fmt.Fprintf(w, `{"kind":"Node","apiVersion":"v1","metadata":{"name":"web","uid":%q,"resourceVersion":"7"},"spec":{"unschedulable":true}}`, uid)
+					fmt.Fprintf(w, `{"kind":"Node","apiVersion":"v1","metadata":{"name":"web","uid":%q,"resourceVersion":"7"},"spec":{"unschedulable":%t}}`, uid, !(scenario == "uncordoned-during-check" && afterInventory.Load()))
 				case "/api/v1":
 					fmt.Fprint(w, `{"resources":[{"name":"pods/eviction","kind":"Eviction","group":"policy","version":"v1","verbs":["create"]}]}`)
 				case "/api/v1/pods":
@@ -93,6 +94,9 @@ func TestSiftNode(t *testing.T) {
 						return
 					}
 					n := inventory.Add(1)
+					if verifying.Load() {
+						afterInventory.Store(true)
+					}
 					row := ""
 					if scenario == "blocked" || scenario == "partial" && n >= 3 {
 						row = `{"metadata":{"namespace":"other","name":"private","uid":"pod","resourceVersion":"6"},"spec":{"nodeName":"web"}}`
@@ -109,7 +113,7 @@ func TestSiftNode(t *testing.T) {
 			var review ai.NativeReview
 			in := ActionInput{Node: &operation.NodeRequest{Resource: ref, SourceVersion: "7", Action: "drain", WaitPreset: 10}}
 			p, err := prepareNode(x, "test", target, in, func(r ai.NativeReview) (string, error) { review = r; return "handle", nil })
-			if scenario == "completed" || scenario == "partial" {
+			if scenario == "completed" || scenario == "partial" || strings.HasSuffix(scenario, "-during-check") {
 				if err != nil || p.Node == nil || p.Node.Token != "handle" {
 					t.Fatalf("preview %v %v", p, err)
 				}
@@ -119,8 +123,19 @@ func TestSiftNode(t *testing.T) {
 				}
 				ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 				defer cancel()
-				for range 2 {
+				for pass := range 2 {
+					verifying.Store(pass == 1)
 					o, e := (actionObserver{x}).Observe(ctx, target, receipt)
+					if pass == 1 && strings.HasSuffix(scenario, "-during-check") {
+						want := "unverified"
+						if scenario == "uncordoned-during-check" {
+							want = "contradicted"
+						}
+						if e != nil || o.Effect != want || !afterInventory.Load() {
+							t.Fatalf("unsafe drain verification %+v %v", o, e)
+						}
+						continue
+					}
 					if e != nil || !strings.Contains(o.Detail, "cordoned") || strings.Contains(o.Detail, "private") || (scenario == "completed" && (o.State != "accepted" || o.Effect != "observed")) || (scenario == "partial" && (o.State != "partial" || o.Effect == "observed" || !strings.Contains(o.Detail, "blocked 1"))) {
 						t.Fatalf("observation %+v %v", o, e)
 					}

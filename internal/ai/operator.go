@@ -245,7 +245,7 @@ func (a *Chats) ClaimReview(k PlanKey, handle string) (NativeReview, error) {
 		d.detach()
 		t := a.threads[k.ThreadID]
 		rec := t.records[k.RequestID]
-		rec.continuation = &continuation{key: k, target: d.target, binding: t.memory.key}
+		rec.continuation = &continuation{key: k, target: d.target, binding: t.memory.key, actions: slices.Clone(d.worker.registry.actionNames())}
 		rec.bytes += 12288
 		p.Submitted = true
 		p.setState("Submitting")

@@ -9,7 +9,10 @@ package kube
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"github.com/sandjaie/KubeSift/internal/model"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"net/http"
 	"slices"
 	"time"
 )
@@ -107,6 +110,10 @@ func (s *Service) ReadWorkflow(ctx context.Context, q WorkflowQuery) (WorkflowPa
 	verify := func() error {
 		if q.ProjectUID != "" {
 			p, err := s.ReadProject(ctx, q.Connection, q.Namespace, q.ProjectUID)
+			var problem *model.Problem
+			if errors.As(err, &problem) && problem.Code == "not_found" {
+				return model.Fail("project_unavailable", "The original Project is unavailable")
+			}
 			if err != nil {
 				return err
 			}
@@ -129,7 +136,22 @@ func (s *Service) ReadWorkflow(ctx context.Context, q WorkflowQuery) (WorkflowPa
 	req := api.read(client, q.Namespace, q.Name)
 	var rows []json.RawMessage
 	if q.Name != "" {
-		raw, err := req.Do(ctx).Raw()
+		var code int
+		raw, err := req.Do(ctx).StatusCode(&code).Raw()
+		if err != nil && code == http.StatusNotFound {
+			// Only an object-specific Status proves absence. An API or proxy can
+			// return the same HTTP code when the entire route is unavailable.
+			var status metav1.Status
+			if json.Unmarshal(raw, &status) != nil || status.APIVersion != "v1" || status.Kind != "Status" ||
+				status.Status != metav1.StatusFailure || status.Code != http.StatusNotFound || status.Reason != metav1.StatusReasonNotFound ||
+				status.Details == nil || status.Details.Group != api.group || status.Details.Kind != api.plural || status.Details.Name != q.Name {
+				return out, model.Fail("unverified", "Cannot verify whether the original resource is absent")
+			}
+			if e := verify(); e != nil {
+				return out, e
+			}
+			return out, model.Fail("not_found", "Resource not found")
+		}
 		if err != nil {
 			return out, readError(ctx, err)
 		}

@@ -7,6 +7,7 @@ Important: Tests use local release summaries only.
 package desktop
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -66,12 +67,19 @@ func TestSiftHelm(t *testing.T) {
 				head = nil
 				res.Observed = nil
 			}
-			o := helmEffect(res, head, ai.HelmCheck{Driver: "secret", Revision: revision})
+			o := helmEffect(res, head, ai.HelmCheck{Driver: "secret", Revision: revision}, nil)
 			if o.Effect != "observed" || !strings.Contains(o.Detail, "unverified") || strings.Contains(o.Detail, "private") {
 				t.Fatalf("%+v", o)
 			}
+			for _, tc := range []struct{ state, want string }{{"succeeded", "accepted"}, {"unknown", "unknown"}, {"failed", "partial"}} {
+				res.State = tc.state
+				got := helmEffect(res, nil, ai.HelmCheck{Revision: revision}, errors.New("private"))
+				if got.State != tc.want || got.Effect != "unverified" || strings.Contains(got.Detail, "private") {
+					t.Errorf("read failure %+v", got)
+				}
+			}
 			res.State = "unknown"
-			if got := helmEffect(res, head, ai.HelmCheck{Revision: revision}); got.State != "unknown" || got.Effect == "observed" {
+			if got := helmEffect(res, head, ai.HelmCheck{Revision: revision}, nil); got.State != "unknown" || got.Effect == "observed" {
 				t.Fatalf("uncertain %+v", got)
 			}
 		})

@@ -9,9 +9,11 @@ package desktop
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/sandjaie/KubeSift/internal/explorer"
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
+	"github.com/sandjaie/KubeSift/internal/model"
 	"github.com/sandjaie/KubeSift/internal/sources"
 	"net/http"
 	"os"
@@ -26,6 +28,31 @@ import (
 	"github.com/sandjaie/KubeSift/internal/kube"
 	"github.com/sandjaie/KubeSift/internal/operation"
 )
+
+func TestSiftWorkflowAbsence(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		missing    bool
+	}{
+		{"unstructured", "", false},
+		{"api", `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"NotFound","code":404}`, false},
+		{"other", `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"NotFound","code":404,"details":{"group":"route.openshift.io","kind":"routes","name":"other"}}`, false},
+		{"target", `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"NotFound","code":404,"details":{"group":"route.openshift.io","kind":"routes","name":"web"}}`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			x, ref := platformServer(t, func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(404)
+				fmt.Fprint(w, tc.body)
+			})
+			_, err := x.ReadWorkflow("observation", kube.WorkflowQuery{Connection: ref.Connection, Namespace: "demo", Kind: "Route", Name: "web", UID: "uid"})
+			var p *model.Problem
+			if !errors.As(err, &p) || (p.Code == "not_found") != tc.missing {
+				t.Fatalf("unexpected absence evidence %v", err)
+			}
+		})
+	}
+}
 
 func TestSiftProjectRoute(t *testing.T) {
 	var posts, writes atomic.Int32
@@ -116,6 +143,15 @@ func TestSiftProjectRoute(t *testing.T) {
 	}
 }
 
+func TestSiftBuildCancellation(t *testing.T) {
+	for phase, want := range map[string]string{"Running": "pending", "New": "pending", "Pending": "pending", "Cancelled": "observed", "Complete": "contradicted", "Error": "contradicted", "Failed": "contradicted", "unrecognized": "unverified"} {
+		got := buildEffect(ai.Observation{State: "accepted", Effect: "unverified"}, "cancel-build", kube.BuildEvidence{Phase: phase, Cancelled: true})
+		if got.Effect != want || got.State != "accepted" {
+			t.Errorf("%s %+v", phase, got)
+		}
+	}
+}
+
 func TestSiftBuildOperator(t *testing.T) {
 	dir := t.TempDir()
 	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
@@ -182,8 +218,30 @@ func TestSiftBuildOperator(t *testing.T) {
 			t.Fatalf("submit %s %v %v", q.Proposal.Action, r.State, e)
 		}
 		o, e := (actionObserver{x}).Observe(ctx, q, r)
-		if e != nil || o.Effect != "observed" || strings.Contains(o.Detail, "fixture-private") {
-			t.Fatalf("observe %s %+v %v", q.Proposal.Action, o, e)
+		want := "observed"
+		if q.Proposal.Action == "cancel-build" {
+			want = "pending"
+		}
+		if e != nil || o.Effect != want || strings.Contains(o.Detail, "fixture-private") {
+			t.Errorf("observe %s %+v %v", q.Proposal.Action, o, e)
+		}
+		if q.Proposal.Action == "install-operator" {
+			// Same identity and Manual approval, but different reviewed inputs.
+			req := in.Operator
+			for _, change := range []func(*operation.OperatorRequest){
+				func(v *operation.OperatorRequest) { v.Package = "other" },
+				func(v *operation.OperatorRequest) { v.Channel = "other" },
+				func(v *operation.OperatorRequest) { v.Catalog = "other" },
+				func(v *operation.OperatorRequest) { v.CatalogNamespace = "other" },
+			} {
+				other := *req
+				change(&other)
+				r.Template = subscriptionDigest(other.Catalog, other.CatalogNamespace, other.Package, other.Channel, "Manual")
+				mismatch, err := (actionObserver{x}).Observe(ctx, q, r)
+				if err != nil || mismatch.Effect != "contradicted" {
+					t.Errorf("accepted a different Subscription spec: %+v %v", mismatch, err)
+				}
+			}
 		}
 		return *result.Operation
 	}

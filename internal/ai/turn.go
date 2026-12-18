@@ -14,6 +14,7 @@ import (
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"github.com/sandjaie/KubeSift/internal/model"
 	"reflect"
+	"slices"
 	"strings"
 	"time"
 )
@@ -171,9 +172,15 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 			if c.receipt.ResultID == "" {
 				return missingResult
 			}
-			if c.binding != memoryKeyFor(b, q.Model, q.Scope, routes) {
+			// Discovery can expire while the native operation runs. Validate the
+			// original route binding, then offer only actions still available in both sets.
+			original := registry.fresh()
+			original.actions = c.actions
+			if c.binding != memoryKeyFor(b, q.Model, q.Scope, original.routes()+"|"+history) {
 				return scopeChanged
 			}
+			registry.actions = slices.DeleteFunc(slices.Clone(registry.actionNames()), func(action string) bool { return !slices.Contains(c.actions, action) })
+			routes = registry.routes() + "|" + history
 			c.plan = *last.Run.copy().Plan
 			resume = &c
 			q.Question = "Check the previous native result with fresh evidence. Do not repeat the change."

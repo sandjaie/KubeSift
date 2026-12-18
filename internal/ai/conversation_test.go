@@ -407,6 +407,8 @@ func TestOperatorJourney(t *testing.T) {
 func TestOperatorCoverage(t *testing.T) {
 	base := strings.Fields("scale restart rollback delete edit apply create helm-install helm-upgrade helm-rollback helm-uninstall")
 	node := strings.Fields("cordon uncordon drain")
+	selected := inv.Scope{Connection: model.ConnectionRef{ID: "test", Generation: 1}}
+	selected.Selection = &kube.ResourceRef{Connection: selected.Connection, Kind: "Node", APIVersion: "v1", Name: "node", UID: "id"}
 	workflow := strings.Fields("delete-project create-route edit-route delete-route start-build rebuild cancel-build install-operator approve-plan remove-subscription remove-csv")
 	s := inv.Scope{Connection: model.ConnectionRef{ID: "test", Generation: 1}, Namespace: "team-a", ProjectUID: "one"}
 	cluster := inv.Scope{Connection: s.Connection, ClusterWide: true}
@@ -422,6 +424,7 @@ func TestOperatorCoverage(t *testing.T) {
 		w     kube.WorkflowDiscovery
 		extra []string
 	}{
+		{"selected node", selected, p, w, node[:2]},
 		{"cluster", cluster, p, w, append(node, "request-project")}, {"project", s, p, w, workflow}, {"absent", s, kube.ProjectCapabilities{}, kube.WorkflowDiscovery{}, nil},
 		{"restricted", s, p, kube.WorkflowDiscovery{Resources: []kube.APIResourceDescriptor{{Kind: "Build", Get: true, Patch: true}}}, []string{"delete-project", "cancel-build"}},
 	} {
@@ -437,6 +440,9 @@ func TestOperatorCoverage(t *testing.T) {
 			}
 			advertised := schema.Properties.Action.Enum
 			expected := append(slices.Clone(base), tc.extra...)
+			if tc.s.Namespace == "" && !tc.s.ClusterWide {
+				expected = slices.DeleteFunc(expected, func(name string) bool { return strings.HasPrefix(name, "helm-") })
+			}
 			slices.Sort(expected)
 			slices.Sort(advertised)
 			if !slices.Equal(advertised, expected) {

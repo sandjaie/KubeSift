@@ -130,10 +130,7 @@ func (a actionObserver) helm(ctx context.Context, t ai.ReviewTarget, r ai.Receip
 				break
 			}
 			head, err := a.x.core.helm.CurrentRelease(ctx, row.Target)
-			if err != nil {
-				return ai.Observation{State: "unverified", Effect: "unverified", Detail: "release status unavailable, workload health unverified", At: time.Now().UTC()}, nil
-			}
-			return helmEffect(row, head, r.Helm), nil
+			return helmEffect(row, head, r.Helm, err), nil
 		}
 		if !running {
 			return ai.Observation{}, invalidAction
@@ -146,8 +143,11 @@ func (a actionObserver) helm(ctx context.Context, t ai.ReviewTarget, r ai.Receip
 	}
 }
 
-func helmEffect(row helmmanager.Result, head *helmreader.ReleaseSummary, check ai.HelmCheck) ai.Observation {
+func helmEffect(row helmmanager.Result, head *helmreader.ReleaseSummary, check ai.HelmCheck, readErr error) ai.Observation {
 	o := ai.Observation{State: "partial", Effect: "unverified", At: time.Now().UTC(), Detail: "release may have changed, workload health unverified"}
+	if readErr != nil {
+		o.Detail = "release status unavailable, workload health unverified"
+	}
 	if row.State == "unknown" {
 		o.State = "unknown"
 		return o
@@ -156,6 +156,9 @@ func helmEffect(row helmmanager.Result, head *helmreader.ReleaseSummary, check a
 		return o
 	}
 	o.State = "accepted"
+	if readErr != nil {
+		return o
+	}
 	if row.Action == "uninstall" && !check.KeepHistory {
 		if head == nil {
 			o.Effect = "observed"

@@ -211,5 +211,10 @@ func (s *Coordinator) CheckNode(ctx context.Context, id string) (*bool, map[stri
 	if e != nil {
 		return &n.Spec.Unschedulable, nil, e
 	}
+	// Inventory is selected by Node name. Confirm the same UID still owns it.
+	n, e = c.node(ctx, r.Resource, "")
+	if e != nil {
+		return nil, nil, e
+	}
 	return &n.Spec.Unschedulable, nodeCounts(rows), nil
 }
