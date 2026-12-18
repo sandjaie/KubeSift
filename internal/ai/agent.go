@@ -26,6 +26,7 @@ func (a *Chats) SetAgentAccess(access AgentAccess) {
 }
 
 type RunView struct {
+	Plan                 *PlanView     `json:"plan,omitempty"`
 	ReadStarted          bool          `json:"readStarted,omitempty"`
 	Depth                string        `json:"depth"`
 	RemainingCalls       int           `json:"remainingCalls"`
@@ -46,6 +47,11 @@ func (r *RunView) copy() *RunView {
 		return nil
 	}
 	v := *r
+	if r.Plan != nil {
+		plan := *r.Plan
+		plan.Steps = slices.Clone(r.Plan.Steps)
+		v.Plan = &plan
+	}
 	v.Activity = slices.Clone(r.Activity)
 	v.EvidenceIDs = slices.Clone(r.EvidenceIDs)
 	if r.Pending != nil {
@@ -65,9 +71,11 @@ type EvidenceView struct {
 	Local   string `json:"local"`
 }
 type record struct {
-	steps    []Payload
-	evidence map[string]EvidenceView
-	bytes    int
+	pending   *decision
+	planBytes int
+	steps     []Payload
+	evidence  map[string]EvidenceView
+	bytes     int
 }
 
 func (a *Chats) Evidence(id, req, eid string) (EvidenceView, error) {

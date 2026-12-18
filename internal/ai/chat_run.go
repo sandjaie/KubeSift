@@ -36,6 +36,15 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 		if r != nil {
 			t.decision = nil
 			turn.Run.Pending = nil
+			if p := turn.Run.Plan; p != nil {
+				turn.Retryable = false
+				if p.CanReview {
+					p.setState("Ended")
+				}
+				if p.State == "Submitting" {
+					p.setState("Check Results")
+				}
+			}
 			switch {
 			case err != nil:
 				turn.Run.StopReason = t.Problem

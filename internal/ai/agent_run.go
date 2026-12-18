@@ -16,6 +16,7 @@ import (
 )
 
 type agentWorker struct {
+	rejected map[string]bool
 	window   replayWindow
 	reviewID string
 	registry *toolRegistry
@@ -196,16 +197,19 @@ func (w *agentWorker) loop(p prepared) error {
 			}
 			continue
 		}
-		if admitted.Proposal != nil {
-			return invalidCall
-		}
-		reads := admitted.Reads
-		remaining -= len(reads)
+		remaining -= len(reply.Calls)
 		if e = w.update(func(_ *thread, _ *record, v *Turn) { v.Run.RemainingCalls = remaining }); e != nil {
 			return e
 		}
 		var step modelStep
-		for i, read := range reads {
+		if admitted.Proposal != nil {
+			result, err := w.propose(*admitted.Proposal)
+			if err != nil {
+				return err
+			}
+			step = append(step, modelResult{reply.Calls[0], result})
+		}
+		for i, read := range admitted.Reads {
 			res, e := w.read(read)
 			if e != nil {
 				return e
