@@ -19,7 +19,7 @@ import (
 
 func (in ActionInput) count() int {
 	count := 0
-	for _, present := range []bool{in.Scale != nil, in.Restart != nil, in.Rollback != nil, in.Delete != nil, in.Edit != nil, in.Create != nil, in.Apply != nil} {
+	for _, present := range []bool{in.Node != nil, in.Scale != nil, in.Restart != nil, in.Rollback != nil, in.Delete != nil, in.Edit != nil, in.Create != nil, in.Apply != nil} {
 		if present {
 			count++
 		}
@@ -120,6 +120,8 @@ func executeWorkload(x *ExplorerService, r ai.NativeReview, ack string) (ActionR
 		}
 		receipt.ResultID, receipt.State = v.OperationID, v.State
 		return ActionResult{Scale: &v}, receipt, nil
+	case "cordon", "uncordon", "drain":
+		result, err = x.ExecuteNodeAction(r.Token, ack)
 	case "restart":
 		result, err = x.ExecuteRestart(r.Token, ack)
 	case "delete":

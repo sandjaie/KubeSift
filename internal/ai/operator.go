@@ -382,10 +382,10 @@ func (w *agentWorker) propose(q Proposal, remaining *int) ([]byte, error) {
 	if ref.Kind == "Secret" && len(q.Changes) > 0 {
 		return nil, invalidCall
 	}
-	if !q.Configuration() && !operation.SupportsWorkloadAction(q.Action, ref) {
-		return []byte(`{"state":"unsupported operation for this workload"}`), nil
-	}
 	target := ReviewTarget{Plural: w.run.ActionPlural(q.Ref), Proposal: q, Scope: w.q.Scope, Resource: ref}
+	if !q.Configuration() && !target.AllowsNode() && !operation.SupportsWorkloadAction(q.Action, ref) {
+		return []byte(`{"state":"unsupported action for this target or scope"}`), nil
+	}
 	key := target.actionKey()
 	if w.rejected[key] {
 		return []byte(`{"state":"already rejected"}`), nil
@@ -466,4 +466,13 @@ func (a *Chats) EnableWorkloadReviews() {
 	if a.observer != nil && a.registry != nil {
 		a.registry.operator = true
 	}
+}
+
+// AllowsNode reserves cross-namespace drain inventory for an approved cluster scope.
+func (t ReviewTarget) AllowsNode() bool {
+	r, s := t.Resource, t.Scope
+	if !t.Proposal.Node() || r.Connection != s.Connection || r.Kind != "Node" || r.APIVersion != "v1" || r.Namespace != "" || r.UID == "" {
+		return false
+	}
+	return s.ClusterWide || t.Proposal.Action != "drain" && s.Selection != nil && *s.Selection == r
 }

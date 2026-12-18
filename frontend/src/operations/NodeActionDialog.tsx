@@ -5,6 +5,7 @@ Responsibilities: Display cross-namespace impact, wait settings, expiry and type
 Important: Dismissing this review never cancels a confirmed native operation.
 */
 import { useLayoutEffect, useEffect, useState } from "react";
+import type { ActionAdapter } from "../ai/reviewAdapter";
 import { Modal } from "../ui/ReviewDialog";
 import { message } from "../connections/api";
 import type { ResourceDetail } from "../workloads/model";
@@ -13,19 +14,21 @@ import { reviewOwner } from "./reviewState";
 export type NodeAction = "cordon" | "uncordon" | "drain";
 export const nodeLabel = { cordon: "Cordon", uncordon: "Uncordon", drain: "Drain" };
 export function NodeActionDialog({
+  adapter,
   source,
   cluster,
   action,
   onDismiss,
   onExecute,
 }: {
+  adapter?: ActionAdapter;
   source: ResourceDetail;
   cluster: string;
   action: NodeAction;
   onDismiss: () => void;
   onExecute: (token: string, ack: string) => void;
 }) {
-  const [owner] = useState(() => reviewOwner(revokeNode)),
+  const [owner] = useState(() => reviewOwner(adapter?.revoke ?? revokeNode)),
     [wait, setWait] = useState(5),
     [ack, setAck] = useState(""),
     [review, setReview] = useState<NodePreview>(),
@@ -50,7 +53,7 @@ export function NodeActionDialog({
     setAck("");
     setReview(undefined);
     owner.prepare(
-      prepareNode({ resource: source.resource, sourceVersion: source.resourceVersion, action, waitPreset: wait }),
+      (adapter?.prepareNode ?? prepareNode)({ resource: source.resource, sourceVersion: source.resourceVersion, action, waitPreset: wait }),
       (p) => {
         setReview(p);
         setBusy(false);

@@ -52,6 +52,7 @@ export interface ActionDraft {
 }
 
 export interface ActionInput {
+  node?: operation$0.NodeRequest | null;
   edit?: operation$0.EditRequest | null;
   apply?: operation$0.ApplyRequest | null;
   create?: operation$0.CreateRequest | null;
@@ -62,6 +63,7 @@ export interface ActionInput {
 }
 
 export interface ActionPreview {
+  node?: operation$0.NodePreview | null;
   edit?: operation$0.EditPreview | null;
   apply?: operation$0.ApplyReview | null;
   create?: operation$0.CreatePreview | null;

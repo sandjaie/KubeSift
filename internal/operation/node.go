@@ -187,3 +187,29 @@ func (c operationClient) checkPodAccess(ctx context.Context, rows []NodePod) {
 		}
 	}
 }
+
+// CheckNode re-reads the original UID and the inventory covered by a drain.
+// Return scheduling separately when the Pod inventory cannot be established.
+func (s *Coordinator) CheckNode(ctx context.Context, id string) (*bool, map[string]int, error) {
+	r, e := s.GetOperationResult(id)
+	if e != nil || r.Node == nil || r.FinishedAt == nil {
+		return nil, nil, model.Fail("not_found", "Finished Node operation unavailable")
+	}
+	c, e := newOperationClient(s.connections, r.Resource.Connection)
+	if e != nil {
+		return nil, nil, e
+	}
+	c.client.Timeout = 10 * time.Second
+	n, e := c.node(ctx, r.Resource, "")
+	if e != nil {
+		return nil, nil, e
+	}
+	if r.Node.Action != "drain" {
+		return &n.Spec.Unschedulable, nil, nil
+	}
+	rows, e := c.inventory(ctx, r.Resource.Name)
+	if e != nil {
+		return &n.Spec.Unschedulable, nil, e
+	}
+	return &n.Spec.Unschedulable, nodeCounts(rows), nil
+}

@@ -27,6 +27,7 @@ export function reviewAdapter(key: PlanKey) {
   }
   return {
     open,
+    prepareNode: (node: NonNullable<ActionInput["node"]>) => prepare("node", { node }),
     prepareEdit: (edit: NonNullable<ActionInput["edit"]>) => prepare("edit", { edit }),
     prepareCreate: (create: NonNullable<ActionInput["create"]>) => prepare("create", { create }),
     prepareApply: (apply: NonNullable<ActionInput["apply"]>) => prepare("apply", { apply }),

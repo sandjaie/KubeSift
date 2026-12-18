@@ -185,11 +185,11 @@ Commit only the listed task changes and verified checkboxes by path. Use `git ad
 
 **Interfaces** · Extend Task 3 with `operation.NodeRequest` and `NodePreview` for `cordon`, `uncordon` and `drain`. Map these to the existing `node` result and its `NodeProgress`. Use `CancelDrain(id string)` only for a deliberate native cancellation.
 
-- [ ] **Red.** In `TestSiftNode` assert `evictions == 0` for blockers, denied access and unapproved scope. Cover scheduling and partial drain. In `keeps a ten minute drain after Quick expires` use fake time. Assert `expect(cancelDrain).not.toHaveBeenCalled()` after two minutes and `expect(executeNode).toHaveBeenCalledTimes(1)` after Continue. Separately assert explicit cancellation stops further work and leaves scheduling visible.
-- [ ] **Run.** `go test ./internal/desktop -run TestSiftNode -count=1` and `npm run test --workspace frontend -- src/operations/NodeActionDialog.test.tsx`. Expect red.
-- [ ] **Implement.** Revalidate the original Node UID and approved scope. Use native review for cluster-wide impact, cross-namespace inventory, owners, disruption budgets, local storage and the existing 2, 5 or 10 minute wait. Keep intermediate details local. Independently show scheduling, remaining Pods and blockers. Stop ends Sift work. Native drain cancellation and a later Uncordon require deliberate, distinct user actions.
-- [ ] **Green.** Regenerate bindings. Repeat the tests and `go test -race ./internal/operation ./internal/desktop`. Verify no automatic uncordon or duplicate eviction sequence.
-- [ ] **Commit.** `feat: phase2a4-task10 connect Sift plans to native node maintenance`.
+- [x] **Red.** In `TestSiftNode` assert `evictions == 0` for blockers, denied access and unapproved scope. Cover scheduling and partial drain. In `keeps a ten minute drain after Quick expires` use fake time. Assert `expect(cancelDrain).not.toHaveBeenCalled()` after two minutes and `expect(executeNode).toHaveBeenCalledTimes(1)` after Continue. Separately assert explicit cancellation stops further work and leaves scheduling visible.
+- [x] **Run.** `go test ./internal/desktop -run TestSiftNode -count=1` and `npm run test --workspace frontend -- src/operations/NodeActionDialog.test.tsx`. Expect red.
+- [x] **Implement.** Revalidate the original Node UID and approved scope. Use native review for cluster-wide impact, cross-namespace inventory, owners, disruption budgets, local storage and the existing 2, 5 or 10 minute wait. Keep intermediate details local. Independently show scheduling, remaining Pods and blockers. Stop ends Sift work. Native drain cancellation and a later Uncordon require deliberate, distinct user actions.
+- [x] **Green.** Regenerate bindings. Repeat the tests and `go test -race ./internal/operation ./internal/desktop`. Verify no automatic uncordon or duplicate eviction sequence.
+- [x] **Commit.** `feat: phase2a4-task10 connect Sift plans to native node maintenance`.
 
 ### Task 11 · Helm reviews, inputs and asynchronous results
 

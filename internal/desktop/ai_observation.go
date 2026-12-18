@@ -24,6 +24,9 @@ import (
 type actionObserver struct{ x *ExplorerService }
 
 func (a actionObserver) Observe(ctx context.Context, t ai.ReviewTarget, r ai.Receipt) (ai.Observation, error) {
+	if t.Proposal.Node() {
+		return a.node(ctx, t, r)
+	}
 	result, err := a.x.GetOperationResult(r.ResultID)
 	if err != nil || result.OperationID != r.ResultID || result.Action != r.Action || ctx.Err() != nil {
 		return ai.Observation{}, invalidAction

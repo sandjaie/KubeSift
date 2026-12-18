@@ -29,7 +29,7 @@ var proposalDefinition = inv.Definition{
 			"steps":{"type":"array","minItems":1,"maxItems":12,"items":{"type":"string","maxLength":256}},
 			"current":{"type":"integer","minimum":0,"maximum":11},
 			"reason":{"type":"string","maxLength":512},
-			"action":{"type":"string","enum":["scale","restart","rollback","delete","edit","apply","create"]},
+			"action":{"type":"string","enum":["scale","restart","rollback","delete","edit","apply","create","cordon","uncordon","drain"]},
 			"ref":{"type":"string","pattern":"^(new|selected|[a-f0-9]{32})$"},
  "apiVersion":{"type":"string"},"kind":{"type":"string"},"namespace":{"type":"string"},"name":{"type":"string"},
  "changes":{"type":"array","maxItems":16,"items":{"type":"object","additionalProperties":false,"required":["path","json"],"properties":{"path":{"type":"string"},"json":{"type":"string"}}}},
@@ -133,7 +133,7 @@ func parseProposal(c modelCall) (Proposal, error) {
 		if p.Replicas == nil || *p.Replicas < 0 {
 			return Proposal{}, invalidCall
 		}
-	case "rollback", "delete", "restart", "edit", "create", "apply":
+	case "rollback", "delete", "restart", "edit", "create", "apply", "cordon", "uncordon", "drain":
 	default:
 		return Proposal{}, invalidCall
 	}
@@ -149,4 +149,8 @@ var kindName = regexp.MustCompile(`^[A-Za-z][a-zA-Z0-9]{0,127}$`)
 
 func (p Proposal) Configuration() bool {
 	return p.Action == "edit" || p.Action == "apply" || p.Action == "create"
+}
+
+func (p Proposal) Node() bool {
+	return p.Action == "cordon" || p.Action == "uncordon" || p.Action == "drain"
 }

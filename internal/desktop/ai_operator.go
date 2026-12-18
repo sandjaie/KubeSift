@@ -26,6 +26,7 @@ type ActionSeed struct {
 }
 
 type ActionInput struct {
+	Node     *operation.NodeRequest     `json:"node,omitempty"`
 	Edit     *operation.EditRequest     `json:"edit,omitempty"`
 	Apply    *operation.ApplyRequest    `json:"apply,omitempty"`
 	Create   *operation.CreateRequest   `json:"create,omitempty"`
@@ -36,6 +37,7 @@ type ActionInput struct {
 }
 
 type ActionPreview struct {
+	Node     *operation.NodePreview     `json:"node,omitempty"`
 	Edit     *operation.EditPreview     `json:"edit,omitempty"`
 	Apply    *operation.ApplyReview     `json:"apply,omitempty"`
 	Create   *operation.CreatePreview   `json:"create,omitempty"`
@@ -66,7 +68,7 @@ func (s *AIService) OpenAction(k ai.PlanKey) (ActionSeed, error) {
 	if p.Configuration() {
 		return ActionSeed{Action: p.Action, Resource: t.Resource}, nil
 	}
-	if !operation.SupportsWorkloadAction(p.Action, t.Resource) {
+	if !t.AllowsNode() && !operation.SupportsWorkloadAction(p.Action, t.Resource) {
 		return ActionSeed{}, invalidAction
 	}
 	detail, err := s.explorer.ReadResource(model.ID(), kube.DetailRequest{Resource: t.Resource})
@@ -109,6 +111,8 @@ func (s *AIService) PrepareAction(id string, k ai.PlanKey, in ActionInput) (Acti
 	prepare := prepareWorkload
 	if t.Proposal.Configuration() {
 		prepare = prepareConfiguration
+	} else if t.Proposal.Node() {
+		prepare = prepareNode
 	}
 	return prepare(s.explorer, id, t, in, func(r ai.NativeReview) (string, error) {
 		r.PreviewID = nonce

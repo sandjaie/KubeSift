@@ -17,6 +17,7 @@ import { EditDialog } from "../operations/EditDialog";
 import { ApplyResponseDialog } from "../operations/ApplyDialog";
 import { fixedEditTarget, sameEditTarget } from "../operations/editState";
 import type { ApplyObservation } from "../operations/applyState";
+import { NodeActionDialog } from "../operations/NodeActionDialog";
 import { ScaleDialog } from "../operations/ScaleDialog";
 import { RestartDialog } from "../operations/RestartDialog";
 import { DeleteDialog } from "../operations/DeleteDialog";
@@ -222,6 +223,10 @@ export function ActionReview({
   };
   const props = { source, cluster, adapter, onDismiss: cancel, onExecute: execute };
   switch (seed.action) {
+    case "cordon":
+    case "uncordon":
+    case "drain":
+      return <NodeActionDialog {...props} action={seed.action} onExecute={confirm} />;
     case "scale":
       return <ScaleDialog {...props} suggested={seed.replicas ?? undefined} />;
     case "restart":
