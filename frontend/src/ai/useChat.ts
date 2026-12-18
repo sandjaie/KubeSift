@@ -193,7 +193,8 @@ export function useChat(
     const latest = session.view.turns?.[session.view.turns.length - 1]?.run?.plan;
     if (
       !editor.submitted &&
-      (!latest?.canReview || latest.key.stepID !== editor.step.stepID || session.view.activeRequestID !== editor.step.requestID)
+      (session.view.activeRequestID !== editor.step.requestID ||
+        (!!session.view.turns?.length && (!latest?.canReview || latest.key.stepID !== editor.step.stepID)))
     ) {
       session.editor = undefined;
       return [];
