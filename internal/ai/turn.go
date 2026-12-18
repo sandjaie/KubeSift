@@ -14,7 +14,6 @@ import (
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"github.com/sandjaie/KubeSift/internal/model"
 	"reflect"
-	"slices"
 	"strings"
 	"time"
 )
@@ -137,7 +136,7 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 		}
 		registry = a.registry.fresh()
 		if platform, ok := a.observer.(interface{ PlatformActions(inv.Scope) []string }); ok && registry.canPropose() {
-			registry.actions = append(slices.Clone(proposalActions), platform.PlatformActions(scope)...)
+			registry.actions = availableActions(scope, platform.PlatformActions(scope))
 		}
 		routes = registry.routes() + "|" + history
 	} else if q.Scope != nil || q.DraftScope != nil || q.Context != (ContextHints{}) || q.PinnedConnection != nil {

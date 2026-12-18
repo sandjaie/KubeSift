@@ -22,6 +22,8 @@ import { listHelm } from "../helm/api";
 import type { HelmAction } from "../helm/managementState";
 import type { RecordRef } from "../../bindings/internal/helmreader/models";
 import { ProjectAction } from "../openshift/ProjectsWorkspace";
+import { BuildReview } from "../openshift/BuildControls";
+import { OperatorReview } from "../openshift/OperatorControls";
 import { RouteAction } from "../openshift/RouteAction";
 import { NodeActionDialog } from "../operations/NodeActionDialog";
 import { ScaleDialog } from "../operations/ScaleDialog";
@@ -180,6 +182,26 @@ export function ActionReview({
         connection={resource.connection}
         project={seed.project ?? undefined}
         fixedName={resource.name}
+      />
+    );
+  }
+  if (seed.query && seed.workflow && (seed.action === "start-build" || seed.action === "rebuild" || seed.action === "cancel-build")) {
+    return <BuildReview {...workflow} action={seed.action} target={seed.query} item={seed.workflow} />;
+  }
+  if (
+    seed.query &&
+    (seed.action === "install-operator" ||
+      seed.action === "approve-plan" ||
+      seed.action === "remove-subscription" ||
+      seed.action === "remove-csv")
+  ) {
+    return (
+      <OperatorReview
+        {...workflow}
+        action={seed.action}
+        target={seed.query}
+        item={seed.workflow ?? undefined}
+        removalID={seed.removalID ?? ""}
       />
     );
   }

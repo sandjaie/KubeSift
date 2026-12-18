@@ -18,29 +18,32 @@ import (
 )
 
 type ActionSeed struct {
-	Project  *kube.Project       `json:"project,omitempty"`
-	Workflow *kube.WorkflowItem  `json:"workflow,omitempty"`
-	Query    *kube.WorkflowQuery `json:"query,omitempty"`
-	Desired  *int32              `json:"desired,omitempty"`
-	Action   string              `json:"action"`
-	Resource kube.ResourceRef    `json:"resource"`
-	Version  string              `json:"version"`
-	Replicas *int32              `json:"replicas,omitempty"`
-	Revision *int64              `json:"revision,omitempty"`
+	RemovalID string              `json:"removalID,omitempty"`
+	Project   *kube.Project       `json:"project,omitempty"`
+	Workflow  *kube.WorkflowItem  `json:"workflow,omitempty"`
+	Query     *kube.WorkflowQuery `json:"query,omitempty"`
+	Desired   *int32              `json:"desired,omitempty"`
+	Action    string              `json:"action"`
+	Resource  kube.ResourceRef    `json:"resource"`
+	Version   string              `json:"version"`
+	Replicas  *int32              `json:"replicas,omitempty"`
+	Revision  *int64              `json:"revision,omitempty"`
 }
 
 type ActionInput struct {
-	Project  *operation.ProjectFields   `json:"project,omitempty"`
-	Route    *operation.RouteRequest    `json:"route,omitempty"`
-	Helm     *HelmInput                 `json:"helm,omitempty"`
-	Node     *operation.NodeRequest     `json:"node,omitempty"`
-	Edit     *operation.EditRequest     `json:"edit,omitempty"`
-	Apply    *operation.ApplyRequest    `json:"apply,omitempty"`
-	Create   *operation.CreateRequest   `json:"create,omitempty"`
-	Scale    *operation.ScaleRequest    `json:"scale,omitempty"`
-	Restart  *operation.RestartRequest  `json:"restart,omitempty"`
-	Rollback *operation.RollbackRequest `json:"rollback,omitempty"`
-	Delete   *operation.DeleteRequest   `json:"delete,omitempty"`
+	Build    *operation.BuildActionRequest `json:"build,omitempty"`
+	Operator *operation.OperatorRequest    `json:"operator,omitempty"`
+	Project  *operation.ProjectFields      `json:"project,omitempty"`
+	Route    *operation.RouteRequest       `json:"route,omitempty"`
+	Helm     *HelmInput                    `json:"helm,omitempty"`
+	Node     *operation.NodeRequest        `json:"node,omitempty"`
+	Edit     *operation.EditRequest        `json:"edit,omitempty"`
+	Apply    *operation.ApplyRequest       `json:"apply,omitempty"`
+	Create   *operation.CreateRequest      `json:"create,omitempty"`
+	Scale    *operation.ScaleRequest       `json:"scale,omitempty"`
+	Restart  *operation.RestartRequest     `json:"restart,omitempty"`
+	Rollback *operation.RollbackRequest    `json:"rollback,omitempty"`
+	Delete   *operation.DeleteRequest      `json:"delete,omitempty"`
 }
 
 type ActionPreview struct {

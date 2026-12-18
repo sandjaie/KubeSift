@@ -7,10 +7,20 @@ Important: No ProjectRequest is posted on review or to probe permission.
 package desktop
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
+	"github.com/sandjaie/KubeSift/internal/explorer"
+	inv "github.com/sandjaie/KubeSift/internal/investigation"
+	"github.com/sandjaie/KubeSift/internal/sources"
 	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/sandjaie/KubeSift/internal/ai"
 	"github.com/sandjaie/KubeSift/internal/kube"
@@ -104,4 +114,118 @@ func TestSiftProjectRoute(t *testing.T) {
 			t.Fatal(receipt.State)
 		}
 	}
+}
+
+func TestSiftBuildOperator(t *testing.T) {
+	dir := t.TempDir()
+	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
+	fixture := exec.CommandContext(ctx, "python3", "-B", "../../scripts/project-fixture.py", "--workflows", dir)
+	if err := fixture.Start(); err != nil {
+		cancel()
+		t.Fatal(err)
+	}
+	defer func() { cancel(); _ = fixture.Wait() }()
+	path := filepath.Join(dir, "projects.kubeconfig")
+	for {
+		if data, e := os.ReadFile(path); e == nil && json.Valid(data) {
+			break
+		}
+		if ctx.Err() != nil {
+			t.Fatal("synthetic server unavailable")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Setenv("KUBECONFIG", path)
+	reg, err := sources.NewRegistry(filepath.Join(dir, "registry.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := reg.List()[0]
+	core := NewService()
+	defer core.ServiceShutdown()
+	x := newExplorerService(core)
+	x.coordinator = explorer.NewCoordinator(reg, core.connections, platformProbe{})
+	defer x.coordinator.Close()
+	attempt, err := x.StartConnection(explorer.ConnectRequest{SourceID: src.SourceID, SnapshotID: src.SnapshotID, Context: "openshift-project-fixture"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := x.GetAttempt(attempt.ID)
+	if err != nil || v.Ref == nil {
+		t.Fatal("fixture connection failed")
+	}
+	target := func(action, kind, name string, newObject bool) ai.ReviewTarget {
+		api := "operators.coreos.com/v1alpha1"
+		if kind == "Build" || kind == "BuildConfig" {
+			api = "build.openshift.io/v1"
+		}
+		r := kube.ResourceRef{Connection: *v.Ref, Namespace: "team-a", Kind: kind, APIVersion: api, Name: name}
+		if !newObject {
+			r.UID = name + "-uid"
+		}
+		return ai.ReviewTarget{Resource: r, Scope: inv.Scope{Connection: *v.Ref, Namespace: "team-a", ProjectUID: "fixture-a"}, Proposal: ai.Proposal{Action: action}}
+	}
+	var review ai.NativeReview
+	bind := func(v ai.NativeReview) (string, error) { review = v; return "bound", nil }
+	run := func(q ai.ReviewTarget, in ActionInput) operation.OperationResult {
+		t.Helper()
+		p, e := prepareOpenShift(x, "preview", q, in, bind)
+		if e != nil || p.Workflow == nil || p.Workflow.Token != "bound" {
+			t.Fatalf("preview %s %v", q.Proposal.Action, e)
+		}
+		ack := ""
+		if p.Workflow.Typed {
+			ack = p.Workflow.Name
+		}
+		result, r, e := executeWorkload(x, review, ack)
+		if e != nil || r.State != "accepted" {
+			t.Fatalf("submit %s %v %v", q.Proposal.Action, r.State, e)
+		}
+		o, e := (actionObserver{x}).Observe(ctx, q, r)
+		if e != nil || o.Effect != "observed" || strings.Contains(o.Detail, "fixture-private") {
+			t.Fatalf("observe %s %+v %v", q.Proposal.Action, o, e)
+		}
+		return *result.Operation
+	}
+	reject := func(q ai.ReviewTarget, in ActionInput) {
+		t.Helper()
+		n := len(x.ListOperationResults())
+		if _, e := prepareOpenShift(x, "bad", q, in, bind); e == nil || len(x.ListOperationResults()) != n {
+			t.Fatal("stale input accepted", q.Proposal.Action)
+		}
+	}
+	for _, q := range []ai.ReviewTarget{target("start-build", "BuildConfig", "builder", false), target("rebuild", "Build", "builder-run", false), target("cancel-build", "Build", "builder-run", false)} {
+		req := operation.BuildActionRequest{Action: q.Proposal.Action, Target: workflowQuery(q), Version: "stale"}
+		reject(q, ActionInput{Build: &req})
+		req.Version = "3"
+		run(q, ActionInput{Build: &req})
+	}
+	install := target("install-operator", "Subscription", "new-sub", true)
+	req := operation.OperatorRequest{Action: "install-operator", Target: workflowQuery(install), Catalog: "gone", CatalogNamespace: "team-a", Package: "demo", Channel: "stable"}
+	reject(install, ActionInput{Operator: &req})
+	req.Catalog = "catalog"
+	run(install, ActionInput{Operator: &req})
+	for _, row := range x.ListOperationResults() {
+		if row.Action == "approve-plan" {
+			t.Fatal("installation approved a plan")
+		}
+	}
+	approve := target("approve-plan", "Subscription", "demo", false)
+	run(approve, ActionInput{Operator: &operation.OperatorRequest{Action: "approve-plan", Target: workflowQuery(approve), Version: "3"}})
+	remove := target("remove-subscription", "Subscription", "demo", false)
+	prior := run(remove, ActionInput{Operator: &operation.OperatorRequest{Action: "remove-subscription", Target: workflowQuery(remove), Version: "3"}})
+	for _, row := range x.ListOperationResults() {
+		if row.Action == "remove-csv" {
+			t.Fatal("removed CSV with Subscription")
+		}
+	}
+	csv := target("remove-csv", "ClusterServiceVersion", "demo.v1", false)
+	seed, e := openShiftSeed(x, csv)
+	if e != nil || seed.RemovalID != prior.OperationID {
+		t.Fatal("missing receipt", e)
+	}
+	del := operation.OperatorRequest{Action: "remove-csv", Target: workflowQuery(csv), Version: "3", RemovalID: "stale"}
+	reject(csv, ActionInput{Operator: &del})
+	del.RemovalID = seed.RemovalID
+	run(csv, ActionInput{Operator: &del})
 }

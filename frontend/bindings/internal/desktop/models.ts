@@ -58,6 +58,8 @@ export interface ActionDraft {
 }
 
 export interface ActionInput {
+  build?: operation$0.BuildActionRequest | null;
+  operator?: operation$0.OperatorRequest | null;
   project?: operation$0.ProjectFields | null;
   route?: operation$0.RouteRequest | null;
   helm?: HelmInput | null;
@@ -93,6 +95,7 @@ export interface ActionResult {
 }
 
 export interface ActionSeed {
+  removalID?: string;
   project?: kube$0.Project | null;
   workflow?: kube$0.WorkflowItem | null;
   query?: kube$0.WorkflowQuery | null;

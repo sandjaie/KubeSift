@@ -22,6 +22,24 @@ var proposalActions = []string{"scale", "restart", "rollback", "delete", "edit",
 
 var proposalDefinition = proposalFor(proposalActions)
 
+func availableActions(s inv.Scope, platform []string) []string {
+	var actions []string
+	for _, name := range proposalActions {
+		switch name {
+		case "cordon", "uncordon":
+			if !s.ClusterWide && (s.Selection == nil || s.Selection.Kind != "Node" || s.Selection.APIVersion != "v1") {
+				continue
+			}
+		case "drain":
+			if !s.ClusterWide {
+				continue
+			}
+		}
+		actions = append(actions, name)
+	}
+	return append(actions, platform...)
+}
+
 func proposalFor(actions []string) inv.Definition {
 	return inv.Definition{
 		Name:        proposalName,
@@ -89,7 +107,7 @@ func parseProposal(c modelCall) (Proposal, error) {
 		}
 		delete(fields, k)
 	}
-	named := p.Action == "create-route" || p.Action == "request-project"
+	named := p.Action == "install-operator" || p.Action == "create-route" || p.Action == "request-project"
 	if fields["current"] != nil || p.Current < 0 || p.Current >= len(p.Steps) || len(p.Steps) > 12 || !summaryOK(p.Goal, 512) || !summaryOK(p.Reason, 512) || (p.Action != "create" && !named && !(p.Action == "delete-project" && p.Ref == "project") && p.HelmAction() == "" && !proposalRef.MatchString(p.Ref)) {
 		return Proposal{}, invalidCall
 	}
@@ -144,11 +162,11 @@ func parseProposal(c modelCall) (Proposal, error) {
 		if p.Ref != "release" || len(p.Name) > 53 || !resourceName.MatchString(p.Name) || !resourceName.MatchString(p.Namespace) || len(p.Namespace) > 63 || strings.Contains(p.Namespace, ".") {
 			return Proposal{}, invalidCall
 		}
-	case "request-project", "create-route":
+	case "request-project", "create-route", "install-operator":
 		if p.Ref != "new" || !resourceName.MatchString(p.Name) || p.Action != "request-project" && !resourceName.MatchString(p.Namespace) {
 			return Proposal{}, invalidCall
 		}
-	case "delete-project", "edit-route", "delete-route":
+	case "delete-project", "edit-route", "delete-route", "start-build", "rebuild", "cancel-build", "approve-plan", "remove-subscription", "remove-csv":
 	case "scale":
 		if p.Replicas == nil || *p.Replicas < 0 {
 			return Proposal{}, invalidCall

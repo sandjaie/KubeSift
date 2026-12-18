@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -398,6 +399,53 @@ func TestOperatorJourney(t *testing.T) {
 			}
 			if !strings.Contains(requests[2], "desired 2, ready 1") || !strings.Contains(requests[3], "declined") {
 				t.Fatal("missing fresh evidence or decision")
+			}
+		})
+	}
+}
+
+func TestOperatorCoverage(t *testing.T) {
+	base := strings.Fields("scale restart rollback delete edit apply create helm-install helm-upgrade helm-rollback helm-uninstall")
+	node := strings.Fields("cordon uncordon drain")
+	workflow := strings.Fields("delete-project create-route edit-route delete-route start-build rebuild cancel-build install-operator approve-plan remove-subscription remove-csv")
+	s := inv.Scope{Connection: model.ConnectionRef{ID: "test", Generation: 1}, Namespace: "team-a", ProjectUID: "one"}
+	cluster := inv.Scope{Connection: s.Connection, ClusterWide: true}
+	p := kube.ProjectCapabilities{Request: true, Delete: true, Get: true}
+	w := kube.WorkflowDiscovery{BuildActions: map[string]bool{"buildconfigs/instantiate": true, "builds/clone": true}}
+	for _, kind := range strings.Fields("Route BuildConfig Build Subscription PackageManifest OperatorGroup CatalogSource InstallPlan ClusterServiceVersion") {
+		w.Resources = append(w.Resources, kube.APIResourceDescriptor{Kind: kind, Get: true, List: true, Create: true, Patch: true, Delete: true})
+	}
+	for _, tc := range []struct {
+		name  string
+		s     inv.Scope
+		p     kube.ProjectCapabilities
+		w     kube.WorkflowDiscovery
+		extra []string
+	}{
+		{"cluster", cluster, p, w, append(node, "request-project")}, {"project", s, p, w, workflow}, {"absent", s, kube.ProjectCapabilities{}, kube.WorkflowDiscovery{}, nil},
+		{"restricted", s, p, kube.WorkflowDiscovery{Resources: []kube.APIResourceDescriptor{{Kind: "Build", Get: true, Patch: true}}}, []string{"delete-project", "cancel-build"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reg := nativeRegistry(&agentFixtureAccess{})
+			reg.operator = true
+			reg.actions = availableActions(tc.s, OpenShiftActions(tc.s, tc.p, tc.w))
+			var schema struct {
+				Properties struct{ Action struct{ Enum []string } }
+			}
+			if err := json.Unmarshal(proposalFor(reg.fresh().actionNames()).Schema, &schema); err != nil {
+				t.Fatal(err)
+			}
+			advertised := schema.Properties.Action.Enum
+			expected := append(slices.Clone(base), tc.extra...)
+			slices.Sort(expected)
+			slices.Sort(advertised)
+			if !slices.Equal(advertised, expected) {
+				t.Fatalf("advertised %v can review and observe %v", advertised, expected)
+			}
+			for _, action := range workflow {
+				if slices.Contains(advertised, action) && !(Proposal{Action: action}).OpenShift() {
+					t.Fatalf("unbound workflow %s", action)
+				}
 			}
 		})
 	}

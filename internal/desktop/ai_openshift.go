@@ -87,6 +87,17 @@ func openShiftSeed(x *ExplorerService, t ai.ReviewTarget) (ActionSeed, error) {
 			return ActionSeed{}, invalidAction
 		}
 		seed.Workflow = &page.Items[0]
+		if seed.Action == "remove-csv" {
+			for _, row := range x.ListOperationResults() {
+				if row.Action == "remove-subscription" && row.State == "accepted" && row.InstalledCSV != nil && *row.InstalledCSV == r {
+					seed.RemovalID = row.OperationID
+					break
+				}
+			}
+			if seed.RemovalID == "" {
+				return ActionSeed{}, model.Fail("unverified", "Confirm removal of the owning Subscription first.")
+			}
+		}
 	}
 	return seed, nil
 }
@@ -123,6 +134,24 @@ func prepareOpenShift(x *ExplorerService, id string, t ai.ReviewTarget, in Actio
 			return out, e
 		}
 		out.Delete, token, expiry, revoke = &p, &p.Token, p.ExpiresAt, x.RevokeDelete
+	case "start-build", "rebuild", "cancel-build":
+		if in.Build == nil || in.Build.Target != workflowQuery(t) || in.Build.Action != action {
+			return out, invalidAction
+		}
+		p, e := x.PrepareBuildAction(id, *in.Build)
+		if e != nil {
+			return out, e
+		}
+		out.Workflow, token, expiry, revoke = &p, &p.Token, p.ExpiresAt, func(v string) { x.RevokeBuildAction(action, v) }
+	case "install-operator", "approve-plan", "remove-subscription", "remove-csv":
+		if in.Operator == nil || in.Operator.Target != workflowQuery(t) || in.Operator.Action != action {
+			return out, invalidAction
+		}
+		p, e := x.PrepareOperator(id, *in.Operator)
+		if e != nil {
+			return out, e
+		}
+		out.Workflow, token, expiry, revoke = &p, &p.Token, p.ExpiresAt, func(v string) { x.RevokeOperator(action, v) }
 	case "create-route", "edit-route", "delete-route":
 		if in.Route == nil || in.Route.Target != workflowQuery(t) || in.Route.Action != action {
 			return out, invalidAction
@@ -167,17 +196,32 @@ func (a actionObserver) openShift(ctx context.Context, t ai.ReviewTarget, r ai.R
 	if ref.UID == "" {
 		ref.UID = result.Resource.UID
 	}
+	// Approval targets the plan resolved and pinned by the native Subscription review.
+	if action == "approve-plan" && result.Resource.Kind == "InstallPlan" && result.Resource.Namespace == ref.Namespace && result.Resource.APIVersion == ref.APIVersion && result.Resource.Connection == ref.Connection {
+		ref = result.Resource
+	}
 	if result.Resource != ref {
 		return ai.Observation{}, invalidAction
 	}
 	o := ai.Observation{State: result.State, Detail: "unavailable", Effect: "unverified", At: time.Now().UTC()}
+	if action == "start-build" || action == "rebuild" || action == "cancel-build" {
+		b := result.ReturnedBuild
+		if b == nil || b.Connection != ref.Connection || b.Namespace != ref.Namespace || b.Kind != "Build" || b.APIVersion != ref.APIVersion {
+			return o, nil
+		}
+		ref = *b
+	}
+	removing := action == "delete-route" || action == "remove-subscription" || action == "remove-csv"
 	unavailable := func(err error) (ai.Observation, error) {
 		var p *model.Problem
 		if errors.As(err, &p) {
 			if p.Code == "forbidden" {
 				o.Detail = "forbidden"
 			}
-			if p.Code == "not_found" && r.Action == "delete-route" && result.State == "accepted" {
+			if p.Code == "not_found" && removing && result.State == "accepted" {
+				if _, err := a.x.core.kube.ReadProject(ctx, ref.Connection, ref.Namespace, t.Scope.ProjectUID); err != nil {
+					return o, nil
+				}
 				o.Detail = "absent"
 				o.Effect = "observed"
 			}
@@ -210,7 +254,7 @@ func (a actionObserver) openShift(ctx context.Context, t ai.ReviewTarget, r ai.R
 		return o, nil
 	}
 	q := workflowQuery(t)
-	q.UID = ref.UID
+	q.Kind, q.Name, q.UID = ref.Kind, ref.Name, ref.UID
 	page, e := a.x.core.kube.ReadWorkflow(ctx, q)
 	if e != nil {
 		return unavailable(e)
@@ -218,12 +262,46 @@ func (a actionObserver) openShift(ctx context.Context, t ai.ReviewTarget, r ai.R
 	if len(page.Items) != 1 || page.Items[0].Resource != ref {
 		return o, nil
 	}
-	if r.Action == "delete-route" {
+	if removing {
 		o.Effect = "pending"
-		o.Detail = "Route still present"
+		o.Detail = ref.Kind + " still present"
 		return o, nil
 	}
 	fields := page.Items[0].Fields
+	switch ref.Kind {
+	case "Build":
+		var b kube.BuildEvidence
+		if json.Unmarshal([]byte(fields), &b) != nil {
+			return o, nil
+		}
+		switch b.Phase {
+		case "New", "Pending", "Running", "Complete", "Failed", "Cancelled", "Error":
+			o.Detail = "Build phase " + b.Phase
+			o.Effect = "observed"
+			if action == "cancel-build" && b.Phase != "Cancelled" {
+				if b.Cancelled {
+					o.Detail += ", cancellation requested"
+				} else {
+					o.Effect = "contradicted"
+				}
+			}
+		}
+		return o, nil
+	case "Subscription", "InstallPlan":
+		var v kube.OperatorEvidence
+		if json.Unmarshal([]byte(fields), &v) != nil {
+			return o, nil
+		}
+		o.Effect = "contradicted"
+		if ref.Kind == "Subscription" && v.Approval == "Manual" {
+			o.Detail = "Manual Subscription present, installation unverified"
+			o.Effect = "observed"
+		} else if ref.Kind == "InstallPlan" && v.Approved {
+			o.Detail = "InstallPlan approval observed, installation unverified"
+			o.Effect = "observed"
+		}
+		return o, nil
+	}
 	v, e := kube.ProjectRoute([]byte(fields))
 	if e != nil {
 		return o, nil
