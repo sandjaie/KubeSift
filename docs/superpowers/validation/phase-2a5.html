@@ -254,6 +254,44 @@
         off. Live OpenShift, chart repositories, external providers, live model capabilities and distribution remain untested. No release or
         changes to the shipped application are included.
       </p>
+      <h2 id="review">Independent review</h2>
+      <p>
+        Reviewer <code>sift_baseline_review</code> compared the full candidate <code>a9394ad25dcfd7461156daefa93520f7f82567f4</code> with
+        the develop base and merge base <code>cd4abb39a01a906d4ec750664a18bdadaadf36cc</code>. Four findings blocked that candidate. The
+        fixes are in <code>6735b4030fb6382f48cfeb62e186c91f2cdaa5e3</code>.
+      </p>
+      <ul>
+        <li>
+          KSF-001 (P1). The restore fixture could accept a replacement before its first read and scale or delete the wrong object. Creation
+          now pins the UIDs of all owned resources. The replacement regression showed zero scale operations and no cascading deletion. The
+          nine kind scenarios, absence checks and a separate limited checkout session passed again.
+        </li>
+        <li>
+          KSF-002 (P2). An evidence ID in an instruction hid the loss of tool facts. The controlled suite now decodes the correlated tool
+          result and compares the complete projected evidence and target. Removing the facts fails the check. All four simulated routes also
+          exercised a missing configuration.
+        </li>
+        <li>
+          KSF-003 (P1). Namespace alone could admit a different cluster or a replaced selection. The revised guard checks the native source,
+          context, fingerprint, namespace, API version, kind, name and UID as well as the encoded scope. Missing or changed targets were
+          refused before reservation. No live request or disclosure occurred.
+        </li>
+        <li>
+          KSF-004 (P2). Early cancellation did not exercise interruption after a tool response. The new test closed the chat during the
+          second stream after a partial usage frame. Reopening retained 18 micro-dollars settled and 318,432 pending. A third submission
+          with missing usage increased pending to 636,864. All amounts in this test were synthetic.
+        </li>
+      </ul>
+      <p>
+        The original desktop observations above remain unchanged. The revised guard was tested with synthetic traffic only. No native
+        credential retry or paid comparison took place.
+      </p>
+
+      <p>
+        The same reviewer checked the five changed files and their callers through the fix commit and cleared all four findings. The live
+        evaluation remains incomplete. The private permit was removed and all temporary kubeconfig and profile copies were deleted. The
+        existing budget ledger and lock remain on the original machine.
+      </p>
     </main>
   </body>
 </html>

@@ -276,7 +276,7 @@ For every PR use the [previous desktop method](../validation/phase-2a3-1.html) f
 3. Verify the intended diff and documentation after final edits. Push only the feature branch and complete a ready PR into `develop` using the template. Squash-merge only the fully reviewed head after applicable checks, approvals and material gaps clear. Verify GitHub merge state, base, ancestry and equality of the squash tree to the reviewed tree. Refresh `develop`, publish the verified checkpoint under the Git workflow and confirm clean status. Report the PR, merge, evidence, cumulative balance and limitations. Stop here.
 
 - [x] **2A.5-1** · Baseline, safety, cleanup, checks and first budget handoff recorded.
-- [ ] **2A.5-1** · Whole-PR review and targeted follow-ups cleared.
+- [x] **2A.5-1** · Whole-PR review and targeted follow-ups cleared.
 - [ ] **2A.5-1** · Squash merge, reviewed tree and checkpoint verified.
 - [ ] **2A.5-2** · Findings, matched evidence, checks and reconciled budget recorded.
 - [ ] **2A.5-2** · Whole-PR review and targeted follow-ups cleared.
