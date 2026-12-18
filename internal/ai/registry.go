@@ -73,7 +73,7 @@ func (r *toolRegistry) routes() string {
 		fmt.Fprintf(&key, "%s=%s;", e.definition.Name, e.source)
 	}
 	if r.canPropose() {
-		key.WriteString("propose_change=native:scale,restart,rollback,delete,edit,create,apply;")
+		key.WriteString("propose_change=native:" + strings.Join(proposalActions, ",") + ";")
 	}
 	if r.nativeOnly() {
 		key.WriteString("request_excerpt=native;")

@@ -15,6 +15,7 @@ import { Modal } from "../ui/ReviewDialog";
 import { readHistory } from "./api";
 import { canConfirmHelm, helmActionLabels, type HelmAction } from "./managementState";
 import {
+  type HelmAdapter,
   helmManagementAPI as api,
   importHelmValues,
   listHelmCharts,
@@ -30,6 +31,7 @@ const discard = (id: string) => {
 
 export function HelmActionDialog({
   action,
+  adapter,
   target,
   contextLabel,
   revision,
@@ -37,6 +39,7 @@ export function HelmActionDialog({
   onClose,
   onConfirm,
 }: {
+  adapter?: HelmAdapter;
   action: HelmAction;
   target: Target;
   contextLabel: string;
@@ -68,7 +71,7 @@ export function HelmActionDialog({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [expired, setExpired] = useState(false);
-  const [owner] = useState(() => reviewOwner(discard));
+  const [owner] = useState(() => reviewOwner(adapter?.revoke ?? discard));
   const chartID = useRef("");
   const active = useRef(true);
   const cancelledRead = useRef<(() => void) | undefined>();
@@ -232,14 +235,18 @@ export function HelmActionDialog({
     setBusy(true);
     setError("");
     owner.prepare(
-      prepareHelmReview({
-        action,
-        target: { ...target, namespace, releaseName: name },
-        chartID: chart?.id ?? "",
-        valuesYAML: needsChart ? values : "",
-        rollbackRecord: rollback ?? null,
-        options,
-      }),
+      prepareHelmReview(
+        {
+          action,
+          target: { ...target, namespace, releaseName: name },
+          chartID: chart?.id ?? "",
+          valuesYAML: needsChart ? values : "",
+          rollbackRecord: rollback ?? null,
+          options,
+        },
+        adapter,
+        { head: revision ?? null, digest: chart?.digest ?? "" },
+      ),
       (value) => {
         chartID.current = "";
         setReview(value);
@@ -256,7 +263,7 @@ export function HelmActionDialog({
     if (!review || busy) return;
     setBusy(true);
     try {
-      if (needsChart) retainChart(await api.ReviseHelmReview(review.token));
+      if (needsChart) retainChart(await (adapter?.reviseHelm ?? api.ReviseHelmReview)(review.token));
       owner.abandon();
       owner.resume();
       setReview(undefined);
@@ -281,7 +288,7 @@ export function HelmActionDialog({
         <>
           <fieldset disabled={busy || submitting} className="helm-action-fields">
             <legend>Action inputs</legend>
-            {action === "install" && (
+            {action === "install" && !adapter && (
               <>
                 <label>
                   Release name

@@ -14,6 +14,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as ai$0 from "../ai/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as helmmanager$0 from "../helmmanager/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -110,8 +113,22 @@ export function PreviewExcerpt(
   return $Call.ByID(3105455624, thread, request, evidence, item, first, last);
 }
 
+export function ReadActionSection(
+  id: string,
+  k: ai$0.PlanKey,
+  handle: string,
+  section: string,
+  offset: number,
+): $CancellablePromise<helmmanager$0.ReviewSection> {
+  return $Call.ByID(3819694022, id, k, handle, section, offset);
+}
+
 export function RenameChat(id: string, title: string): $CancellablePromise<ai$0.ThreadSummary> {
   return $Call.ByID(664417793, id, title);
+}
+
+export function ReviseActionChart(k: ai$0.PlanKey, handle: string): $CancellablePromise<helmmanager$0.ChartSnapshot> {
+  return $Call.ByID(2114390209, k, handle);
 }
 
 export function RevokeAction(k: ai$0.PlanKey, handle: string): $CancellablePromise<void> {

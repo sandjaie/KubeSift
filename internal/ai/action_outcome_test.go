@@ -389,3 +389,47 @@ func TestContinueSuppressesNamedCreate(t *testing.T) {
 		t.Fatal("did not complete continuation", v.Problem, calls.Load())
 	}
 }
+
+func TestSiftHelmProjection(t *testing.T) {
+	a, s, _, q := agentFixture(t)
+	t.Cleanup(a.Close)
+	a.registry.operator = true
+	a.SetActionObserver(&fixtureObserver{effect: "observed", detail: "release revision 2 deployed"})
+	const args = `{"goal":"Upgrade the Helm release","steps":["Upgrade web"],"reason":"Requested change","current":0,"action":"helm-upgrade","ref":"release","namespace":"shop","name":"web"}`
+	var calls, fetchedModelURLs atomic.Int32
+	var handle atomic.Value
+	s.transport = transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Hostname() == "example.invalid" {
+			fetchedModelURLs.Add(1)
+		}
+		data, _ := io.ReadAll(r.Body)
+		for _, secret := range []string{"local-only", "private-values", "private-hook", "private-credential", "private-id", fmt.Sprint(handle.Load())} {
+			if secret != "<nil>" && strings.Contains(string(data), secret) {
+				t.Error("local Helm data in request")
+			}
+		}
+		if calls.Add(1) == 1 {
+			return sse(proposalStream("claude", args, false)), nil
+		}
+		return sse(agentText), nil
+	})
+	startAgent(t, a, q)
+	k := waitPlan(t, a, q.ThreadID, 1).Plan.Key
+	rev := testReview(&atomic.Int32{})
+	rev.Action = "helm-upgrade"
+	h, err := a.BindReview(k, rev)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handle.Store(h)
+	if _, err = a.ClaimReview(k, h); err != nil {
+		t.Fatal(err)
+	}
+	if err = a.RecordAction(k, Receipt{Action: rev.Action, ResultID: "private-id", State: "accepted", Helm: HelmCheck{Driver: "private-credential", Revision: "private-values"}, FailureCode: "private-hook"}); err != nil {
+		t.Fatal(err)
+	}
+	settled(t, a, q.ThreadID)
+	if calls.Load() != 2 || fetchedModelURLs.Load() != 0 {
+		t.Fatalf("unexpected provider calls %d", calls.Load())
+	}
+}

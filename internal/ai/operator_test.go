@@ -257,3 +257,30 @@ func TestOperatorExpiryAndStopAfterDispatch(t *testing.T) {
 		t.Fatal("Stop revoked a claimed submission or allowed a late chat event", turn.Run)
 	}
 }
+
+func TestSiftHelmHandle(t *testing.T) {
+	const args = `{"goal":"Restore web","steps":["Upgrade web"],"reason":"Requested change","current":0,"action":"helm-upgrade","ref":"release","namespace":"shop","name":"web"}`
+	if _, err := parseProposal(modelCall{Name: proposalName, ID: "id", Arguments: []byte(strings.TrimSuffix(args, "}") + `,"source":"https://example.invalid"}`)}); err == nil {
+		t.Fatal("model source accepted")
+	}
+	a, q := operatorFixture(t, proposalStream("claude", args, false))
+	k := waitPlan(t, a, q.ThreadID, 1).Plan.Key
+	var revoked atomic.Int32
+	review := testReview(&revoked)
+	review.Action = "helm-upgrade"
+	h, err := a.BindReview(k, review)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if token, e := a.HelmToken(k, h, false); e != nil || token != review.Token {
+			t.Fatal(e)
+		}
+	}
+	if _, err = a.HelmToken(k, h, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = a.ClaimReview(k, h); err == nil {
+		t.Fatal("revised review confirmed")
+	}
+}

@@ -15,6 +15,12 @@ import * as ai$0 from "../ai/models.js";
 import * as config$0 from "../config/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as helmmanager$0 from "../helmmanager/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as helmreader$0 from "../helmreader/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as kube$0 from "../kube/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -52,6 +58,7 @@ export interface ActionDraft {
 }
 
 export interface ActionInput {
+  helm?: HelmInput | null;
   node?: operation$0.NodeRequest | null;
   edit?: operation$0.EditRequest | null;
   apply?: operation$0.ApplyRequest | null;
@@ -63,6 +70,7 @@ export interface ActionInput {
 }
 
 export interface ActionPreview {
+  helm?: helmmanager$0.Review | null;
   node?: operation$0.NodePreview | null;
   edit?: operation$0.EditPreview | null;
   apply?: operation$0.ApplyReview | null;
@@ -74,6 +82,7 @@ export interface ActionPreview {
 }
 
 export interface ActionResult {
+  helm?: helmmanager$0.Result | null;
   apply?: operation$0.ApplyExecution | null;
   scale?: operation$0.ScaleResult | null;
   operation?: operation$0.OperationResult | null;
@@ -93,6 +102,12 @@ export interface FixtureTarget {
   cluster: string;
   endpoint: string;
   uid: string;
+}
+
+export interface HelmInput {
+  request: helmmanager$0.PrepareRequest;
+  head: helmreader$0.RecordRef | null;
+  digest: string;
 }
 
 export interface RuntimeStats {

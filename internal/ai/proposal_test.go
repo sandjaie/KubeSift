@@ -132,3 +132,13 @@ func TestSiftConfigurationProposal(t *testing.T) {
 		}
 	}
 }
+
+func TestSiftHelmRoutes(t *testing.T) {
+	r := nativeRegistry(&agentFixtureAccess{})
+	r.operator = true
+	for _, name := range []string{"cordon", "uncordon", "drain", "helm-install", "helm-upgrade", "helm-rollback", "helm-uninstall"} {
+		if !strings.Contains(r.fresh().routes(), name) {
+			t.Errorf("missing frozen action %s", name)
+		}
+	}
+}

@@ -4,6 +4,8 @@ Used by: Helm source settings and the action dialog.
 Responsibilities: Forward explicit inputs and read native values handles without retaining payloads.
 Important: Execution accepts only a native review token; credentials are never read back.
 */
+import type { ActionAdapter } from "../ai/reviewAdapter";
+import type { HelmInput } from "../../bindings/internal/desktop/models";
 import { ExplorerService } from "../../bindings/internal/desktop";
 import type { ChartRequest, PrepareRequest } from "../../bindings/internal/helmmanager/models";
 import { readRequest } from "../workloads/api";
@@ -32,8 +34,17 @@ export async function importHelmValues(): Promise<string> {
   }
 }
 
-export function prepareHelmReview(request: PrepareRequest) {
-  const active = prepareHelmAction(request);
+export type HelmAdapter = Pick<ActionAdapter, "prepareHelm" | "readHelm" | "reviseHelm" | "revoke">;
+export function prepareHelmReview(
+  request: PrepareRequest,
+  adapter?: HelmAdapter,
+  pinned: Omit<HelmInput, "request"> = { head: null, digest: "" },
+) {
+  const active = adapter ? adapter.prepareHelm({ request, ...pinned }) : prepareHelmAction(request);
+  function discard(token: string) {
+    if (adapter) adapter.revoke(token);
+    else void ExplorerService.DiscardHelmDraft(token).catch(() => {});
+  }
   let cancelRead = active.cancel;
   let cancelled = false;
   let token = "";
@@ -47,7 +58,7 @@ export function prepareHelmReview(request: PrepareRequest) {
         content[section] = "";
         for (;;) {
           if (cancelled) throw new Error("Helm review cancelled.");
-          const read = readHelmReview(token, section, offset);
+          const read = (adapter?.readHelm ?? readHelmReview)(token, section, offset);
           cancelRead = read.cancel;
           const part = await read.promise;
           content[section] += part.text;
@@ -58,7 +69,7 @@ export function prepareHelmReview(request: PrepareRequest) {
       if (cancelled) throw new Error("Helm review cancelled.");
       return { ...review, content };
     } catch (error) {
-      if (token) void ExplorerService.DiscardHelmDraft(token).catch(() => {});
+      if (token) discard(token);
       throw error;
     }
   })();
@@ -67,7 +78,7 @@ export function prepareHelmReview(request: PrepareRequest) {
     cancel: () => {
       cancelled = true;
       cancelRead();
-      if (token) void ExplorerService.DiscardHelmDraft(token).catch(() => {});
+      if (token) discard(token);
     },
   };
 }

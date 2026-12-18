@@ -166,6 +166,7 @@ const outcomes: Record<string, string> = {
 };
 export function OperationResults({
   selectedID,
+  helmSelected,
   results,
   pending,
   error,
@@ -177,6 +178,7 @@ export function OperationResults({
 }: {
   children?: ReactNode;
   selectedID?: string;
+  helmSelected?: boolean;
   results: OperationResult[];
   pending: number;
   error: string;
@@ -196,7 +198,7 @@ export function OperationResults({
       )}
       {error && <p role="alert">{error}</p>}
       {!selectedID && !results.length && !pending && <p>No operation results in this app session.</p>}
-      {selectedID && !visible.length && <p role="status">The original result is unavailable. Refresh to check again.</p>}
+      {selectedID && !helmSelected && !visible.length && <p role="status">The original result is unavailable. Refresh to check again.</p>}
       {visible.map((row) => (
         <section key={row.operationID} className="scale-result">
           <h3>
@@ -294,7 +296,7 @@ export function OperationResults({
           )}
         </section>
       ))}
-      {!selectedID && children}
+      {(!selectedID || helmSelected) && children}
     </Modal>
   );
 }

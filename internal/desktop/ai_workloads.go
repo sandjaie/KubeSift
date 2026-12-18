@@ -19,7 +19,7 @@ import (
 
 func (in ActionInput) count() int {
 	count := 0
-	for _, present := range []bool{in.Node != nil, in.Scale != nil, in.Restart != nil, in.Rollback != nil, in.Delete != nil, in.Edit != nil, in.Create != nil, in.Apply != nil} {
+	for _, present := range []bool{in.Helm != nil, in.Node != nil, in.Scale != nil, in.Restart != nil, in.Rollback != nil, in.Delete != nil, in.Edit != nil, in.Create != nil, in.Apply != nil} {
 		if present {
 			count++
 		}
@@ -102,6 +102,14 @@ func executeWorkload(x *ExplorerService, r ai.NativeReview, ack string) (ActionR
 		defer x.closeConfiguration(r.Action, r.DraftID)
 	}
 	switch r.Action {
+	case "helm-install", "helm-upgrade", "helm-rollback", "helm-uninstall":
+		defer x.DiscardHelmDraft(r.Token)
+		h, e := x.core.helmManagement.ExecuteReviewed(r.Token)
+		if e != nil {
+			return failed(e)
+		}
+		receipt.Helm, receipt.ResultID, receipt.State = r.Helm, h.ID, h.State
+		return ActionResult{Helm: &h}, receipt, nil
 	case "edit":
 		result, err = x.ExecuteEdit(r.Token)
 	case "create":

@@ -116,3 +116,17 @@ func PayloadVerifier() func(context.Context, metav1.ObjectMeta, string) error {
 		return ValidateManagementRelease(&identity)
 	}
 }
+
+// CurrentRelease reads one fresh storage head without replacing workspace snapshots.
+func (s *Service) CurrentRelease(ctx context.Context, scope Scope) (*ReleaseSummary, error) {
+	ctx, client, done, err := s.start(ctx, scope)
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	ref, r, err := CaptureHead(ctx, client, scope)
+	if err != nil || ref == nil {
+		return nil, err
+	}
+	return &ReleaseSummary{Record: *ref, Status: string(r.Info.Status)}, nil
+}

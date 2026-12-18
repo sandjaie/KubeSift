@@ -66,7 +66,12 @@ type ReviewTarget struct {
 	Resource        kube.ResourceRef
 }
 
+type HelmCheck struct {
+	Driver, Revision string
+	KeepHistory      bool
+}
 type NativeReview struct {
+	Helm          HelmCheck
 	Comparison    ConfigurationCheck
 	DraftID       string
 	Template      [32]byte
@@ -83,6 +88,7 @@ type ConfigurationCheck struct {
 }
 
 type Receipt struct {
+	Helm                    HelmCheck
 	Comparison              ConfigurationCheck
 	Template                [32]byte
 	Action, ResultID, State string
@@ -360,6 +366,9 @@ func newPlan(k PlanKey, prior *PlanView, target ReviewTarget) *PlanView {
 
 func (t ReviewTarget) actionKey() string {
 	r := t.Resource
+	if t.Proposal.HelmAction() != "" {
+		return t.Proposal.Action + "/" + r.Namespace + "/" + r.Name
+	}
 	if t.Proposal.Action == "create" {
 		return "create/" + r.APIVersion + "/" + r.Kind + "/" + r.Namespace + "/" + r.Name
 	}
@@ -368,6 +377,14 @@ func (t ReviewTarget) actionKey() string {
 
 func (w *agentWorker) propose(q Proposal, remaining *int) ([]byte, error) {
 	ref, err := w.run.ActionRef(q.Ref)
+	if q.HelmAction() != "" {
+		s := w.q.Scope
+		if !s.ClusterWide && s.Namespace != q.Namespace {
+			return []byte(`{"state":"outside scope"}`), nil
+		}
+		ref = kube.ResourceRef{Connection: s.Connection, Namespace: q.Namespace, Kind: "HelmRelease", Name: q.Name}
+		err = nil
+	}
 	if q.Action == "create" {
 		s := w.q.Scope
 		if !s.ClusterWide && (s.Namespace == "" || s.Namespace != q.Namespace) {
@@ -383,7 +400,7 @@ func (w *agentWorker) propose(q Proposal, remaining *int) ([]byte, error) {
 		return nil, invalidCall
 	}
 	target := ReviewTarget{Plural: w.run.ActionPlural(q.Ref), Proposal: q, Scope: w.q.Scope, Resource: ref}
-	if !q.Configuration() && !target.AllowsNode() && !operation.SupportsWorkloadAction(q.Action, ref) {
+	if q.HelmAction() == "" && !q.Configuration() && !target.AllowsNode() && !operation.SupportsWorkloadAction(q.Action, ref) {
 		return []byte(`{"state":"unsupported action for this target or scope"}`), nil
 	}
 	key := target.actionKey()
@@ -475,4 +492,21 @@ func (t ReviewTarget) AllowsNode() bool {
 		return false
 	}
 	return s.ClusterWide || t.Proposal.Action != "drain" && s.Selection != nil && *s.Selection == r
+}
+
+// HelmToken borrows the native token for one local read or consumes the
+// handle before transferring its chart back into the editor.
+func (a *Chats) HelmToken(k PlanKey, handle string, revise bool) (string, error) {
+	var token string
+	err := a.withReview(k, func(d *decision, _ *PlanView) error {
+		if handle == "" || d.handle != handle || d.target.Proposal.HelmAction() == "" || !time.Now().Before(d.review.ExpiresAt) {
+			return reviewAgain
+		}
+		token = d.review.Token
+		if revise {
+			d.detach()
+		}
+		return nil
+	})
+	return token, err
 }

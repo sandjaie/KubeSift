@@ -654,6 +654,7 @@ export default function App() {
       {resultsOpen && (
         <OperationResults
           selectedID={typeof resultsOpen === "string" ? resultsOpen : undefined}
+          helmSelected={helmResults.results.some((row) => row.id === resultsOpen)}
           results={operationResults.results}
           pending={operationResults.pending}
           error={operationResults.error}
@@ -670,7 +671,7 @@ export default function App() {
           }}
         >
           <HelmOperationResults
-            results={helmResults.results}
+            results={typeof resultsOpen === "string" ? helmResults.results.filter((row) => row.id === resultsOpen) : helmResults.results}
             pending={helmResults.pending}
             error={helmResults.error}
             onRefresh={helmResults.refresh}
@@ -1037,6 +1038,7 @@ export default function App() {
           )}
           <InvestigationPanel
             onResults={(id) => {
+              helmResults.refresh();
               operationResults.refresh();
               setResultsOpen(id ?? true);
             }}
@@ -1079,7 +1081,10 @@ export default function App() {
           key={review.step.stepID}
           {...review}
           suspended={!aiOpen || review.suspended}
-          onResult={operationResults.refresh}
+          onResult={() => {
+            operationResults.refresh();
+            helmResults.refresh();
+          }}
           onAccepted={operationResults.reportAcceptedMutation}
         />
       ))}
@@ -1089,7 +1094,10 @@ export default function App() {
           step={chat.action}
           cluster={chat.current.view.target.cluster.context}
           onClose={chat.closeAction}
-          onResult={operationResults.refresh}
+          onResult={() => {
+            operationResults.refresh();
+            helmResults.refresh();
+          }}
           holdDeletion={workloads.holdDeletionSelection}
           onAccepted={operationResults.reportAcceptedMutation}
         />

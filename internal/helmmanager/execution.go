@@ -34,6 +34,13 @@ func (s *Service) SetInvalidation(invalidate func(Target)) {
 }
 
 func (s *Service) Execute(token string) (Result, error) {
+	return s.execute(token, false)
+}
+
+// ExecuteReviewed requires delivery of every section to the bound Sift dialog.
+func (s *Service) ExecuteReviewed(token string) (Result, error) { return s.execute(token, true) }
+
+func (s *Service) execute(token string, fullReview bool) (Result, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if id := s.tokens[token]; id != "" {
@@ -43,6 +50,13 @@ func (s *Service) Execute(token string) (Result, error) {
 	r := s.reviews[token]
 	if s.closed || r == nil || r.cancel != nil {
 		return Result{}, model.Fail("stale_target", "Review expired or was discarded. Prepare again.")
+	}
+	if fullReview {
+		for _, name := range r.Sections {
+			if !r.read[name] {
+				return Result{}, model.Fail("incomplete", "Review every Helm section before confirming.")
+			}
+		}
 	}
 	if s.running >= 2 || s.locks[r.Target] {
 		return Result{}, model.Fail("capacity", "Two Helm operations are running, or this release already has an operation.")

@@ -11,6 +11,7 @@ import (
 	"errors"
 
 	"github.com/sandjaie/KubeSift/internal/ai"
+	"github.com/sandjaie/KubeSift/internal/helmmanager"
 	"github.com/sandjaie/KubeSift/internal/kube"
 	"github.com/sandjaie/KubeSift/internal/model"
 	"github.com/sandjaie/KubeSift/internal/operation"
@@ -26,6 +27,7 @@ type ActionSeed struct {
 }
 
 type ActionInput struct {
+	Helm     *HelmInput                 `json:"helm,omitempty"`
 	Node     *operation.NodeRequest     `json:"node,omitempty"`
 	Edit     *operation.EditRequest     `json:"edit,omitempty"`
 	Apply    *operation.ApplyRequest    `json:"apply,omitempty"`
@@ -37,6 +39,7 @@ type ActionInput struct {
 }
 
 type ActionPreview struct {
+	Helm     *helmmanager.Review        `json:"helm,omitempty"`
 	Node     *operation.NodePreview     `json:"node,omitempty"`
 	Edit     *operation.EditPreview     `json:"edit,omitempty"`
 	Apply    *operation.ApplyReview     `json:"apply,omitempty"`
@@ -48,6 +51,7 @@ type ActionPreview struct {
 }
 
 type ActionResult struct {
+	Helm      *helmmanager.Result        `json:"helm,omitempty"`
 	Apply     *operation.ApplyExecution  `json:"apply,omitempty"`
 	Scale     *operation.ScaleResult     `json:"scale,omitempty"`
 	Operation *operation.OperationResult `json:"operation,omitempty"`
@@ -65,7 +69,7 @@ func (s *AIService) OpenAction(k ai.PlanKey) (ActionSeed, error) {
 		return ActionSeed{}, err
 	}
 	p := t.Proposal
-	if p.Configuration() {
+	if p.Configuration() || p.HelmAction() != "" {
 		return ActionSeed{Action: p.Action, Resource: t.Resource}, nil
 	}
 	if !t.AllowsNode() && !operation.SupportsWorkloadAction(p.Action, t.Resource) {
@@ -113,6 +117,8 @@ func (s *AIService) PrepareAction(id string, k ai.PlanKey, in ActionInput) (Acti
 		prepare = prepareConfiguration
 	} else if t.Proposal.Node() {
 		prepare = prepareNode
+	} else if t.Proposal.HelmAction() != "" {
+		prepare = prepareHelm
 	}
 	return prepare(s.explorer, id, t, in, func(r ai.NativeReview) (string, error) {
 		r.PreviewID = nonce

@@ -18,6 +18,8 @@ import (
 
 const proposalName = "propose_change"
 
+var proposalActions = []string{"scale", "restart", "rollback", "delete", "edit", "apply", "create", "cordon", "uncordon", "drain", "helm-install", "helm-upgrade", "helm-rollback", "helm-uninstall"}
+
 var proposalDefinition = inv.Definition{
 	Name:        proposalName,
 	Description: "Propose one change alone. Give the full ordered plan, zero-based current step and reason. Use selected or an in-scope object reference. Supply replicas only for scale, optional revision only for rollback. Requires native review.",
@@ -29,8 +31,8 @@ var proposalDefinition = inv.Definition{
 			"steps":{"type":"array","minItems":1,"maxItems":12,"items":{"type":"string","maxLength":256}},
 			"current":{"type":"integer","minimum":0,"maximum":11},
 			"reason":{"type":"string","maxLength":512},
-			"action":{"type":"string","enum":["scale","restart","rollback","delete","edit","apply","create","cordon","uncordon","drain"]},
-			"ref":{"type":"string","pattern":"^(new|selected|[a-f0-9]{32})$"},
+			"action":{"type":"string","enum":` + actionEnum(proposalActions) + `},
+			"ref":{"type":"string","pattern":"^(new|release|selected|[a-f0-9]{32})$"},
  "apiVersion":{"type":"string"},"kind":{"type":"string"},"namespace":{"type":"string"},"name":{"type":"string"},
  "changes":{"type":"array","maxItems":16,"items":{"type":"object","additionalProperties":false,"required":["path","json"],"properties":{"path":{"type":"string"},"json":{"type":"string"}}}},
 			"replicas":{"type":"integer","minimum":0,"maximum":2147483647},
@@ -53,8 +55,11 @@ var proposalRef = regexp.MustCompile(`^(selected|[a-f0-9]{32})$`)
 var proposalID = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,128}$`)
 var commandText = regexp.MustCompile("(?i)[[:cntrl:]`$;|<>\\\\]|&&|://|www\\.|\\b(?:javascript:|file:|data:|kubectl|bash|zsh|powershell|curl|wget|sudo|sh|exec|oc|helm)\\s")
 
+// Allow the product noun in prose while rejecting Helm commands.
+var helmRelease = regexp.MustCompile(`(?i)\bhelm releases?\b`)
+
 func summaryOK(s string, limit int) bool {
-	return strings.TrimSpace(s) != "" && len(s) <= limit && !commandText.MatchString(s) && checkText(s) == nil
+	return strings.TrimSpace(s) != "" && len(s) <= limit && !commandText.MatchString(helmRelease.ReplaceAllString(s, "release")) && checkText(s) == nil
 }
 
 func parseProposal(c modelCall) (Proposal, error) {
@@ -79,7 +84,7 @@ func parseProposal(c modelCall) (Proposal, error) {
 		}
 		delete(fields, k)
 	}
-	if fields["current"] != nil || p.Current < 0 || p.Current >= len(p.Steps) || len(p.Steps) > 12 || !summaryOK(p.Goal, 512) || !summaryOK(p.Reason, 512) || (p.Action != "create" && !proposalRef.MatchString(p.Ref)) {
+	if fields["current"] != nil || p.Current < 0 || p.Current >= len(p.Steps) || len(p.Steps) > 12 || !summaryOK(p.Goal, 512) || !summaryOK(p.Reason, 512) || (p.Action != "create" && p.HelmAction() == "" && !proposalRef.MatchString(p.Ref)) {
 		return Proposal{}, invalidCall
 	}
 	for _, s := range p.Steps {
@@ -89,7 +94,7 @@ func parseProposal(c modelCall) (Proposal, error) {
 	}
 	creating := p.Action == "create"
 	for _, k := range []string{"apiVersion", "kind", "namespace", "name"} {
-		if (fields[k] == nil) != creating {
+		if (fields[k] == nil) != (creating || p.HelmAction() != "" && (k == "namespace" || k == "name")) {
 			return Proposal{}, invalidCall
 		}
 	}
@@ -129,6 +134,10 @@ func parseProposal(c modelCall) (Proposal, error) {
 		return Proposal{}, invalidCall
 	}
 	switch p.Action {
+	case "helm-install", "helm-upgrade", "helm-rollback", "helm-uninstall":
+		if p.Ref != "release" || len(p.Name) > 53 || !resourceName.MatchString(p.Name) || !resourceName.MatchString(p.Namespace) || len(p.Namespace) > 63 || strings.Contains(p.Namespace, ".") {
+			return Proposal{}, invalidCall
+		}
 	case "scale":
 		if p.Replicas == nil || *p.Replicas < 0 {
 			return Proposal{}, invalidCall
@@ -153,4 +162,23 @@ func (p Proposal) Configuration() bool {
 
 func (p Proposal) Node() bool {
 	return p.Action == "cordon" || p.Action == "uncordon" || p.Action == "drain"
+}
+
+func (p Proposal) HelmAction() string {
+	switch p.Action {
+	case "helm-install":
+		return "install"
+	case "helm-upgrade":
+		return "upgrade"
+	case "helm-rollback":
+		return "rollback"
+	case "helm-uninstall":
+		return "uninstall"
+	}
+	return ""
+}
+
+func actionEnum(actions []string) string {
+	data, _ := json.Marshal(actions)
+	return string(data)
 }
