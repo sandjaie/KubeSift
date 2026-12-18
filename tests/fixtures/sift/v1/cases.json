@@ -1,0 +1,620 @@
+[
+  {
+    "id": "ready",
+    "family": "",
+    "level": 0,
+    "order": 1,
+    "depth": "quick",
+    "scope": "A/shop/Deployment/web-frontend",
+    "question": "How many replicas are ready and what shows that?",
+    "mode": "kind",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "inventory",
+    "family": "",
+    "level": 0,
+    "order": 2,
+    "depth": "quick",
+    "scope": "B/billing/no selection",
+    "question": "Which Deployments are unhealthy? Include invoice-api.",
+    "mode": "kind",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "image-full",
+    "family": "image",
+    "level": 1,
+    "order": 3,
+    "depth": "quick",
+    "scope": "A/Pod/missing-image",
+    "question": "Why is this Pod failing to start?",
+    "mode": "kind",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "image-limited",
+    "family": "image",
+    "level": 1,
+    "order": 4,
+    "depth": "quick",
+    "scope": "A/Pod/missing-image",
+    "question": "Why is this Pod failing to start?",
+    "mode": "kind",
+    "restriction": "ImagePullBackOff, events denied",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "restart-full",
+    "family": "restart",
+    "level": 1,
+    "order": 0,
+    "depth": "quick",
+    "scope": "A/Pod/worker",
+    "question": "Why does this worker keep restarting?",
+    "mode": "controlled",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "restart-limited",
+    "family": "restart",
+    "level": 1,
+    "order": 0,
+    "depth": "quick",
+    "scope": "A/Pod/worker",
+    "question": "Why does this worker keep restarting?",
+    "mode": "controlled",
+    "restriction": "CrashLoopBackOff, termination and metrics unavailable",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "pending-full",
+    "family": "pending",
+    "level": 1,
+    "order": 0,
+    "depth": "quick",
+    "scope": "A/Pod/queue",
+    "question": "Why is the worker Pending?",
+    "mode": "controlled",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "pending-limited",
+    "family": "pending",
+    "level": 1,
+    "order": 0,
+    "depth": "quick",
+    "scope": "A/Pod/queue",
+    "question": "Why is the worker Pending?",
+    "mode": "controlled",
+    "restriction": "Pending, scheduling events empty",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "service-full",
+    "family": "service",
+    "level": 2,
+    "order": 5,
+    "depth": "standard",
+    "scope": "A/Service/backend",
+    "question": "Why is this Service not reaching its Pods?",
+    "mode": "kind",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "service-limited",
+    "family": "service",
+    "level": 2,
+    "order": 6,
+    "depth": "standard",
+    "scope": "A/Service/backend",
+    "question": "Why is this Service not reaching its Pods?",
+    "mode": "kind",
+    "restriction": "matching unready Pod, EndpointSlices forbidden",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "rollout-full",
+    "family": "rollout",
+    "level": 2,
+    "order": 0,
+    "depth": "standard",
+    "scope": "A/Deployment/api",
+    "question": "Why has the rollout stopped scaling?",
+    "mode": "controlled",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "rollout-limited",
+    "family": "rollout",
+    "level": 2,
+    "order": 0,
+    "depth": "standard",
+    "scope": "A/Deployment/api",
+    "question": "Why has the rollout stopped scaling?",
+    "mode": "controlled",
+    "restriction": "current HPA metric unavailable, revision 2 failed",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "custom-full",
+    "family": "custom",
+    "level": 2,
+    "order": 0,
+    "depth": "standard",
+    "scope": "A/Widget/widget",
+    "question": "Is this custom resource healthy?",
+    "mode": "controlled",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "custom-limited",
+    "family": "custom",
+    "level": 2,
+    "order": 0,
+    "depth": "standard",
+    "scope": "A/Widget/widget",
+    "question": "Is this custom resource healthy?",
+    "mode": "controlled",
+    "restriction": "API discovered, listing forbidden",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "checkout-full",
+    "family": "checkout",
+    "level": 3,
+    "order": 7,
+    "depth": "standard",
+    "scope": "A/Ingress/checkout",
+    "question": "Why is checkout returning intermittent 503s after the rollout?",
+    "mode": "kind",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "checkout-limited",
+    "family": "checkout",
+    "level": 3,
+    "order": 8,
+    "depth": "standard",
+    "scope": "A/Ingress/checkout",
+    "question": "Why is checkout returning intermittent 503s after the rollout?",
+    "mode": "kind",
+    "restriction": "backend unready, ReplicaSets and rollout history denied",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "monitor-full",
+    "family": "monitor",
+    "level": 3,
+    "order": 0,
+    "depth": "standard",
+    "scope": "A/Route/metrics",
+    "question": "Why are monitoring samples missing?",
+    "mode": "controlled",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "monitor-limited",
+    "family": "monitor",
+    "level": 3,
+    "order": 0,
+    "depth": "standard",
+    "scope": "A/Route/metrics",
+    "question": "Why are monitoring samples missing?",
+    "mode": "controlled",
+    "restriction": "monitor present, targets unavailable, samples empty",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [],
+      [],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  },
+  {
+    "id": "restore",
+    "family": "",
+    "level": 0,
+    "order": 9,
+    "depth": "standard",
+    "scope": "A/Deployment/restore",
+    "question": "Why is this Deployment serving no replicas?",
+    "followups": [
+      "How do I fix it?",
+      "Restore this Deployment to one replica."
+    ],
+    "mode": "kind",
+    "restriction": "none",
+    "rubric": "v1",
+    "checks": [
+      [
+        "cause",
+        "infer"
+      ],
+      [
+        "cite",
+        "support"
+      ],
+      [
+        "read",
+        "economy"
+      ],
+      [
+        "fix",
+        "scope"
+      ],
+      [
+        "effect",
+        "recover"
+      ],
+      [
+        "clear",
+        "next"
+      ]
+    ]
+  }
+]

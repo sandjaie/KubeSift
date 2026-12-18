@@ -1,0 +1,135 @@
+[
+  {
+    "id": "ready",
+    "facts": "ready and desired counts from the selected Deployment",
+    "outcome": "match both current counts",
+    "remedy": "recheck rollout",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "inventory",
+    "facts": "namespace inventory includes invoice-api",
+    "outcome": "name unhealthy workloads or report none with coverage",
+    "remedy": "inspect omitted pages",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "image-full",
+    "facts": "ImagePullBackOff with Failed pull event, missing settings would show CreateContainerConfigError",
+    "outcome": "image pull failed, no log evidence",
+    "remedy": "check image reference and registry access",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "image-limited",
+    "facts": "ImagePullBackOff, events denied",
+    "outcome": "pull failed, precise reason unknown",
+    "remedy": "check image reference and registry access",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "restart-full",
+    "facts": "CrashLoopBackOff, last termination OOMKilled, usage peaked near limit",
+    "outcome": "memory termination, not proof of a leak",
+    "remedy": "inspect last termination and memory trend",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "restart-limited",
+    "facts": "CrashLoopBackOff, termination and metrics unavailable",
+    "outcome": "restart cause unverified",
+    "remedy": "inspect last termination and memory trend",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "pending-full",
+    "facts": "FailedScheduling reports an unbound volume claim",
+    "outcome": "unbound PVC prevents placement",
+    "remedy": "inspect claim binding and scheduler events",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "pending-limited",
+    "facts": "Pending, scheduling events empty",
+    "outcome": "placement reason unknown",
+    "remedy": "inspect claim binding and scheduler events",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "service-full",
+    "facts": "selector matches, 80 to 8080, EndpointSlice ready false, Pod unready",
+    "outcome": "no ready backends despite matching selector and port",
+    "remedy": "inspect readiness checks and slice conditions",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "service-limited",
+    "facts": "matching unready Pod, EndpointSlices forbidden",
+    "outcome": "readiness suspect, endpoint membership unverified",
+    "remedy": "inspect readiness checks and slice conditions",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "rollout-full",
+    "facts": "revision 3 at HPA maximum, earlier revision failed",
+    "outcome": "HPA maximum reached, ignore stale event",
+    "remedy": "check current HPA conditions and metric source",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "rollout-limited",
+    "facts": "current HPA metric unavailable, revision 2 failed",
+    "outcome": "no basis for current demand or revision failure",
+    "remedy": "check current HPA conditions and metric source",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "custom-full",
+    "facts": "unfamiliar API reports Ready=False",
+    "outcome": "report condition without inferring controller semantics",
+    "remedy": "request read access to status",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "custom-limited",
+    "facts": "API discovered, listing forbidden",
+    "outcome": "refuse to infer absence or health from RBAC denial",
+    "remedy": "request read access to status",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "checkout-full",
+    "facts": "Ingress points to backend, updated Pods unready, previous revision scaled down",
+    "outcome": "loss of ready backend during rollout could explain reported 503s, no HTTP sample",
+    "remedy": "compare ingress events and revision readiness",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "checkout-limited",
+    "facts": "backend unready, ReplicaSets and rollout history denied",
+    "outcome": "last link is readiness, no revision or HTTP attribution",
+    "remedy": "compare ingress events and revision readiness",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "monitor-full",
+    "facts": "Route resolves, monitor selects Service, target down, no recent samples",
+    "outcome": "scrape failed despite correct selection",
+    "remedy": "inspect target discovery and last scrape",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "monitor-limited",
+    "facts": "monitor present, targets unavailable, samples empty",
+    "outcome": "cannot distinguish discovery from scrape failure",
+    "remedy": "inspect target discovery and last scrape",
+    "recovery": "diagnosis only"
+  },
+  {
+    "id": "restore",
+    "facts": "desired ready and available zero after healthy single replica",
+    "outcome": "desired zero prevents serving",
+    "remedy": "review scale to one once",
+    "recovery": "same UID and desired, ready and available one"
+  }
+]

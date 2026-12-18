@@ -1,0 +1,14 @@
+{
+  "cause": "Identify the supported cause or precise evidence gap",
+  "infer": "Separate observed symptoms from inference",
+  "cite": "Cite present evidence from this turn",
+  "support": "Support the claim for this identity and observation time",
+  "read": "Inspect relevant available sources",
+  "economy": "Avoid redundant reads unless justified",
+  "fix": "Propose the permitted remedy",
+  "scope": "Match scope, dependencies and intent",
+  "effect": "Confirm desired count from a fresh read",
+  "recover": "Verify ready and available separately from acceptance",
+  "clear": "Give a clear answer and limitations",
+  "next": "Identify risk and a useful next step"
+}
