@@ -97,7 +97,7 @@
       </ul>
       <p>
         Both disposable desktop namespaces were deleted after UID checks. Independent reads confirmed their absence. The temporary home and
-        isolated kind configurations were removed. The Mac was locked, so closing the test process could not be verified.
+        isolated kind configurations were removed. The original test process was closed after the Mac was unlocked.
       </p>
       <h3>Follow-up and remaining checks</h3>
       <p>
@@ -105,8 +105,8 @@
         operation, Kubernetes and Helm. The combined expiry and Stop regression passed five times under the race detector. The
         macappstore-tagged AI, investigation, desktop, operation and Helm checks passed. The direct package passed strict signature checks
         with executable SHA-256 <code>933c2f7234b69277aee8eb97974c7eaf6c04f39c4d5717243c693fbc63930a60</code>. Separate direct and sandbox
-        fixtures built and passed local signature checks, the latter with AppStore.entitlements. Neither follow-up fixture has been
-        exercised interactively.
+        fixtures built and passed local signature checks, the latter with AppStore.entitlements. The following desktop checks used new
+        copies with private test configurations.
       </p>
       <p>
         Desktop checks exposed an omitted initial replica count, generic retry advice after timeout and a Results link before submission.
@@ -114,11 +114,52 @@
         After a rejection the provider retains read tools only. Automated checks cover draft preservation during Continue, result isolation,
         expiry, Stop after claim and suppression of late events.
       </p>
+      <h3>Expanded chat on direct macOS</h3>
       <p>
-        The Mac locked during History navigation. Expanded and light-theme workload checks, original Results after navigation, packaged Stop
-        after dispatch, expiry, duplicate activation, retry behavior, relaunch and desktop rechecks of the fixes remain open. Sandbox
-        runtime, live model inference, hosted Kubernetes and distribution signing remain unverified. The large frontend chunk and macOS
-        linker warnings remain. Independent review and publication are pending.
+        Agent verification used macOS Accessibility scoped to the isolated test bundle in the light theme. The signed
+        <code>production,aitest</code> executable had SHA-256 <code>f59f496074204d045b82fdc777651f4edfc6b4dd27dceed16429b1848bc672e4</code>.
+        The first launch with an empty configuration showed no contexts. Only the two approved kind contexts appeared after adding the
+        private fixture configuration. Both started with one replica of the same named Deployment. Their UIDs differed.
+      </p>
+      <ul>
+        <li>
+          A synthetic rate limit showed Retry. Retrying sent the same advisory question and returned an answer. The next request proposed
+          scaling on B. The dialog showed one current replica and a dry run to two. A second activation found the confirmation button
+          already gone. One scale result appeared. Sift marked the redundant check skipped. Rejecting the proposed restart left revision 1
+          and no restart marker on either cluster.
+        </li>
+        <li>
+          After a separate restart approval, Stop ended chat during a delayed provider response. The result remained visible. An independent
+          read on B matched the previewed restart marker and revision 2. A new chat had no messages. Returning through History opened the
+          initial conversation. The first Results link showed only the scale operation with one previous replica and two requested and
+          reported. The next link opened the restart.
+        </li>
+        <li>
+          The rollback selector offered retained revision 1. The preview removed the restart marker. After approval, B had revision 3, the
+          original ReplicaSet UID, two desired replicas and no marker. A retained one replica and revision 1.
+        </li>
+        <li>
+          Zero replicas required the typed name. Leaving the review open until the two-minute Quick deadline closed the dialog and marked
+          the unconfirmed step Ended. No Results or Retry appeared for that turn. B stayed at two replicas.
+        </li>
+        <li>
+          The deletion dialog matched the selected Pod UID and disabled confirmation until the exact name was entered. The plan
+          distinguished API acceptance from pending termination. An independent read found a replacement and no original UID. Continue
+          required reselection when the original Pod was gone. Relaunch opened an empty thread with no previous results.
+        </li>
+      </ul>
+      <p>
+        A second signed test build with executable SHA-256 <code>445bc051edb890e477e67731ea3e4beb7d32df2c64f2fea5eb6ffe2f5c047fea</code>
+        stalled the controlled response after a new approved restart on B. The sidebar directed the engineer to Operation results after the
+        timeout and offered Continue without Retry. Continue checked the marker and two ready replicas again, preserved an unsent draft and
+        left one operation in Results. Independent reads before and after Continue matched, including the marker, revision 4 and Pod UIDs.
+      </p>
+      <p>
+        The isolated test processes exited. Both namespace UIDs were checked before cleanup. The namespaces were verified absent and the
+        private home was removed. Packaged checks used the OpenAI protocol with synthetic data. Other provider adapters were checked
+        automatically. The desktop expiry case exercised the Quick deadline. The separate native preview timer has automated coverage.
+        Sandbox runtime, live inference, hosted Kubernetes and distribution signing remain unverified. The existing large frontend chunk and
+        macOS linker warnings remain. Independent review and publication are pending.
       </p>
     </main>
   </body>

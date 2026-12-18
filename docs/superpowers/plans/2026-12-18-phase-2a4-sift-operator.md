@@ -117,7 +117,7 @@ Commit only the listed task changes and verified checkboxes by path. Use `git ad
 
 ### Workload acceptance
 
-- [ ] Run [the shared checks](#checks-for-each-pr) and PR 1 integration command. In both layouts exercise scale, restart, rollback and delete on disposable owned workloads. Compare actual counts, revision, marker and deleted UID against independent reads. Check scale-to-zero acknowledgement, rejection, duplicate clicks, a skipped step, Stop before and after dispatch, an expired review and loss of the selected Pod. Show the original Results after navigating away.
+- [x] Run [the shared checks](#checks-for-each-pr) and PR 1 integration command. In both layouts exercise scale, restart, rollback and delete on disposable owned workloads. Compare actual counts, revision, marker and deleted UID against independent reads. Check scale-to-zero acknowledgement, rejection, duplicate clicks, a skipped step, Stop before and after dispatch, an expired review and loss of the selected Pod. Show the original Results after navigating away.
 - [ ] Complete [publication](#review-and-publication) for 2A.4-1. Verify the reviewed tree on `develop` before starting Task 6.
 
 ## PR 2 · Configuration and diagnostics
@@ -275,7 +275,7 @@ Apply the following separately at each PR checkpoint. Tick each checkpoint below
 2. Verify the branch diff and run `python3 scripts/check-docs.py` and `git diff --check`. Commit the evidence by path. Apply the [independent review gate](../../engineering/gitworkflow.md#independent-pr-review) with one fresh reviewer for the complete candidate using [KubeSift code review](../../../.agents/skills/kubesift-code-review/SKILL.md). Supply exact base, merge base, head, spec, plan and evidence. Resolve findings, retest and use the same reviewer for targeted follow-ups including later documentation deltas. Record KSF dispositions and final coverage.
 3. Follow the [publication workflow](../../engineering/gitworkflow.md). Push the feature branch and open one ready PR into `develop` once green. Verify the exact reviewed head and applicable checks before squash merge. Verify GitHub's merged state, base, ancestry and equality of the squash commit's tree to the reviewed tree. Update the merge checkpoint, refresh `develop` and confirm a clean checkout. Do not advance past a real blocker.
 
-- [ ] **2A.4-1** · Automated checks, relevant integration and packaged evidence recorded.
+- [x] **2A.4-1** · Automated checks, relevant integration and packaged evidence recorded.
 - [ ] **2A.4-1** · Whole-PR review and targeted fixes cleared on the final head.
 - [ ] **2A.4-1** · Ready PR squash-merged into `develop`, reviewed tree and checkpoint verified.
 - [ ] **2A.4-2** · Automated checks, relevant integration and packaged evidence recorded.
