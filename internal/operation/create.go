@@ -85,6 +85,14 @@ func parseCreateDocument(yaml, namespace string) (map[string]any, string, string
 }
 
 func (s *CreateService) PrepareCreate(ctx context.Context, req CreateRequest) (CreatePreview, error) {
+	return s.prepareCreate(ctx, req, false)
+}
+
+func (s *CreateService) PrepareSiftCreate(ctx context.Context, req CreateRequest) (CreatePreview, error) {
+	return s.prepareCreate(ctx, req, true)
+}
+
+func (s *CreateService) prepareCreate(ctx context.Context, req CreateRequest, sift bool) (CreatePreview, error) {
 	c := s.coordinator
 	ctx, release, err := c.prepare(ctx)
 	if err != nil {
@@ -113,6 +121,11 @@ func (s *CreateService) PrepareCreate(ctx context.Context, req CreateRequest) (C
 	if err != nil || len(body) > editLimit {
 		return CreatePreview{}, model.Fail("capacity", "The normalized create payload exceeds the 2 MiB limit")
 	}
+	if sift {
+		if err := CheckSiftDiff(target.Ref(), nil, body, true); err != nil {
+			return CreatePreview{}, err
+		}
+	}
 	client, err := newOperationClient(s.connections, target.Connection)
 	if err != nil {
 		return CreatePreview{}, err
@@ -128,6 +141,11 @@ func (s *CreateService) PrepareCreate(ctx context.Context, req CreateRequest) (C
 	}
 	if len(serverRaw) > editLimit {
 		return CreatePreview{}, model.Fail("capacity", "Server preview exceeds the 2 MiB limit")
+	}
+	if sift {
+		if err := CheckSiftDiff(target.Ref(), nil, serverRaw, true); err != nil {
+			return CreatePreview{}, err
+		}
 	}
 	admitted, err := editProjection(serverRaw)
 	if err != nil {

@@ -113,6 +113,14 @@ type editReview struct {
 }
 
 func (s *EditService) PrepareEdit(ctx context.Context, req EditRequest) (EditPreview, error) {
+	return s.prepareEdit(ctx, req, false)
+}
+
+func (s *EditService) PrepareSiftEdit(ctx context.Context, req EditRequest) (EditPreview, error) {
+	return s.prepareEdit(ctx, req, true)
+}
+
+func (s *EditService) prepareEdit(ctx context.Context, req EditRequest, sift bool) (EditPreview, error) {
 	c := s.coordinator
 	ctx, release, err := c.prepare(ctx)
 	if err != nil {
@@ -128,6 +136,11 @@ func (s *EditService) PrepareEdit(ctx context.Context, req EditRequest) (EditPre
 		return EditPreview{}, err
 	}
 	target := draft.baseline.Target
+	if sift {
+		if err := checkSiftObjects(target.Ref(), patch.before, patch.proposed, false, false); err != nil {
+			return EditPreview{}, err
+		}
+	}
 	client, err := newOperationClient(s.connections, target.Connection)
 	if err != nil {
 		return EditPreview{}, err
@@ -143,6 +156,11 @@ func (s *EditService) PrepareEdit(ctx context.Context, req EditRequest) (EditPre
 	}
 	if _, err := target.ReadVersion(raw); err != nil {
 		return EditPreview{}, err
+	}
+	if sift {
+		if err := CheckSiftDiff(target.Ref(), draft.baseline.ObjectJSON, raw, false); err != nil {
+			return EditPreview{}, err
+		}
 	}
 	server, err := editProjection(raw)
 	if err != nil {

@@ -144,6 +144,14 @@ type applyReviewPayload struct {
 }
 
 func (s *ApplyService) PrepareApply(ctx context.Context, req ApplyRequest) (ApplyReview, error) {
+	return s.prepareApply(ctx, req, false)
+}
+
+func (s *ApplyService) PrepareSiftApply(ctx context.Context, req ApplyRequest) (ApplyReview, error) {
+	return s.prepareApply(ctx, req, true)
+}
+
+func (s *ApplyService) prepareApply(ctx context.Context, req ApplyRequest, sift bool) (ApplyReview, error) {
 	c := s.coordinator
 	ctx, release, err := c.prepare(ctx)
 	if err != nil {
@@ -163,6 +171,11 @@ func (s *ApplyService) PrepareApply(ctx context.Context, req ApplyRequest) (Appl
 		return ApplyReview{}, err
 	}
 	target := draft.baseline.Target
+	if sift {
+		if err := checkSiftJSON(target.Ref(), draft.baseline.ObjectJSON, body, false, true); err != nil {
+			return ApplyReview{}, err
+		}
+	}
 	version := draft.baseline.ResourceVersion
 	client, err := newOperationClient(s.connections, target.Connection)
 	if err != nil {
@@ -190,6 +203,11 @@ func (s *ApplyService) PrepareApply(ctx context.Context, req ApplyRequest) (Appl
 	}
 	if _, err := target.ReadVersion(raw); err != nil {
 		return ApplyReview{}, err
+	}
+	if sift {
+		if err := CheckSiftDiff(target.Ref(), draft.baseline.ObjectJSON, raw, false); err != nil {
+			return ApplyReview{}, err
+		}
 	}
 	review := ApplyReview{EditPreview: EditPreview{Target: target, Warnings: warnings, ProposedYAML: proposed}, Force: req.TakeOwnership}
 	for _, value := range []struct {
