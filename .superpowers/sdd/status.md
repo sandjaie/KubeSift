@@ -2,6 +2,10 @@
 
 Updated 2026-12-18. Current integration branch is `develop`.
 
+## Phase 2A.5 · Compatibility and release readiness
+
+- [Proposed design](../../docs/superpowers/specs/2026-12-18-phase-2a5-sift-evaluation-design.md) · [Sequence](../../docs/roadmap/roadmap.html#phase-2a5). Progressive incident evaluation, fixes and matched retests selected. One estimated USD 10 allowance covers all live OpenAI calls across the phase. Design review pending. Implementation and paid testing have not started.
+
 ## Phase 2A.4 · Sift Operator
 
 - [Approved design](../../docs/superpowers/specs/2026-12-17-phase-2a4-sift-operator-design.md) · [Approval flow](../../docs/architecture/ai/tools.html#operator) · [Implementation plan](../../docs/superpowers/plans/2026-12-18-phase-2a4-sift-operator.md).

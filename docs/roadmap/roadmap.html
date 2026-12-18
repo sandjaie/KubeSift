@@ -785,6 +785,19 @@
         </p>
         <h3 id="phase-2a5">2A.5 · Compatibility and release readiness</h3>
         <p>
+          The <a href="../superpowers/specs/2026-12-18-phase-2a5-sift-evaluation-design.md">proposed evaluation design</a> separates the
+          first live results from improvements and retests. Use the same incident and evidence requirements when comparing two runs.
+        </p>
+        <ol>
+          <li id="phase-2a5-1">
+            <strong>2A.5-1 · Baseline.</strong> Establish repeatable incidents, scoring and bounded live OpenAI tests.
+          </li>
+          <li id="phase-2a5-2">
+            <strong>2A.5-2 · Improvement.</strong> Reproduce failures, fix application defects and retest matched cases.
+          </li>
+          <li id="phase-2a5-3"><strong>2A.5-3 · Readiness.</strong> Compare models and depths, then document compatibility and setup.</li>
+        </ol>
+        <p>
           Qualify Claude, OpenAI, OpenRouter and compatible gateways by model and operation. Validate streaming, tool calling, cancellation,
           limits, errors, routing, redaction and approval handling. Evaluate representative configuration, image pull, crash, resource
           pressure and scheduling failures. Preserve uncertainty when evidence is missing.
