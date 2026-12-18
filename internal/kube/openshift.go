@@ -10,11 +10,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/sandjaie/KubeSift/internal/model"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"net/http"
 	"slices"
 	"time"
+
+	"github.com/sandjaie/KubeSift/internal/model"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 var workflowAPIs = []apiResource{
@@ -138,11 +140,11 @@ func (s *Service) ReadWorkflow(ctx context.Context, q WorkflowQuery) (WorkflowPa
 	if q.Name != "" {
 		var code int
 		raw, err := req.Do(ctx).StatusCode(&code).Raw()
-		if err != nil && code == http.StatusNotFound {
+		if err != nil && (code == http.StatusNotFound || apierrors.IsNotFound(err)) {
 			// Only an object-specific Status proves absence. An API or proxy can
 			// return the same HTTP code when the entire route is unavailable.
 			var status metav1.Status
-			if json.Unmarshal(raw, &status) != nil || status.APIVersion != "v1" || status.Kind != "Status" ||
+			if code != http.StatusNotFound || json.Unmarshal(raw, &status) != nil || status.APIVersion != "v1" || status.Kind != "Status" ||
 				status.Status != metav1.StatusFailure || status.Code != http.StatusNotFound || status.Reason != metav1.StatusReasonNotFound ||
 				status.Details == nil || status.Details.Group != api.group || status.Details.Kind != api.plural || status.Details.Name != q.Name {
 				return out, model.Fail("unverified", "Cannot verify whether the original resource is absent")

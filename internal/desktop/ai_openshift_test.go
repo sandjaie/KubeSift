@@ -35,6 +35,8 @@ func TestSiftWorkflowAbsence(t *testing.T) {
 		missing    bool
 	}{
 		{"unstructured", "", false},
+		{"text/plain", "proxy miss", false},
+		{"text/html", "<h1>Not Found</h1>", false},
 		{"api", `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"NotFound","code":404}`, false},
 		{"other", `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"NotFound","code":404,"details":{"group":"route.openshift.io","kind":"routes","name":"other"}}`, false},
 		{"target", `{"kind":"Status","apiVersion":"v1","status":"Failure","reason":"NotFound","code":404,"details":{"group":"route.openshift.io","kind":"routes","name":"web"}}`, true},
@@ -42,6 +44,9 @@ func TestSiftWorkflowAbsence(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			x, ref := platformServer(t, func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
+				if strings.HasPrefix(tc.name, "text/") {
+					w.Header().Set("Content-Type", tc.name)
+				}
 				w.WriteHeader(404)
 				fmt.Fprint(w, tc.body)
 			})
