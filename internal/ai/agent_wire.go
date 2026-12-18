@@ -17,6 +17,7 @@ import (
 )
 
 type Investigation struct {
+	observation       string
 	Depth             string       `json:"depth"`
 	Hints             ContextHints `json:"hints"`
 	reviewedAt        time.Time
@@ -49,6 +50,18 @@ func liveRound(q Investigation, reg *toolRegistry, steps []modelStep, remaining 
 		return modelRound{}, err
 	}
 	scope["remainingCalls"] = remaining
+	if q.observation != "" {
+		scope["freshObservation"] = json.RawMessage(q.observation)
+	}
+	for _, step := range steps {
+		for _, result := range step {
+			if result.Call.Name == proposalName {
+				if _, err := parseProposal(result.Call); err != nil {
+					return modelRound{}, invalidCall
+				}
+			}
+		}
+	}
 	data, _ := json.Marshal(scope)
 	sys := agentInstruction + "\nAnswer general questions and clarifications directly. Treat earlier answers as historical context only. Check fresh evidence before claiming current state. Use supplied KubeSift help for navigation." + bundledHelp(q.Question, q.Hints.View) + "\nReviewed scope " + string(data)
 	r := modelRound{Model: q.Model, System: sys, Messages: []message{{"user", q.Question}}, Mode: roundTools, Remaining: remaining}

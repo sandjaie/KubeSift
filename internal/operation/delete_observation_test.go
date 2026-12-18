@@ -64,6 +64,9 @@ func TestDeleteObservation(t *testing.T) {
 			if err != nil || obs.State != tc.state || obs.Resource != req.Resource || obs.OperationID != result.OperationID || checks.Load() != 1 {
 				t.Fatalf("observation=%+v error=%v checks=%d", obs, err, checks.Load())
 			}
+			if tc.status == 403 && (obs.Problem == nil || obs.Problem.Code != "forbidden") {
+				t.Fatal("denied readback lost its reason")
+			}
 			saved, err := coordinator.GetOperationResult(result.OperationID)
 			if err != nil || saved.State != "accepted" {
 				t.Fatalf("observation changed execution: %+v %v", saved, err)

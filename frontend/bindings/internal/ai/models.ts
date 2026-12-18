@@ -133,6 +133,8 @@ export interface PlanStep {
 }
 
 export interface PlanView {
+  detail: string;
+  evidenceID: string;
   key: PlanKey;
   goal: string;
   steps: PlanStep[] | null;
@@ -211,6 +213,7 @@ export interface Turn {
 }
 
 export interface TurnInput {
+  continueFrom?: string;
   threadID: string;
   model: string;
   question: string;

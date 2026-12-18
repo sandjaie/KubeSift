@@ -38,6 +38,9 @@ func (a *Chats) finishLocked(t *thread, id string, err error, cancelled bool) Ch
 			turn.Run.Pending = nil
 			if p := turn.Run.Plan; p != nil {
 				turn.Retryable = false
+				if cancelled || err == routeChanged {
+					p.CanContinue = err == chatTimeout && r.continuation != nil
+				}
 				if p.CanReview {
 					p.setState("Ended")
 				}

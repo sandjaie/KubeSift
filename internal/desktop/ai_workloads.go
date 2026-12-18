@@ -7,6 +7,7 @@ Important: Manual and Sift confirmations use the same service, locks and precond
 package desktop
 
 import (
+	"crypto/sha256"
 	"strconv"
 	"time"
 
@@ -30,6 +31,7 @@ func prepareWorkload(x *ExplorerService, id string, t ai.ReviewTarget, in Action
 	var expires time.Time
 	var revoke func(string)
 	var changed bool
+	var template [32]byte
 	switch {
 	case q.Action == "scale" && in.Scale != nil && in.Scale.Resource == ref && q.Replicas != nil:
 		v, err := x.PrepareScale(id, *in.Scale)
@@ -55,6 +57,11 @@ func prepareWorkload(x *ExplorerService, id string, t ai.ReviewTarget, in Action
 		if err != nil {
 			return out, err
 		}
+		reviewed := v.ServerYAML
+		if reviewed == "" {
+			reviewed = v.ProposedYAML
+		}
+		template = sha256.Sum256([]byte(reviewed))
 		changed = q.Revision != nil && strconv.FormatInt(*q.Revision, 10) != in.Rollback.Revision
 		out.Rollback, token, expires, revoke = &v, &v.Token, v.ExpiresAt, x.RevokeRollback
 	default:
@@ -64,7 +71,7 @@ func prepareWorkload(x *ExplorerService, id string, t ai.ReviewTarget, in Action
 	if raw == "" {
 		return out, nil
 	}
-	handle, err := bind(ai.NativeReview{Token: raw, Action: q.Action, ExpiresAt: expires, InputChanged: changed, Revoke: func() { revoke(raw) }})
+	handle, err := bind(ai.NativeReview{Template: template, Token: raw, Action: q.Action, ExpiresAt: expires, InputChanged: changed, Revoke: func() { revoke(raw) }})
 	if err != nil {
 		return ActionPreview{}, err
 	}
@@ -73,7 +80,7 @@ func prepareWorkload(x *ExplorerService, id string, t ai.ReviewTarget, in Action
 }
 
 func executeWorkload(x *ExplorerService, r ai.NativeReview, ack string) (ActionResult, ai.Receipt, error) {
-	receipt := ai.Receipt{Action: r.Action, InputChanged: r.InputChanged, State: "failed"}
+	receipt := ai.Receipt{Template: r.Template, Action: r.Action, InputChanged: r.InputChanged, State: "failed"}
 	var result operation.OperationResult
 	var err error
 	switch r.Action {

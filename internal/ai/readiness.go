@@ -57,6 +57,8 @@ func turnFailure(e error, c Capabilities) TurnState {
 		return state("noStream", e.Error(), "model", "providers")
 	case busy:
 		return state("busy", e.Error(), "stop")
+	case missingResult:
+		return state("missingResult", e.Error())
 	case confirmRequired, reviewAgain:
 		return state("reviewChanged", e.Error(), "preview")
 	case emptyQuestion:

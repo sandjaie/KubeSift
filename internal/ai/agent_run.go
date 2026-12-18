@@ -16,6 +16,7 @@ import (
 )
 
 type agentWorker struct {
+	resume   *continuation
 	rejected map[string]bool
 	window   replayWindow
 	reviewID string
@@ -31,7 +32,7 @@ type agentWorker struct {
 func (w *agentWorker) execute(first prepared) {
 	defer w.a.workers.Done()
 	err := w.loop(first)
-	if w.ctx.Err() == context.DeadlineExceeded {
+	if context.Cause(w.ctx) == context.DeadlineExceeded {
 		err = chatTimeout
 	} else if w.ctx.Err() != nil {
 		err = routeChanged
@@ -113,8 +114,13 @@ func (w *agentWorker) loop(p prepared) error {
 	var steps []modelStep
 	l := depthLimits(w.q.Depth)
 	remaining := l.calls
+	if w.resume != nil {
+		if err := w.resumeCheck(&remaining); err != nil {
+			return err
+		}
+	}
 	for n := 0; n <= l.calls; n++ {
-		if n > 0 {
+		if n > 0 || w.resume != nil {
 			r, err := liveRound(w.q, w.registry, steps, remaining)
 			if err != nil {
 				return err
@@ -203,7 +209,7 @@ func (w *agentWorker) loop(p prepared) error {
 		}
 		var step modelStep
 		if admitted.Proposal != nil {
-			result, err := w.propose(*admitted.Proposal)
+			result, err := w.propose(*admitted.Proposal, &remaining)
 			if err != nil {
 				return err
 			}

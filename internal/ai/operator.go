@@ -32,6 +32,8 @@ type PlanStep struct {
 }
 
 type PlanView struct {
+	Detail      string     `json:"detail"`
+	EvidenceID  string     `json:"evidenceID"`
 	Key         PlanKey    `json:"key"`
 	Goal        string     `json:"goal"`
 	Steps       []PlanStep `json:"steps"`
@@ -60,6 +62,7 @@ type ReviewTarget struct {
 }
 
 type NativeReview struct {
+	Template      [32]byte
 	PreviewID     string
 	Action, Token string
 	ExpiresAt     time.Time
@@ -68,6 +71,7 @@ type NativeReview struct {
 }
 
 type Receipt struct {
+	Template                [32]byte
 	Action, ResultID, State string
 	InputChanged            bool
 }
@@ -189,6 +193,10 @@ func (a *Chats) ClaimReview(k PlanKey, handle string) (NativeReview, error) {
 		claimed = d.review
 		d.claimed = true
 		d.detach()
+		t := a.threads[k.ThreadID]
+		rec := t.records[k.RequestID]
+		rec.continuation = &continuation{awaiting: k, target: d.target, binding: t.memory.key}
+		rec.bytes += 12288
 		p.setState("Submitting")
 		return nil
 	})
@@ -209,7 +217,7 @@ func (a *Chats) dismiss(k PlanKey, reject bool, expired string) error {
 	revoke := d.detach()
 	if reject {
 		p.setState("Rejected")
-		d.ready <- Receipt{Action: p.Action, State: "rejected"}
+		d.ready <- Receipt{Action: p.Action, State: "declined"}
 	} else {
 		p.Key.StepID = model.ID()
 		p.setState("Paused")
@@ -225,10 +233,24 @@ func (a *Chats) dismiss(k PlanKey, reject bool, expired string) error {
 
 func (a *Chats) RecordAction(k PlanKey, r Receipt) error {
 	a.mu.Lock()
-	d, p := a.pendingLocked(k)
-	if d == nil || !d.claimed || p.State != "Submitting" || p.Action != r.Action {
+	t := a.threads[k.ThreadID]
+	if t == nil || t.records[k.RequestID] == nil {
 		a.mu.Unlock()
 		return reviewAgain
+	}
+	c := t.records[k.RequestID].continuation
+	if c == nil || k.StepID == "" || c.awaiting != k || c.target.Proposal.Action != r.Action {
+		a.mu.Unlock()
+		return reviewAgain
+	}
+	// A submission can outlive its turn. Preserve its private result link
+	// for explicit Continue without publishing any late chat activity.
+	c.awaiting = PlanKey{}
+	c.receipt = r
+	d, p := a.pendingLocked(k)
+	if d == nil {
+		a.mu.Unlock()
+		return nil
 	}
 	p.setState(r.State)
 	d.ready <- r
@@ -271,7 +293,7 @@ func newPlan(k PlanKey, prior *PlanView, target ReviewTarget) *PlanView {
 	return v
 }
 
-func (w *agentWorker) propose(q Proposal) ([]byte, error) {
+func (w *agentWorker) propose(q Proposal, remaining *int) ([]byte, error) {
 	ref, err := w.run.ActionRef(q.Ref)
 	if err != nil {
 		return []byte(`{"state":"outside scope or expired reference"}`), nil
@@ -286,6 +308,7 @@ func (w *agentWorker) propose(q Proposal) ([]byte, error) {
 	if err := w.update(func(t *thread, r *record, v *Turn) {
 		t.excludeMemory(w.id)
 		plan := newPlan(k, v.Run.Plan, target)
+		r.continuation = nil
 		r.pending = d
 		v.Run.Plan = plan
 		data, _ := json.Marshal(plan)
@@ -311,13 +334,11 @@ func (w *agentWorker) propose(q Proposal) ([]byte, error) {
 	case <-w.ctx.Done():
 		return nil, routeChanged
 	case result := <-d.ready:
-		if result.State == "rejected" {
-			if w.rejected == nil {
-				w.rejected = map[string]bool{}
-			}
-			w.rejected[key] = true
+		if w.rejected == nil {
+			w.rejected = map[string]bool{}
 		}
-		return json.Marshal(wire{"action": q.Action, "state": result.State})
+		w.rejected[key] = true
+		return w.observe(target, result, remaining, false)
 	}
 }
 

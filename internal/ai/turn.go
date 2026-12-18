@@ -19,6 +19,7 @@ import (
 )
 
 type TurnInput struct {
+	ContinueFrom     string               `json:"continueFrom,omitempty"`
 	ThreadID         string               `json:"threadID"`
 	Model            string               `json:"model"`
 	Question         string               `json:"question"`
@@ -153,6 +154,31 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 		if e != nil {
 			return e
 		}
+		var resume *continuation
+		if q.ContinueFrom != "" {
+			if !q.AllowReads || q.RetryID != "" || len(t.Turns) == 0 || a.observer == nil {
+				return reviewAgain
+			}
+			last := t.Turns[len(t.Turns)-1]
+			rec := t.records[q.ContinueFrom]
+			if last.RequestID != q.ContinueFrom || last.Run == nil || last.Run.Plan == nil || !last.Run.Plan.CanContinue || rec == nil || rec.continuation == nil {
+				return reviewAgain
+			}
+			c := *rec.continuation
+			if c.receipt.ResultID == "" {
+				return missingResult
+			}
+			if c.binding != memoryKeyFor(b, q.Model, q.Scope, routes) {
+				return scopeChanged
+			}
+			c.plan = *last.Run.copy().Plan
+			resume = &c
+			q.Question = "Check the previous native result with fresh evidence. Do not repeat the change. Goal: " + c.plan.Goal
+			q.ExcludeEarlier = true
+			if c.receipt.State == "unknown" || c.receipt.State == "partial" || c.receipt.InputChanged {
+				registry.operator = false
+			}
+		}
 		if q.RetryID != "" {
 			if len(t.Turns) == 0 {
 				return reviewAgain
@@ -207,6 +233,9 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 				return e
 			}
 			r.Sharing = sharing
+			if resume != nil {
+				r.Sharing += " Continue checks the retained result first and includes a fresh status observation."
+			}
 		}
 		adapter, e := adapterFor(b.endpoint.Provider)
 		if e != nil {
@@ -264,11 +293,14 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 		t.reserved = cost
 		t.charge += cost
 		a.used += cost
-		ctx, cancel := context.WithTimeout(life, l.duration)
+		ctx, cancel := a.turnContext(life, l.duration)
 		t.cancel = cancel
 		t.event(t.ActiveRequestID)
 		v = t.view()
-		worker := agentWorker{a: a, registry: registry, ctx: ctx, b: b, q: agent, id: t.ActiveRequestID, window: w, reviewID: id}
+		if resume != nil {
+			t.Turns[len(t.Turns)-1].Run.Plan.CanContinue = false
+		}
+		worker := agentWorker{resume: resume, a: a, registry: registry, ctx: ctx, b: b, q: agent, id: t.ActiveRequestID, window: w, reviewID: id}
 		if q.AllowReads {
 			deadline, _ := ctx.Deadline()
 			worker.run = inv.NewRunUntil(scope, deadline, q.Context.Container)
@@ -282,5 +314,6 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 	return
 }
 
+var missingResult = errors.New("The original result is unavailable. Check Results before requesting another change.")
 var missingModel = errors.New("Choose a model.")
 var emptyQuestion = errors.New("Enter a question.")

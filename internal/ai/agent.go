@@ -71,11 +71,12 @@ type EvidenceView struct {
 	Local   string `json:"local"`
 }
 type record struct {
-	pending   *decision
-	planBytes int
-	steps     []Payload
-	evidence  map[string]EvidenceView
-	bytes     int
+	continuation *continuation
+	pending      *decision
+	planBytes    int
+	steps        []Payload
+	evidence     map[string]EvidenceView
+	bytes        int
 }
 
 func (a *Chats) Evidence(id, req, eid string) (EvidenceView, error) {
