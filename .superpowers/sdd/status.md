@@ -4,7 +4,8 @@ Updated 2026-12-18. Current integration branch is `develop`.
 
 ## Phase 2A.5 · Compatibility and release readiness
 
-- [Proposed design](../../docs/superpowers/specs/2026-12-18-phase-2a5-sift-evaluation-design.md) · [Sequence](../../docs/roadmap/roadmap.html#phase-2a5). Progressive incident evaluation, fixes and matched retests selected. One estimated USD 10 allowance covers all live OpenAI calls across the phase. Design review pending. Implementation and paid testing have not started.
+- [Approved design](../../docs/superpowers/specs/2026-12-18-phase-2a5-sift-evaluation-design.md) · [Implementation plan](../../docs/superpowers/plans/2026-12-18-phase-2a5-sift-evaluation.md) · [Sequence](../../docs/roadmap/roadmap.html#phase-2a5).
+- Next is 2A.5-1, Tasks 1–6, starting with the incident catalogue and scorecard. Separate sessions cover 2A.5-2 (Tasks 7–9) and 2A.5-3 (Tasks 10–12). Implementation and paid testing have not started. The estimated OpenAI ceilings are cumulative at USD 4, 8 and 10, including outstanding reservations.
 
 ## Phase 2A.4 · Sift Operator
 
