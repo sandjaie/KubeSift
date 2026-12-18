@@ -331,3 +331,61 @@ func TestSiftConfigurationWire(t *testing.T) {
 		}
 	}
 }
+
+func TestContinueSuppressesNamedCreate(t *testing.T) {
+	a, s, _, q := agentFixture(t)
+	t.Cleanup(a.Close)
+	a.registry.operator = true
+	o := &fixtureObserver{effect: "unverified"}
+	a.SetActionObserver(o)
+	args := strings.Replace(scaleArgs, `"scale","ref":"selected","replicas":2`, `"create","ref":"new","apiVersion":"v1","kind":"ConfigMap","namespace":"shop","name":"demo"`, 1)
+	var calls atomic.Int32
+	s.transport = transport(func(r *http.Request) (*http.Response, error) {
+		switch calls.Add(1) {
+		case 1, 3:
+			return sse(proposalStream("claude", args, false)), nil
+		default:
+			return sse(agentText), nil
+		}
+	})
+	id := startAgent(t, a, q)
+	k := waitPlan(t, a, q.ThreadID, 1).Plan.Key
+	if e := a.BindDraft(k, "draft", [32]byte{}); e != nil {
+		t.Fatal(e)
+	}
+	review := testReview(&atomic.Int32{})
+	review.Action, review.DraftID = "create", "draft"
+	h, e := a.BindReview(k, review)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = a.ClaimReview(k, h); e != nil {
+		t.Fatal(e)
+	}
+	if e = a.RecordAction(k, Receipt{Action: "create", ResultID: "created", State: "accepted"}); e != nil {
+		t.Fatal(e)
+	}
+	v := settled(t, a, q.ThreadID)
+	o.effect = "observed"
+	in := TurnInput{ThreadID: q.ThreadID, Model: q.Model, Workspace: v.Target, Version: v.Version, AllowReads: true, Scope: &q.Scope, PinnedConnection: &q.Scope.Connection, ContinueFrom: id}
+	preview, e := a.PrepareTurn(in)
+	if e != nil || preview.ID == "" {
+		t.Fatal(preview.State, e)
+	}
+	if _, e = a.StartTurn(in, preview.ID, false); e != nil {
+		t.Fatal(e)
+	}
+	for until := time.Now().Add(3 * time.Second); time.Now().Before(until); {
+		v, _ = a.View(q.ThreadID)
+		if v.ActiveRequestID == "" {
+			break
+		}
+		if len(v.Turns) > 1 && v.Turns[1].Run.Plan != nil && v.Turns[1].Run.Plan.CanReview {
+			t.Fatal("duplicate create offered")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if calls.Load() != 4 || v.ActiveRequestID != "" {
+		t.Fatal("did not complete continuation", v.Problem, calls.Load())
+	}
+}

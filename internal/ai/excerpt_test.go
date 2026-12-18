@@ -39,3 +39,11 @@ func TestExcerptBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestExcerptBlockScalars(t *testing.T) {
+	for _, header := range []string{"password: |2-", "password: | # comment", "password: >+3", "token: !!str |2", "authorization: >- # note"} {
+		if _, e := screenExcerpt(header+"\n  private-marker", 2, 2); e == nil {
+			t.Errorf("accepted ambiguous header %s", header)
+		}
+	}
+}

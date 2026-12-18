@@ -75,7 +75,7 @@ func TestSiftDedicatedDiff(t *testing.T) {
 			switch mode {
 			case "sparse retained", "ownership omission", "apply explicit":
 				s := NewApplyService(scale.connections, reader, scale.coordinator)
-				d, e := s.OpenApply(ctx, target)
+				d, e := s.OpenSiftApply(ctx, target)
 				if e != nil {
 					t.Fatal(e)
 				}
@@ -87,7 +87,11 @@ func TestSiftDedicatedDiff(t *testing.T) {
 				token, err = p.Token, e
 			default:
 				s := NewEditService(scale.connections, reader, scale.coordinator)
-				d, e := s.OpenEdit(ctx, target)
+				open := s.OpenSiftEdit
+				if mode == "manual" {
+					open = s.OpenEdit
+				}
+				d, e := open(ctx, target)
 				if e != nil {
 					t.Fatal(e)
 				}
@@ -117,5 +121,17 @@ func TestSiftDedicatedDiff(t *testing.T) {
 				t.Fatal("missing dedicated review", err, issuedTokens)
 			}
 		})
+	}
+}
+
+func TestSiftAdmittedIntent(t *testing.T) {
+	const base = `{"apiVersion":"v1","kind":"ConfigMap","metadata":{"name":"demo"},"data":{"REDIS_HOST":"old"}}`
+	const removed = `{"apiVersion":"v1","kind":"ConfigMap","metadata":{"name":"demo"}}`
+	desired := strings.Replace(base, "old", "new", 1)
+	if SiftAdmittedIntent(base, desired, base) || SiftAdmittedIntent(base, removed, base) || SiftAdmittedIntent("", desired, removed) {
+		t.Fatal("admission silently undid the change")
+	}
+	if !SiftAdmittedIntent(base, desired, desired) || !SiftAdmittedIntent("", desired, strings.Replace(desired, `"new"`, `"new","added":"default"`, 1)) {
+		t.Fatal("valid intent not recognized")
 	}
 }

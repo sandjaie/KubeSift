@@ -49,11 +49,22 @@ func parseExcerpt(c modelCall) (excerptRequest, error) {
 	return q, nil
 }
 
+type declinedExcerpt struct {
+	evidence  string
+	item      int
+	displayed [32]byte
+}
+
+func (g excerptGrant) selection() declinedExcerpt {
+	return declinedExcerpt{g.preview.Evidence, g.preview.Item, g.displayed}
+}
+
 type excerptDecision struct {
-	worker  *agentWorker
-	request excerptRequest
-	current excerptGrant
-	ready   chan bool
+	original declinedExcerpt
+	worker   *agentWorker
+	request  excerptRequest
+	current  excerptGrant
+	ready    chan bool
 }
 
 func (w *agentWorker) requestExcerpt(q excerptRequest, call string) ([]byte, error) {
@@ -62,11 +73,12 @@ func (w *agentWorker) requestExcerpt(q excerptRequest, call string) ([]byte, err
 	if err := w.update(func(t *thread, r *record, v *Turn) {
 		t.excludeMemory(w.id)
 		g, e := w.selectExcerpt(r, q.evidence, q.item, q.first, q.last)
-		if e != nil || w.declined[q] {
+		if e != nil || w.declined[g.selection()] {
 			v.Run.Partial = true
 			return
 		}
 		g.preview.ID = model.ID()
+		d.original = g.selection()
 		d.current = g
 		shown = true
 		r.excerpt = d
@@ -83,11 +95,10 @@ func (w *agentWorker) requestExcerpt(q excerptRequest, call string) ([]byte, err
 	case allow := <-d.ready:
 		if !allow {
 			if w.declined == nil {
-				w.declined = map[excerptRequest]bool{}
+				w.declined = map[declinedExcerpt]bool{}
 			}
-			w.declined[q] = true
-			selected := d.current.preview
-			w.declined[excerptRequest{selected.Evidence, selected.Item, selected.First, selected.Last}] = true
+			w.declined[d.original] = true
+			w.declined[d.current.selection()] = true
 			return []byte(excerptGap), nil
 		}
 		if w.grants == nil {

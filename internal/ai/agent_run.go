@@ -17,7 +17,7 @@ import (
 
 type agentWorker struct {
 	grants   map[string]excerptGrant
-	declined map[excerptRequest]bool
+	declined map[declinedExcerpt]bool
 	resume   *continuation
 	rejected map[string]bool
 	window   replayWindow

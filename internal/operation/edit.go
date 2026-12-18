@@ -26,6 +26,7 @@ type EditService struct {
 }
 
 type operationDraft struct {
+	sift          bool
 	action        string
 	connection    model.ConnectionRef
 	baseline      kube.EditCapture
@@ -40,6 +41,12 @@ func NewEditService(connections *connection.Manager, reader *kube.Service, coord
 }
 
 func (s *EditService) OpenEdit(ctx context.Context, target kube.EditTarget) (EditDraft, error) {
+	return s.openEdit(ctx, target, false)
+}
+func (s *EditService) OpenSiftEdit(ctx context.Context, target kube.EditTarget) (EditDraft, error) {
+	return s.openEdit(ctx, target, true)
+}
+func (s *EditService) openEdit(ctx context.Context, target kube.EditTarget, sift bool) (EditDraft, error) {
 	ctx, release, err := s.coordinator.prepare(ctx)
 	if err != nil {
 		return EditDraft{}, err
@@ -66,7 +73,7 @@ func (s *EditService) OpenEdit(ctx context.Context, target kube.EditTarget) (Edi
 	if err != nil || len(encoded) > editLimit {
 		return EditDraft{}, model.Fail("capacity", "Editor content exceeds the 2 MiB limit")
 	}
-	if err := s.coordinator.storeDraft(ctx, draft.ID, operationDraft{action: "edit", connection: target.Connection, baseline: baseline, cluster: cluster}); err != nil {
+	if err := s.coordinator.storeDraft(ctx, draft.ID, operationDraft{sift: sift, action: "edit", connection: target.Connection, baseline: baseline, cluster: cluster}); err != nil {
 		return EditDraft{}, err
 	}
 	return draft, nil
@@ -127,7 +134,7 @@ func (s *EditService) prepareEdit(ctx context.Context, req EditRequest, sift boo
 		return EditPreview{}, err
 	}
 	defer release()
-	draft, err := c.reviseDraft("edit", req.DraftID)
+	draft, err := c.reviseDraft("edit", req.DraftID, sift)
 	if err != nil {
 		return EditPreview{}, err
 	}

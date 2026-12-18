@@ -49,6 +49,12 @@ func applyProjection(raw []byte) (map[string]any, error) {
 }
 
 func (s *ApplyService) OpenApply(ctx context.Context, target kube.EditTarget) (ApplyDraft, error) {
+	return s.openApply(ctx, target, false)
+}
+func (s *ApplyService) OpenSiftApply(ctx context.Context, target kube.EditTarget) (ApplyDraft, error) {
+	return s.openApply(ctx, target, true)
+}
+func (s *ApplyService) openApply(ctx context.Context, target kube.EditTarget, sift bool) (ApplyDraft, error) {
 	ctx, release, err := s.coordinator.prepare(ctx)
 	if err != nil {
 		return ApplyDraft{}, err
@@ -78,7 +84,7 @@ func (s *ApplyService) OpenApply(ctx context.Context, target kube.EditTarget) (A
 	if err := checkApplySize(draft); err != nil {
 		return ApplyDraft{}, err
 	}
-	if err := s.coordinator.storeDraft(ctx, draft.ID, operationDraft{action: "apply", connection: target.Connection, baseline: baseline, cluster: cluster}); err != nil {
+	if err := s.coordinator.storeDraft(ctx, draft.ID, operationDraft{sift: sift, action: "apply", connection: target.Connection, baseline: baseline, cluster: cluster}); err != nil {
 		return ApplyDraft{}, err
 	}
 	return draft, nil
@@ -158,7 +164,7 @@ func (s *ApplyService) prepareApply(ctx context.Context, req ApplyRequest, sift 
 		return ApplyReview{}, err
 	}
 	defer release()
-	draft, err := c.reviseDraft("apply", req.DraftID)
+	draft, err := c.reviseDraft("apply", req.DraftID, sift)
 	if err != nil {
 		return ApplyReview{}, err
 	}

@@ -39,7 +39,7 @@ export function CreateDialog({
   onSuspend: () => void;
   onCancelClose: () => void;
   onClose: () => void;
-  onConfirm: (token: string) => void;
+  onConfirm: (token: string, localDraft?: string) => void;
 }) {
   const claimed = useRef(false);
   const [text, setText] = useState(createSkeleton);
@@ -146,7 +146,8 @@ export function CreateDialog({
     )
       return;
     claimed.current = !!adapter;
-    onConfirm(preview.token);
+    if (adapter) onConfirm(preview.token, text);
+    else onConfirm(preview.token);
     setPreview(undefined);
     setOwner(() => reviewOwner(adapter?.revoke ?? revokeCreate));
   }

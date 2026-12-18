@@ -17,7 +17,14 @@ const api = vi.hoisted(() => ({
   RevokeAction: vi.fn(),
   ConfirmAction: vi.fn(),
 }));
-const native = vi.hoisted(() => ({ openEdit: vi.fn(), closeEdit: vi.fn(), prepareEdit: vi.fn(), revokeEdit: vi.fn() }));
+const native = vi.hoisted(() => ({
+  closeApply: vi.fn(),
+  closeCreate: vi.fn(),
+  openEdit: vi.fn(),
+  closeEdit: vi.fn(),
+  prepareEdit: vi.fn(),
+  revokeEdit: vi.fn(),
+}));
 vi.mock("./api", () => ({ api }));
 vi.mock("../operations/api", () => native);
 vi.mock("../connections/api", () => ({ message: String }));
@@ -100,6 +107,77 @@ test("preserves another draft and reviews the actual local change", async () => 
   await act(async () => render(false));
   const existingDraft = host.querySelector("textarea")?.value;
   expect(existingDraft).toEqual(originalDraft);
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+test.each(["create", "apply", "changed"])("keeps %s reconciliation local to the submitting editor", async (mode) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const key = { threadID: "one", requestID: "r", stepID: "first", revision: 1 };
+  const resource = {
+    connection: { id: "a", generation: 1 },
+    namespace: "demo",
+    name: "web",
+    uid: "one",
+    kind: "ConfigMap",
+    apiVersion: "v1",
+  };
+  const target = { ...resource, group: "", version: "v1", resource: "configmaps" };
+  const action = mode === "create" ? "create" : "apply";
+  api.OpenAction.mockResolvedValue({ action, resource });
+  api.OpenActionDraft.mockResolvedValue({ [action]: { id: "draft", target, yaml: "initial" }, suggested: "private-edited-value" });
+  api.PrepareAction.mockResolvedValue({
+    [action]: {
+      target,
+      expiresAt: new Date(Date.now() + 60000).toISOString(),
+      token: "handle",
+      beforeYAML: "old",
+      proposedYAML: "desired",
+      serverYAML: "server",
+      force: false,
+    },
+  });
+  let finish!: (r: unknown) => void;
+  api.ConfirmAction.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const close = vi.fn();
+  const render = async (suspended: boolean) =>
+    act(async () => root.render(<ActionReview step={key} cluster="test" suspended={suspended} onClose={close} onResult={vi.fn()} />));
+  const click = async (label: string) =>
+    act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === label)!.click());
+  await render(false);
+  await render(true);
+  expect(host.querySelector("textarea")).toBeNull();
+  await render(false);
+  expect(host.querySelector("textarea")?.value).toBe("private-edited-value");
+  await click(action === "create" ? "Review create" : "Review changes");
+  await click(action === "create" ? "Confirm create" : "Confirm");
+  await render(true);
+  await act(async () =>
+    finish(
+      mode === "changed"
+        ? { apply: { resource, state: "accepted", responseChanged: true, observedYAML: "private-response" } }
+        : { [action === "create" ? "operation" : "apply"]: { resource, state: "unknown" } },
+    ),
+  );
+  expect(host.textContent).toBe("");
+  expect(close).not.toHaveBeenCalled();
+  await render(false);
+  if (mode === "changed") {
+    expect(host.textContent).toContain("private-response");
+  } else {
+    expect(host.querySelector("textarea")?.value).toBe("private-edited-value");
+    expect(host.querySelector("textarea")?.readOnly).toBe(true);
+    expect(host.textContent).not.toContain("Confirm");
+  }
   await act(async () => root.unmount());
   host.remove();
   vi.unstubAllGlobals();

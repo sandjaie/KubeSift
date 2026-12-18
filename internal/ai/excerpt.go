@@ -78,7 +78,7 @@ func screenExcerpt(source string, first, last int) (ExcerptPreview, error) {
 			}
 			continue
 		}
-		if ambiguousCredential.MatchString(clean) || strings.Count(clean, "\"")%2 == 1 || strings.Count(clean, "'")%2 == 1 {
+		if strings.ContainsAny(clean, "|>") || ambiguousCredential.MatchString(clean) || strings.Count(clean, "\"")%2 == 1 || strings.Count(clean, "'")%2 == 1 {
 			return p, unsafeText
 		}
 		lines[i] = "[redacted]"

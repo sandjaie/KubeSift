@@ -81,6 +81,11 @@ func openConfiguration(x *ExplorerService, id string, t ai.ReviewTarget) (Action
 	if !q.Configuration() || s.Validate() != nil || s.Connection != r.Connection || !s.ClusterWide && r.Namespace != s.Namespace {
 		return ActionDraft{}, invalidAction
 	}
+	ctx, done, err := x.beginWorkloadRead(id)
+	if err != nil {
+		return ActionDraft{}, err
+	}
+	defer done()
 	var out ActionDraft
 	var original string
 	switch q.Action {
@@ -88,19 +93,19 @@ func openConfiguration(x *ExplorerService, id string, t ai.ReviewTarget) (Action
 		if r.UID != "" || !s.ClusterWide && s.Namespace == "" {
 			return ActionDraft{}, invalidAction
 		}
-		d, e := x.OpenCreate(id, r.Connection, r.Namespace)
+		d, e := x.core.creation.OpenSiftCreate(ctx, r.Connection, r.Namespace)
 		if e != nil {
 			return ActionDraft{}, e
 		}
 		out.Create = &d
 	case "edit":
-		d, e := x.OpenEdit(id, editTarget(t))
+		d, e := x.core.editing.OpenSiftEdit(ctx, editTarget(t))
 		if e != nil {
 			return ActionDraft{}, e
 		}
 		out.Edit, original = &d, d.YAML
 	case "apply":
-		d, e := x.OpenApply(id, editTarget(t))
+		d, e := x.core.applying.OpenSiftApply(ctx, editTarget(t))
 		if e != nil {
 			return ActionDraft{}, e
 		}
@@ -129,7 +134,7 @@ func prepareConfiguration(x *ExplorerService, id string, t ai.ReviewTarget, in A
 	var token *string
 	var expires time.Time
 	var revoke func(string)
-	var yaml, server string
+	var yaml, server, before, desired string
 	var check ai.ConfigurationCheck
 	switch {
 	case q.Action == "edit" && in.Edit != nil && in.Edit.DraftID == t.DraftID:
@@ -138,6 +143,7 @@ func prepareConfiguration(x *ExplorerService, id string, t ai.ReviewTarget, in A
 			return out, e
 		}
 		out.Edit, token, expires, revoke = &v, &v.Token, v.ExpiresAt, x.RevokeEdit
+		before, desired = v.BeforeYAML, v.ProposedYAML
 		yaml, server = in.Edit.YAML, v.ServerYAML
 		if server == "" {
 			server = v.ProposedYAML
@@ -152,6 +158,7 @@ func prepareConfiguration(x *ExplorerService, id string, t ai.ReviewTarget, in A
 			return out, nil
 		}
 		out.Apply, token, expires, revoke = &v, &v.Token, v.ExpiresAt, x.RevokeApply
+		desired = v.ProposedYAML
 		yaml, server = in.Apply.YAML, v.ServerYAML
 		check.Ownership = v.SiftOwnership()
 	case q.Action == "create" && in.Create != nil && in.Create.DraftID == t.DraftID:
@@ -163,6 +170,7 @@ func prepareConfiguration(x *ExplorerService, id string, t ai.ReviewTarget, in A
 			return out, e
 		}
 		out.Create, token, expires, revoke = &v, &v.Token, v.ExpiresAt, x.RevokeCreate
+		desired = v.ProposedYAML
 		yaml, server = in.Create.YAML, v.ServerYAML
 	default:
 		return out, invalidAction
@@ -173,6 +181,10 @@ func prepareConfiguration(x *ExplorerService, id string, t ai.ReviewTarget, in A
 	if err != nil {
 		revoke(raw)
 		return ActionPreview{}, err
+	}
+	if !operation.SiftAdmittedIntent(before, desired, server) {
+		// Approval still authorizes the reviewed server result. Do not infer the intended effect.
+		check.Fields = [32]byte{}
 	}
 	handle, err := bind(ai.NativeReview{Action: q.Action, DraftID: t.DraftID, Token: raw, InputChanged: sha256.Sum256([]byte(yaml)) != t.Suggested, ExpiresAt: expires, Comparison: check, Revoke: func() { revoke(raw) }})
 	if err != nil {
@@ -197,6 +209,10 @@ func (a actionObserver) configuration(ctx context.Context, t ai.ReviewTarget, r 
 	}
 	if ref != t.Resource {
 		return out, invalidAction
+	}
+	if r.Comparison.Fields == ([32]byte{}) {
+		out.Detail = "admission changed the requested fields"
+		return out, nil
 	}
 	if !time.Now().Before(r.Comparison.ExpiresAt) {
 		return out, invalidAction

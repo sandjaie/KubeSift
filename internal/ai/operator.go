@@ -358,6 +358,14 @@ func newPlan(k PlanKey, prior *PlanView, target ReviewTarget) *PlanView {
 	return v
 }
 
+func (t ReviewTarget) actionKey() string {
+	r := t.Resource
+	if t.Proposal.Action == "create" {
+		return "create/" + r.APIVersion + "/" + r.Kind + "/" + r.Namespace + "/" + r.Name
+	}
+	return t.Proposal.Action + "/" + r.UID
+}
+
 func (w *agentWorker) propose(q Proposal, remaining *int) ([]byte, error) {
 	ref, err := w.run.ActionRef(q.Ref)
 	if q.Action == "create" {
@@ -377,14 +385,11 @@ func (w *agentWorker) propose(q Proposal, remaining *int) ([]byte, error) {
 	if !q.Configuration() && !operation.SupportsWorkloadAction(q.Action, ref) {
 		return []byte(`{"state":"unsupported operation for this workload"}`), nil
 	}
-	key := q.Action + "/" + ref.UID
-	if q.Action == "create" {
-		key += q.APIVersion + "/" + q.Kind + "/" + q.Namespace + "/" + q.Name
-	}
+	target := ReviewTarget{Plural: w.run.ActionPlural(q.Ref), Proposal: q, Scope: w.q.Scope, Resource: ref}
+	key := target.actionKey()
 	if w.rejected[key] {
 		return []byte(`{"state":"already rejected"}`), nil
 	}
-	target := ReviewTarget{Plural: w.run.ActionPlural(q.Ref), Proposal: q, Scope: w.q.Scope, Resource: ref}
 	d := &decision{worker: w, target: target, ready: make(chan Receipt, 1)}
 	k := PlanKey{ThreadID: w.q.ThreadID, RequestID: w.id, StepID: model.ID(), Revision: 1}
 	if err := w.update(func(t *thread, r *record, v *Turn) {

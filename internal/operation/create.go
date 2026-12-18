@@ -29,6 +29,12 @@ func NewCreateService(connections *connection.Manager, reader *kube.Service, coo
 }
 
 func (s *CreateService) OpenCreate(ctx context.Context, ref model.ConnectionRef, namespace string) (CreateDraft, error) {
+	return s.openCreate(ctx, ref, namespace, false)
+}
+func (s *CreateService) OpenSiftCreate(ctx context.Context, ref model.ConnectionRef, namespace string) (CreateDraft, error) {
+	return s.openCreate(ctx, ref, namespace, true)
+}
+func (s *CreateService) openCreate(ctx context.Context, ref model.ConnectionRef, namespace string, sift bool) (CreateDraft, error) {
 	if namespace != "" && len(validation.IsDNS1123Label(namespace)) != 0 {
 		return CreateDraft{}, model.Fail("invalid", "Select a namespace or cluster scope")
 	}
@@ -40,7 +46,7 @@ func (s *CreateService) OpenCreate(ctx context.Context, ref model.ConnectionRef,
 		return CreateDraft{}, model.Fail("capacity", "Cluster context name exceeds the display limit")
 	}
 	draft := CreateDraft{ID: model.ID(), Connection: ref, Cluster: cluster, Namespace: namespace}
-	if err := s.coordinator.storeDraft(ctx, draft.ID, operationDraft{action: "create", connection: ref, cluster: cluster}); err != nil {
+	if err := s.coordinator.storeDraft(ctx, draft.ID, operationDraft{sift: sift, action: "create", connection: ref, cluster: cluster}); err != nil {
 		return CreateDraft{}, err
 	}
 	return draft, nil
@@ -99,7 +105,7 @@ func (s *CreateService) prepareCreate(ctx context.Context, req CreateRequest, si
 		return CreatePreview{}, err
 	}
 	defer release()
-	draft, err := c.reviseDraft("create", req.DraftID)
+	draft, err := c.reviseDraft("create", req.DraftID, sift)
 	if err != nil {
 		return CreatePreview{}, err
 	}

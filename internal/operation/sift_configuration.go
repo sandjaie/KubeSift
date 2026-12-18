@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -173,4 +174,55 @@ func SiftMatches(capture kube.EditCapture, digest, ownership [32]byte, apply boo
 		return false
 	}
 	return !apply || ownership != ([32]byte{}) && ownershipFingerprint(capture.ObjectJSON, capture.Target.Ref().APIVersion) == ownership
+}
+
+// Compare the normalized local document with admission before retaining the
+// server fingerprint. Only a full edit expresses removal by omission here.
+// Sparse Apply also checks the admitted manager field set on the fresh read.
+func SiftAdmittedIntent(before, desired, server string) bool {
+	if desired == server {
+		return true
+	}
+	want, e := parseEditYAML(desired)
+	if e != nil {
+		return false
+	}
+	got, e := parseEditYAML(server)
+	if e != nil {
+		return false
+	}
+	var old map[string]any
+	if before != "" {
+		old, e = parseEditYAML(before)
+		if e != nil {
+			return false
+		}
+	}
+	return matchesIntent(old, want, got)
+}
+
+func matchesIntent(before, want, got map[string]any) bool {
+	for key := range before {
+		if _, kept := want[key]; !kept {
+			if _, restored := got[key]; restored {
+				return false
+			}
+		}
+	}
+	for key, value := range want {
+		actual, present := got[key]
+		if !present {
+			return false
+		}
+		if fields, ok := value.(map[string]any); ok {
+			prior, _ := before[key].(map[string]any)
+			current, ok := actual.(map[string]any)
+			if !ok || !matchesIntent(prior, fields, current) {
+				return false
+			}
+		} else if !reflect.DeepEqual(value, actual) {
+			return false
+		}
+	}
+	return true
 }

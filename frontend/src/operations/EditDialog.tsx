@@ -58,7 +58,7 @@ export function EditDialog({
   onSuspend: () => void;
   onCancelClose: () => void;
   onClose: () => void;
-  onConfirm: (token: string, draftID: string, reviewedServerYAML?: string) => void;
+  onConfirm: (token: string, draftID: string, reviewedServerYAML?: string, localDraft?: string) => void;
 }) {
   const [requestTarget, setRequestTarget] = useState({ target });
   const [draft, setDraft] = useState<EditDraft | ApplyDraft>();
@@ -179,7 +179,8 @@ export function EditDialog({
   function submit() {
     if (!draft || !preview || !available || !canConfirmEdit(preview, draft.target, Date.now()) || !owner.claim(preview.token)) return;
     claimed.current = true;
-    if (apply) onConfirm(preview.token, draft.id, preview.serverYAML);
+    if (adapter) onConfirm(preview.token, draft.id, preview.serverYAML, text);
+    else if (apply) onConfirm(preview.token, draft.id, preview.serverYAML);
     else onConfirm(preview.token, draft.id);
   }
   function cancel() {

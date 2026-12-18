@@ -75,7 +75,7 @@ func TestExcerptConsent(t *testing.T) {
 						return sse(call("excerpt", "request_excerpt", args)), nil
 					case 3:
 						if mode == "decline" {
-							return sse(call("again", "request_excerpt", args)), nil
+							return sse(call("again", "request_excerpt", strings.Replace(args, `"last":3`, `"last":7`, 1))), nil
 						}
 						return sse(call("check", "inspect", `{"ref":"selected","section":"overview"}`)), nil
 					case 4:

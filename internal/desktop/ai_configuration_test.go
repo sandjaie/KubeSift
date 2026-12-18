@@ -69,6 +69,9 @@ func TestSiftConfiguration(t *testing.T) {
 		t.Fatal("lost original draft")
 	}
 	input := ActionInput{Edit: &operation.EditRequest{DraftID: d.Edit.ID, YAML: strings.Replace(d.Suggested, "suggested", privateMarker, 1)}}
+	if pv, err := x.PrepareEdit("manual-edit", *input.Edit); err == nil || pv.Token != "" {
+		t.Error("Sift edit accepted as manual")
+	}
 	preview, e := prepareConfiguration(x, "prepare", target, input, bind)
 	if e != nil || preview.Edit.Token != "handle" || !review.InputChanged {
 		t.Fatal("review", e)
@@ -83,6 +86,9 @@ func TestSiftConfiguration(t *testing.T) {
 	}
 	target.Proposal.Action = "apply"
 	d = open()
+	if pv, err := x.PrepareApply("manual-apply", operation.ApplyRequest{DraftID: d.id(), YAML: d.Suggested}); err == nil || pv.Token != "" {
+		t.Error("Sift apply accepted as manual")
+	}
 	if _, e := prepareConfiguration(x, "force", target, ActionInput{Apply: &operation.ApplyRequest{DraftID: d.Apply.ID, YAML: d.Suggested, TakeOwnership: true}}, bind); e == nil {
 		t.Fatal("force without matching conflict")
 	}
@@ -100,6 +106,9 @@ func TestSiftConfiguration(t *testing.T) {
 		t.Fatal("changed name admitted")
 	}
 	in.Create.YAML = d.Suggested
+	if pv, err := x.PrepareCreate("manual-create", *in.Create); err == nil || pv.Token != "" {
+		t.Error("Sift create accepted as manual")
+	}
 	if _, e = prepareConfiguration(x, "create", target, in, bind); e != nil {
 		t.Fatal(e)
 	}
