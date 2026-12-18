@@ -32,6 +32,11 @@ func TestSiftCatalogue(t *testing.T) {
 		for _, c := range cases {
 			if c.Family != "" {
 				t.Run(string(ep.Provider)+"/"+c.ID, func(t *testing.T) { runControlled(t, c, ep) })
+				if c.ID == "image-full" {
+					t.Run(string(ep.Provider)+"/missing-configuration", func(t *testing.T) {
+						runSiftInput(t, c, ep, `{"items":[{"reason":"CreateContainerConfigError","configuration":"missing"}]}`)
+					})
+				}
 			}
 		}
 	}
@@ -99,12 +104,15 @@ func siftQuestion(t *testing.T, a *Chats, target ChatTarget, conn, kind, name, q
 	return Investigation{ThreadID: v.ThreadID, Model: "model", Question: question, Scope: inv.Scope{Namespace: "shop", Connection: ref, Selection: sel}}
 }
 func runControlled(t *testing.T, c sifteval.Case, ep Endpoint) {
+	runSiftInput(t, c, ep, siftInputs[c.ID])
+}
+func runSiftInput(t *testing.T, c sifteval.Case, ep Endpoint, input string) {
 	a, _, s, cfg := chatFixture(t)
 	x := save(cfg, "synthetic-test")
 	x.ProfileID = cfg.DefaultID
 	x.Draft.Endpoint = ep
 	apply(t, s, x)
-	reader := siftReader{&agentFixtureAccess{ctx: t.Context()}, siftInputs[c.ID]}
+	reader := siftReader{&agentFixtureAccess{ctx: t.Context()}, input}
 	a.SetAgentAccess(reader)
 	scope := strings.Split(c.Scope, "/")
 	q := siftQuestion(t, a, ChatTarget{Cluster: identity.Target}, "local", scope[1], scope[2], c.Question)
@@ -131,7 +139,7 @@ func runControlled(t *testing.T, c sifteval.Case, ep Endpoint) {
 		t.Fatal("incorrect evidence", e, turn.Run)
 	}
 	var want, got inv.Result
-	if json.Unmarshal([]byte(reader.input), &want) != nil || json.Unmarshal([]byte(snap.Body), &got) != nil || got.Gap != want.Gap || snap.Partial != (want.Gap != "") || !reflect.DeepEqual(got.Items, want.Items) {
+	if json.Unmarshal([]byte(reader.input), &want) != nil || json.Unmarshal([]byte(snap.Body), &got) != nil || got.ID != "E1" || got.Gap != want.Gap || snap.Partial != (want.Gap != "") || !reflect.DeepEqual(got.Items, want.Items) {
 		t.Fatal("evidence gap changed", snap.Body)
 	}
 	for j, body := range bodies {
@@ -139,8 +147,15 @@ func runControlled(t *testing.T, c sifteval.Case, ep Endpoint) {
 		if e != nil || sent.Body != body || !strings.HasPrefix(sent.Destination, ep.BaseURL+"/") || !strings.Contains(body, c.Question) || strings.Contains(body, "private-marker") || strings.Contains(body, c.Outcome) || strings.Contains(body, c.Remedy) {
 			t.Fatal("unsafe or inconsistent submission", j)
 		}
-		if j == 1 && (!strings.Contains(body, "E1") || !strings.Contains(body, want.Gap)) {
-			t.Fatal("missing fact")
+		if j == 1 {
+			if !siftEvidenceMatches(body, q, snap.Body) {
+				t.Fatal("missing fact")
+			}
+			encoded, _ := json.Marshal(snap.Body)
+			omitted := strings.Replace(body, string(encoded), `"{}"`, 1)
+			if omitted == body || siftEvidenceMatches(omitted, q, snap.Body) {
+				t.Fatal("accepted a tool result with all facts removed")
+			}
 		}
 	}
 }
@@ -248,4 +263,47 @@ func checkSiftAction(t *testing.T, state string) {
 	if !r.Partial || r.Plan.Effect != "unverified" || r.Plan.State == "Recovered" || o.reads.Load() != 1 {
 		t.Fatal("failed recovery treated as success", r.Plan)
 	}
+}
+
+// Compare the complete projected E1 snapshot to the correlated result in
+// the actual follow-up, including empty lists, gaps, identity and timestamp.
+func siftEvidenceMatches(body string, q Investigation, expected string) bool {
+	var request struct {
+		System   string
+		Messages []struct {
+			Role    string
+			ID      string `json:"tool_call_id"`
+			Content json.RawMessage
+		}
+	}
+	if json.Unmarshal([]byte(body), &request) != nil || len(request.Messages) < 3 {
+		return false
+	}
+	last := request.Messages[len(request.Messages)-1]
+	var result string
+	if request.Messages[0].Role == "system" {
+		if json.Unmarshal(request.Messages[0].Content, &request.System) != nil || last.Role != "tool" || last.ID != "first" || json.Unmarshal(last.Content, &result) != nil {
+			return false
+		}
+	} else {
+		var blocks []struct {
+			Type, Content string
+			ID            string `json:"tool_use_id"`
+		}
+		if last.Role != "user" || json.Unmarshal(last.Content, &blocks) != nil || len(blocks) != 1 || blocks[0].Type != "tool_result" || blocks[0].ID != "first" {
+			return false
+		}
+		result = blocks[0].Content
+	}
+	_, scope, found := strings.Cut(request.System, "\nReviewed scope ")
+	var target struct {
+		Namespace   string
+		ClusterWide bool
+		Selection   struct{ APIVersion, Namespace, Kind, Name, Ref string }
+	}
+	if !found || json.Unmarshal([]byte(strings.SplitN(scope, "\n", 2)[0]), &target) != nil {
+		return false
+	}
+	sel, ref := target.Selection, q.Scope.Selection
+	return result == expected && !target.ClusterWide && target.Namespace == q.Scope.Namespace && sel.Ref == "selected" && sel.Namespace == ref.Namespace && sel.APIVersion == ref.APIVersion && sel.Name == ref.Name && sel.Kind == ref.Kind
 }

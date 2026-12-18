@@ -9,6 +9,9 @@ package ai
 import (
 	"bytes"
 	"context"
+	inv "github.com/sandjaie/KubeSift/internal/investigation"
+	"github.com/sandjaie/KubeSift/internal/kube"
+	"github.com/sandjaie/KubeSift/internal/model"
 	"github.com/sandjaie/KubeSift/tests/sifteval"
 	"io"
 	"net/http"
@@ -34,14 +37,19 @@ func TestEvaluationRounds(t *testing.T) {
 	s, _, _ := fixture(t)
 	ep := Endpoint{"openai", "https://api.openai.com", "bearer"}
 	b := binding{endpoint: ep}
-	ctx := withEvalDepth(t.Context(), "quick")
+	conn := model.ConnectionRef{ID: "local", Generation: 1}
+	sel := kube.ResourceRef{APIVersion: "v1", Kind: "Pod", Namespace: "shop", Name: "test", UID: "uid-local", Connection: conn}
+	scope := inv.Scope{Connection: conn, Namespace: "shop", Selection: &sel}
+	roundGuard.config.Target = reviewedTarget{SourceID: identity.SourceID, Context: identity.Context, Fingerprint: identity.Fingerprint, Namespace: "shop", APIVersion: "v1", Kind: "Pod", Name: "test", UID: "uid-local"}
+	bound := withEvalTarget(withEvalDepth(t.Context(), "quick"), identity, scope)
+	ctx := bound
 	sends := 0
 	var expected []byte
 	var response string
 	s.transport = transport(func(r *http.Request) (*http.Response, error) {
 		sends++
 		body, _ := io.ReadAll(r.Body)
-		if !bytes.Equal(body, expected) || bytes.Contains(body, []byte("answer-key")) || budget.Balance().Pending == 0 {
+		if !bytes.Equal(body, expected) || bytes.Contains(body, []byte("answer-key")) || roundGuard.budget.Balance().Pending == 0 {
 			t.Error("unchecked transmission")
 		}
 		if response == "cancel" {
@@ -52,6 +60,7 @@ func TestEvaluationRounds(t *testing.T) {
 	run := func(mode roundMode, reply string, alter func(*prepared)) error {
 		req := modelRound{Model: evalModel, Mode: mode, Messages: []message{{"user", "synthetic"}}}
 		if mode != roundText {
+			req.System = "Synthetic\nReviewed scope " + `{"namespace":"shop","selection":{"ref":"selected","apiVersion":"v1","kind":"Pod","name":"test","namespace":"shop"}}`
 			req.Tools = []toolSpec{{Name: "inspect", Schema: []byte("{}")}}
 		}
 		p, e := (codec{"openai"}).encode(ep, req)
@@ -69,6 +78,110 @@ func TestEvaluationRounds(t *testing.T) {
 	complete := func(s string) string {
 		return strings.Replace(s, "data: [DONE]", "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":12,\"completion_tokens\":2}}\n\ndata: [DONE]", 1)
 	}
+	t.Run("unbound target", func(t *testing.T) {
+		saved := roundGuard
+		defer func() { roundGuard = saved }()
+		roundGuard = &evaluation{config: saved.config, synthetic: true, budget: startEvaluationLedger(t)}
+		defer func() { ctx = bound }()
+		route := saved.config
+		route.Target.Context = "kind-dev-local-a"
+		if !route.validTarget() {
+			t.Fatal("invalid approved selection")
+		}
+		route.Target.Context = "kind-dev-local-b"
+		if route.validTarget() {
+			t.Fatal("approved selection on wrong cluster")
+		}
+		route.Run = "inventory"
+		route.Target = reviewedTarget{Context: "kind-dev-local-b", Namespace: "billing", SourceID: "fixture", Fingerprint: "fp"}
+		if !route.validTarget() {
+			t.Fatal("invalid inventory target")
+		}
+		route.Target.UID = "unexpected"
+		if route.validTarget() {
+			t.Fatal("selected inventory target")
+		}
+		other := identity
+		other.Context = "kind-dev-local-b"
+		otherSource := identity
+		otherSource.Fingerprint = "different"
+		replacement := sel
+		replacement.UID = "replacement"
+		changed := scope
+		changed.Selection = &replacement
+		depth := withEvalDepth(t.Context(), "quick")
+		for _, bad := range []context.Context{depth, withEvalTarget(depth, other, scope), withEvalTarget(depth, otherSource, scope), withEvalTarget(depth, identity, changed)} {
+			ctx = bad
+			if err := run(roundTools, complete(restartReply(ep, "unexpected")), nil); err == nil || sends != 0 || roundGuard.budget.Balance().Sequence != 0 {
+				t.Fatal("dispatched without approved target")
+			}
+		}
+		ctx = bound
+		if err := run(roundTools, openSuccess, func(p *prepared) { p.body = bytes.ReplaceAll(p.body, []byte("test"), []byte("other")) }); err == nil || sends != 0 {
+			t.Fatal("wire target changed")
+		}
+	})
+	t.Run("interrupt after tool", func(t *testing.T) {
+		saved := roundGuard
+		defer func() { roundGuard = saved }()
+		dir := t.TempDir()
+		if e := os.Chmod(dir, 0700); e != nil {
+			t.Fatal(e)
+		}
+		ledger, e := sifteval.OpenBudget(dir, 1, sifteval.Balance{Initial: true})
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer ledger.Close()
+		roundGuard = &evaluation{config: saved.config, synthetic: true, budget: ledger}
+		a, _, svc, cfg := chatFixture(t)
+		x := save(cfg, "synthetic-test")
+		x.ProfileID = cfg.DefaultID
+		x.Draft.Endpoint = ep
+		apply(t, svc, x)
+		reader := siftReader{&agentFixtureAccess{ctx: t.Context()}, siftInputs["image-full"]}
+		a.SetAgentAccess(reader)
+		q := siftQuestion(t, a, ChatTarget{Cluster: identity.Target}, "local", "Pod", "test", "Inspect this selection")
+		q.Model = evalModel
+		started := make(chan struct{})
+		svc.transport = transport(func(r *http.Request) (*http.Response, error) {
+			if ledger.Balance().Sequence == 1 {
+				return sse(complete(restartReply(ep, ""))), nil
+			}
+			res := sse("")
+			res.Body = interruptedEvaluationBody(r.Context(), started)
+			return res, nil
+		})
+		input := turnInput(a, q)
+		input.Depth = "quick"
+		runTurn(t, a, input)
+		select {
+		case <-started:
+		case <-time.After(5 * time.Second):
+			t.Fatal("second stream never started")
+		}
+		a.Close()
+		prior := sifteval.Balance{Sequence: 2, Settled: 18, Pending: 318432}
+		if reader.reads.Load() != 1 || ledger.Balance() != prior {
+			t.Fatal("lost interrupted round", ledger.Balance())
+		}
+		if e := ledger.Close(); e != nil {
+			t.Fatal(e)
+		}
+		reopened, e := sifteval.OpenBudget(dir, 1, prior)
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer reopened.Close()
+		roundGuard.budget = reopened
+		if err := run(roundTools, restartReply(ep, "unreported"), nil); err != nil {
+			t.Fatal(err)
+		}
+		if got := reopened.Balance(); got.Sequence != 3 || got.Settled != 18 || got.Pending != 2*318432 {
+			t.Fatal("exposure lost across restart", got)
+		}
+		sends = 0
+	})
 	t.Run("turn and follow-up", func(t *testing.T) {
 		g := roundGuard
 		defer func() { roundGuard = g }()
@@ -157,7 +270,7 @@ func TestEvaluationRounds(t *testing.T) {
 	if v := budget.Balance(); v.Sequence != 7 || v.Pending != 3*318432 || sends != 7 {
 		t.Fatal(v, sends)
 	}
-	ctx = withEvalDepth(t.Context(), "quick")
+	ctx = bound
 	roundGuard.config.Depth = "quick"
 	for j := 0; j < 12; j++ {
 		before := sends
@@ -182,4 +295,21 @@ func startEvaluationLedger(t *testing.T) *sifteval.Budget {
 	}
 	t.Cleanup(func() { b.Close() })
 	return b
+}
+
+// Block after the decoder consumes a partial usage frame. Closing the chat
+// must cancel the real request context and release this stream.
+func interruptedEvaluationBody(ctx context.Context, started chan struct{}) io.ReadCloser {
+	r, w := io.Pipe()
+	go func() {
+		defer w.Close()
+		_, err := io.WriteString(w, "data: "+`{"choices":[{"index":0,"delta":{"content":"partial"}}],"usage":{"prompt_tokens":12}}`+"\n\n")
+		if err != nil {
+			return
+		}
+		close(started)
+		<-ctx.Done()
+		_ = w.CloseWithError(ctx.Err())
+	}()
+	return r
 }

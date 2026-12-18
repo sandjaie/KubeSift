@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"github.com/sandjaie/KubeSift/tests/sifteval"
 	"os"
 	"path/filepath"
@@ -28,10 +29,17 @@ const maxCompletion = 4096
 
 var paused = errors.New("Evaluation paused before further submissions.")
 
+// Compare locally. The native source fingerprint and UID never belong in
+// a provider message or in the spending record.
+type reviewedTarget struct {
+	SourceID, Context, Fingerprint         string
+	Namespace, APIVersion, Kind, Name, UID string
+}
 type permit struct {
-	Run, Model, Depth, Date, Namespace string
-	InputRate, OutputRate              int64
-	Prior                              sifteval.Balance
+	Target                  reviewedTarget
+	Run, Model, Depth, Date string
+	InputRate, OutputRate   int64
+	Prior                   sifteval.Balance
 }
 type evaluation struct {
 	config    permit
@@ -41,6 +49,30 @@ type evaluation struct {
 
 var roundGuard = loadEvaluation()
 
+func (p permit) validTarget() bool {
+	t := p.Target
+	if t.SourceID == "" || t.Fingerprint == "" || t.Namespace == "" {
+		return false
+	}
+	if p.Run == "inventory" {
+		return t.Context == "kind-dev-local-b" && t.Namespace == "billing" && t.Name == "" && t.UID == "" && t.Kind == "" && t.APIVersion == ""
+	}
+	return t.Context == "kind-dev-local-a" && t.UID != "" && t.Name != "" && t.Kind != "" && t.APIVersion != ""
+}
+
+type evalTarget struct{}
+
+func withEvalTarget(ctx context.Context, id Identity, scope inv.Scope) context.Context {
+	t := reviewedTarget{SourceID: id.SourceID, Context: id.Context, Fingerprint: id.Fingerprint, Namespace: scope.Namespace}
+	if ref := scope.Selection; ref != nil {
+		t.APIVersion, t.Kind, t.Name, t.UID = ref.APIVersion, ref.Kind, ref.Name, ref.UID
+	}
+	if scope.ClusterWide || scope.Validate() != nil {
+		t = reviewedTarget{}
+	}
+	return context.WithValue(ctx, evalTarget{}, t)
+}
+
 func readPermit() (permit, error) {
 	var p permit
 	file := filepath.Join(evalDir, "permit.json")
@@ -49,7 +81,7 @@ func readPermit() (permit, error) {
 		return p, paused
 	}
 	raw, e := os.ReadFile(file)
-	if e != nil || json.Unmarshal(raw, &p) != nil || p.Run == "" || p.Namespace == "" || p.Model != evalModel || p.InputRate != 750000 || p.OutputRate != 4500000 || p.Date != time.Now().UTC().Format(time.DateOnly) {
+	if e != nil || json.Unmarshal(raw, &p) != nil || p.Run == "" || !p.validTarget() || p.Model != evalModel || p.InputRate != 750000 || p.OutputRate != 4500000 || p.Date != time.Now().UTC().Format(time.DateOnly) {
 		return permit{}, paused
 	}
 	return p, nil
@@ -90,7 +122,7 @@ func reserveRound(ctx context.Context, p prepared, mode roundMode) (sifteval.Tic
 		return none, paused
 	}
 	cfg := roundGuard.config
-	if !roundGuard.synthetic {
+	if !testing.Testing() || !roundGuard.synthetic {
 		current, e := readPermit()
 		if e != nil || current != cfg {
 			return none, paused
@@ -120,17 +152,30 @@ func reserveRound(ctx context.Context, p prepared, mode roundMode) (sifteval.Tic
 	if json.Unmarshal(p.body, &body) != nil || body.Model != evalModel || !body.Stream || !body.Options.Include || body.Limit != maxCompletion || len(body.Messages) == 0 {
 		return none, paused
 	}
-	if !roundGuard.synthetic {
+	if mode == roundText {
+		if !testing.Testing() || !roundGuard.synthetic {
+			return none, paused
+		}
+	} else {
+		target, ok := ctx.Value(evalTarget{}).(reviewedTarget)
+		if !ok || target != cfg.Target || target.Namespace == "" {
+			return none, paused
+		}
 		var system string
 		if body.Messages[0].Role != "system" || json.Unmarshal(body.Messages[0].Content, &system) != nil {
 			return none, paused
 		}
 		_, scope, found := strings.Cut(system, "\nReviewed scope ")
 		var checked struct {
+			Selection   *struct{ Ref, APIVersion, Namespace, Kind, Name string }
 			Namespace   string
 			ClusterWide bool
 		}
-		if !found || json.Unmarshal([]byte(strings.SplitN(scope, "\n", 2)[0]), &checked) != nil || checked.ClusterWide || checked.Namespace != cfg.Namespace {
+		if !found || json.Unmarshal([]byte(strings.SplitN(scope, "\n", 2)[0]), &checked) != nil || checked.ClusterWide || checked.Namespace != target.Namespace {
+			return none, paused
+		}
+		sel := checked.Selection
+		if (sel == nil) != (target.UID == "") || sel != nil && (sel.Ref != "selected" || sel.Name != target.Name || sel.Kind != target.Kind || sel.APIVersion != target.APIVersion || sel.Namespace != target.Namespace) {
 			return none, paused
 		}
 	}

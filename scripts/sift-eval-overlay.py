@@ -35,7 +35,7 @@ def generate():
     for name, (anchor, extra) in changes.items():
         src = (AI / name).read_text()
         if name == "agent_run.go":
-            updated = anchor.replace("w.ctx", "withEvalDepth(w.ctx, l.depth)")
+            updated = anchor.replace("w.ctx", "withEvalTarget(withEvalDepth(w.ctx, l.depth), b.identity, w.q.Scope)")
         elif name == "chat_transport.go":
             updated = """ticket, blocked := reserveRound(ctx, p, mode)
             if blocked != nil { return modelReply{}, blocked }

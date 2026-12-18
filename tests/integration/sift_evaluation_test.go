@@ -20,10 +20,12 @@ import (
 	rbac "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	meta "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/fake"
 	"k8s.io/client-go/rest"
+	clienttest "k8s.io/client-go/testing"
 	"k8s.io/client-go/tools/clientcmd"
 	"net/http"
 	"net/url"
@@ -77,6 +79,34 @@ func TestSiftFixtureSafety(t *testing.T) {
 	}
 }
 
+func TestSiftReplacedBeforeObservation(t *testing.T) {
+	ns := &core.Namespace{ObjectMeta: meta.ObjectMeta{Name: "sift-test", UID: "owner", Labels: map[string]string{ownerLabel: "sift-test"}}}
+	c := fake.NewClientset(ns)
+	// The object acknowledged at create vanishes before the first read.
+	c.PrependReactor("create", "deployments", func(a clienttest.Action) (bool, runtime.Object, error) {
+		d := a.(clienttest.CreateAction).GetObject().(*apps.Deployment).DeepCopy()
+		d.UID = "created"
+		return true, d, nil
+	})
+	c.PrependReactor("get", "deployments", func(a clienttest.Action) (bool, runtime.Object, error) {
+		one := int32(1)
+		return true, &apps.Deployment{ObjectMeta: meta.ObjectMeta{UID: "replacement", Name: "restore", Namespace: ns.Name}, Spec: apps.DeploymentSpec{Replicas: &one}, Status: apps.DeploymentStatus{ReadyReplicas: 1, AvailableReplicas: 1}}, nil
+	})
+	i := &incident{id: "restore", client: c, ns: ns.Name, uid: ns.UID}
+	i.install(t, t.Context())
+	if _, err := i.observe(t.Context()); err == nil {
+		t.Fatal("accepted a replacement as the original healthy restore target")
+	}
+	if i.cleanup(t.Context()) == nil {
+		t.Fatal("deleted namespace containing a replacement")
+	}
+	for _, a := range c.Actions() {
+		if a.GetSubresource() == "scale" || a.GetVerb() == "delete" {
+			t.Fatal("unexpected scale")
+		}
+	}
+}
+
 func TestSiftTargetIdentity(t *testing.T) {
 	before := snapshot{UID: "dep", ServiceUID: "service", IngressUID: "ingress"}
 	if !before.sameTarget(before) {
@@ -119,6 +149,7 @@ type incident struct {
 	ns, id, contextName, dir string
 	uid                      types.UID
 	seen                     types.UID
+	children                 map[string]types.UID
 	limited                  bool
 }
 
@@ -194,6 +225,72 @@ func (i *incident) createNamespace(ctx context.Context) error {
 	}
 	return nil
 }
+
+// Record each server-assigned UID before accepting a read. A failed create
+// or a crash in the create/record gap leaves an unclaimed child, so cleanup
+// must refuse to cascade to it.
+func (i *incident) pin(t *testing.T, kind string, obj meta.Object) {
+	t.Helper()
+	if obj.GetUID() == "" {
+		t.Fatal("missing created UID")
+	}
+	if i.children == nil {
+		i.children = map[string]types.UID{}
+	}
+	i.children[kind] = obj.GetUID()
+	if i.dir != "" {
+		i.record(t, kind, obj.GetUID())
+	}
+}
+
+func (i *incident) checkChildren(ctx context.Context) error {
+	c, ns := i.client, i.ns
+	getters := map[string]func() (meta.Object, error){}
+	opts := meta.GetOptions{}
+	if i.id == "image-limited" {
+		getters["pod"] = func() (meta.Object, error) { return c.CoreV1().Pods(ns).Get(ctx, "missing-image", opts) }
+	} else {
+		name := "restore"
+		if i.id != "restore" {
+			name = "backend"
+			getters["service"] = func() (meta.Object, error) { return c.CoreV1().Services(ns).Get(ctx, "backend", opts) }
+			if strings.HasPrefix(i.id, "checkout-") {
+				getters["ingress"] = func() (meta.Object, error) { return c.NetworkingV1().Ingresses(ns).Get(ctx, "checkout", opts) }
+			}
+		}
+		getters["deployment"] = func() (meta.Object, error) { return c.AppsV1().Deployments(ns).Get(ctx, name, opts) }
+	}
+	if i.limited {
+		getters["role"] = func() (meta.Object, error) { return c.RbacV1().Roles(ns).Get(ctx, "observer", opts) }
+		getters["binding"] = func() (meta.Object, error) { return c.RbacV1().RoleBindings(ns).Get(ctx, "observer", opts) }
+	}
+	for kind, get := range getters {
+		obj, err := get()
+		if apierrors.IsNotFound(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		uid := i.children[kind]
+		if uid == "" && i.dir != "" {
+			var r struct {
+				Context, Namespace string
+				Observation        types.UID
+			}
+			raw, e := os.ReadFile(filepath.Join(i.dir, kind))
+			if e != nil || json.Unmarshal(raw, &r) != nil || r.Context != i.contextName || r.Namespace != ns {
+				return fmt.Errorf("cannot reconcile %s", kind)
+			}
+			uid = r.Observation
+		}
+		if uid == "" || obj.GetUID() != uid {
+			return fmt.Errorf("foreign %s in owned namespace", kind)
+		}
+	}
+	return nil
+}
+
 func (i *incident) cleanup(ctx context.Context) error {
 	if i.uid == "" || !strings.HasPrefix(i.ns, "sift-") {
 		return fmt.Errorf("missing fixture identity")
@@ -208,6 +305,9 @@ func (i *incident) cleanup(ctx context.Context) error {
 	}
 	if current.UID != i.uid || current.Labels[ownerLabel] != i.ns {
 		return fmt.Errorf("foreign namespace")
+	}
+	if e = i.checkChildren(ctx); e != nil {
+		return e
 	}
 	e = n.Delete(ctx, i.ns, meta.DeleteOptions{Preconditions: &meta.Preconditions{UID: &i.uid}})
 	if e != nil && !apierrors.IsNotFound(e) {
@@ -321,33 +421,38 @@ func (i *incident) install(t *testing.T, ctx context.Context) {
 		p.Spec.Containers[0].Image = "registry.invalid/kubesift/synthetic-missing:1"
 		p.Spec.Containers[0].ImagePullPolicy = core.PullIfNotPresent
 		i.requireOwner(t, ctx)
-		_, e := c.CoreV1().Pods(i.ns).Create(ctx, &p, meta.CreateOptions{})
+		pod, e := c.CoreV1().Pods(i.ns).Create(ctx, &p, meta.CreateOptions{})
 		mustSift(t, e)
+		i.pin(t, "pod", pod)
 		return
 	}
 	deps := c.AppsV1().Deployments(i.ns)
 	if i.id == "restore" {
 		i.requireOwner(t, ctx)
-		_, e := deps.Create(ctx, &dep, meta.CreateOptions{})
+		created, e := deps.Create(ctx, &dep, meta.CreateOptions{})
 		mustSift(t, e)
+		i.pin(t, "deployment", created)
 		return
 	}
 	var svc core.Service
 	siftTemplate(t, "service", &svc)
 	i.requireOwner(t, ctx)
-	_, e := c.CoreV1().Services(i.ns).Create(ctx, &svc, meta.CreateOptions{})
+	service, e := c.CoreV1().Services(i.ns).Create(ctx, &svc, meta.CreateOptions{})
 	mustSift(t, e)
+	i.pin(t, "service", service)
 	dep.Name = "backend"
 	checkout := strings.HasPrefix(i.id, "checkout-")
 	if checkout {
 		var ing network.Ingress
 		siftTemplate(t, "checkout", &ing)
 		i.requireOwner(t, ctx)
-		_, e = c.NetworkingV1().Ingresses(i.ns).Create(ctx, &ing, meta.CreateOptions{})
+		ingress, e := c.NetworkingV1().Ingresses(i.ns).Create(ctx, &ing, meta.CreateOptions{})
 		mustSift(t, e)
+		i.pin(t, "ingress", ingress)
 		i.requireOwner(t, ctx)
 		created, e := deps.Create(ctx, &dep, meta.CreateOptions{})
 		mustSift(t, e)
+		i.pin(t, "deployment", created)
 		for {
 			d, err := deps.Get(ctx, dep.Name, meta.GetOptions{})
 			mustSift(t, err)
@@ -367,7 +472,9 @@ func (i *incident) install(t *testing.T, ctx context.Context) {
 		_, e = deps.Update(ctx, &dep, meta.UpdateOptions{})
 	} else {
 		i.requireOwner(t, ctx)
-		_, e = deps.Create(ctx, &dep, meta.CreateOptions{})
+		created, err := deps.Create(ctx, &dep, meta.CreateOptions{})
+		mustSift(t, err)
+		i.pin(t, "deployment", created)
 	}
 	mustSift(t, e)
 }
@@ -380,12 +487,14 @@ func (i *incident) restrict(t *testing.T, ctx context.Context) {
 	}
 	roles := i.client.RbacV1()
 	i.requireOwner(t, ctx)
-	_, e := roles.Roles(i.ns).Create(ctx, &role, meta.CreateOptions{})
+	createdRole, e := roles.Roles(i.ns).Create(ctx, &role, meta.CreateOptions{})
 	mustSift(t, e)
+	i.pin(t, "role", createdRole)
 	binding := rbac.RoleBinding{ObjectMeta: meta.ObjectMeta{Name: "observer"}, RoleRef: rbac.RoleRef{APIGroup: rbac.GroupName, Kind: "Role", Name: role.Name}, Subjects: []rbac.Subject{{Kind: "User", Name: i.ns, APIGroup: rbac.GroupName}}}
 	i.requireOwner(t, ctx)
-	_, e = roles.RoleBindings(i.ns).Create(ctx, &binding, meta.CreateOptions{})
+	createdBinding, e := roles.RoleBindings(i.ns).Create(ctx, &binding, meta.CreateOptions{})
 	mustSift(t, e)
+	i.pin(t, "binding", createdBinding)
 }
 func (i *incident) verifyGap(t *testing.T) {
 	c := siftClient(t, "a", i.ns)
@@ -425,6 +534,9 @@ func (i *incident) observe(ctx context.Context) (snapshot, error) {
 		if e != nil {
 			return s, e
 		}
+		if i.uid != "" && pod.UID != i.children["pod"] {
+			return s, fmt.Errorf("replaced Pod")
+		}
 		s.UID = pod.UID
 		for _, cs := range pod.Status.ContainerStatuses {
 			if w := cs.State.Waiting; w != nil {
@@ -452,6 +564,9 @@ func (i *incident) observe(ctx context.Context) (snapshot, error) {
 	if e != nil {
 		return s, e
 	}
+	if i.uid != "" && d.UID != i.children["deployment"] {
+		return s, fmt.Errorf("replaced Deployment")
+	}
 	if i.id == "inventory" {
 		list, err := c.AppsV1().Deployments(ns).List(ctx, meta.ListOptions{})
 		if err != nil {
@@ -474,7 +589,7 @@ func (i *incident) observe(ctx context.Context) (snapshot, error) {
 		return s, e
 	}
 	s.ServiceUID = svc.UID
-	if svc.UID == "" || len(svc.Spec.Selector) != 1 || svc.Spec.Selector["app"] != "backend" || len(svc.Spec.Ports) != 1 || svc.Spec.Ports[0].Port != 80 || svc.Spec.Ports[0].TargetPort.IntValue() != 8080 {
+	if svc.UID != i.children["service"] || svc.UID == "" || len(svc.Spec.Selector) != 1 || svc.Spec.Selector["app"] != "backend" || len(svc.Spec.Ports) != 1 || svc.Spec.Ports[0].Port != 80 || svc.Spec.Ports[0].TargetPort.IntValue() != 8080 {
 		return s, fmt.Errorf("incorrect service")
 	}
 	pods, e := c.CoreV1().Pods(ns).List(ctx, meta.ListOptions{LabelSelector: "app=backend"})
@@ -509,7 +624,7 @@ func (i *incident) observe(ctx context.Context) (snapshot, error) {
 		}
 		s.IngressUID = ing.UID
 		b := ing.Spec.DefaultBackend
-		if ing.UID == "" || b == nil || b.Service == nil || b.Service.Name != svc.Name || b.Service.Port.Number != 80 {
+		if ing.UID != i.children["ingress"] || ing.UID == "" || b == nil || b.Service == nil || b.Service.Name != svc.Name || b.Service.Port.Number != 80 {
 			return s, fmt.Errorf("ingress target changed")
 		}
 		sets, e := c.AppsV1().ReplicaSets(ns).List(ctx, meta.ListOptions{})
