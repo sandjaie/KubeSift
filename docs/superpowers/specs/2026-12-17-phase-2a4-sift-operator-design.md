@@ -1,12 +1,12 @@
 # Phase 2A.4 · Sift Operator in Ask AI
 
-17 December 2026 · Proposed design for review · [Roadmap](../../roadmap/roadmap.html#phase-2a4) · [Role map](../../architecture/ai/index.html#roles) · [Review workflow](../../ux/workflows.html#ai-approval)
+Approved 18 December 2026 · [Implementation plan](../plans/2026-12-18-phase-2a4-sift-operator.md) · [Roadmap](../../roadmap/roadmap.html#phase-2a4) · [Role map](../../architecture/ai/index.html#roles) · [Review workflow](../../ux/workflows.html#ai-approval)
 
 ## What changes for the engineer
 
 Ask Sift to diagnose a problem and fix it in the same conversation. The selected model explains its approach before the first change. The engineer reviews one concrete operation at a time. Sift checks the effect, updates the remaining plan and proceeds until it needs another decision or reaches a limit. The engineer can interrupt the work at any point.
 
-The two selected product decisions are full coverage of the application's applicable native operations and a visible, adaptive plan with individual approval for every change. The PR boundaries, review entry point, budget behavior and excerpt limits below are proposed defaults for review.
+The approved design covers the application's applicable native operations and a visible, adaptive plan with individual approval for every change. The implementation plan groups this work into three sequential PRs.
 
 ## A conversation in shop
 
@@ -113,7 +113,7 @@ After an ordinary timeout, **Continue** can propose the remaining steps only aft
 
 ## Independent excerpt review
 
-The model can request a specific log or event excerpt during an investigation, including one with no fixes. Use the [excerpt consent rules](../../security/security-model.html#ai-excerpts). Offer the engineer a bounded selection from the local snapshot. Proposed initial cap per selection is 20 lines and 4 KiB of UTF-8, whichever is reached first. Screen the source before slicing and recheck the exact final submission. Make any truncation visible.
+The model can request a specific log or event excerpt during an investigation, including one with no fixes. Use the [excerpt consent rules](../../security/security-model.html#ai-excerpts). Offer the engineer a bounded selection from the local snapshot. Limit each selection to 20 lines or 4 KiB of UTF-8, whichever is reached first. Screen the source before slicing and recheck the exact final submission. Make any truncation visible.
 
 Show where the text comes from, the target, the exact redacted text, model and destination. **Share for this run** explains that the same text may appear again in subsequent requests in that run. **Decline** continues with permitted metadata and prevents repeat requests for that excerpt. Redaction failure blocks transmission. Changing the content, selection or destination voids the decision. A new run needs new consent. Keep raw text, approved snippets and any echo out of ordinary replay, logs and diagnostics. No action approval grants sharing rights.
 
