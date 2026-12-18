@@ -5,7 +5,8 @@ Updated 2026-12-18. Current integration branch is `develop`.
 ## Phase 2A.5 · Compatibility and release readiness
 
 - [Approved design](../../docs/superpowers/specs/2026-12-18-phase-2a5-sift-evaluation-design.md) · [Implementation plan](../../docs/superpowers/plans/2026-12-18-phase-2a5-sift-evaluation.md) · [Sequence](../../docs/roadmap/roadmap.html#phase-2a5).
-- Next is 2A.5-1, Tasks 1–6, starting with the incident catalogue and scorecard. Separate sessions cover 2A.5-2 (Tasks 7–9) and 2A.5-3 (Tasks 10–12). Implementation and paid testing have not started. The estimated OpenAI ceilings are cumulative at USD 4, 8 and 10, including outstanding reservations.
+- 2A.5-1 recorded the [first guarded result](../../docs/superpowers/validation/phase-2a5.html#baseline). The direct app reported a missing key before dispatch. Live scoring and recovery remain incomplete. The [private ledger handoff](../../docs/superpowers/validation/phase-2a5.html#budget) is sequence 0 with USD 0 settled and 0 pending. Do not initialize again. Cumulative limits remain USD 4, 8 and 10.
+- Pending independent review and merge. Tasks 7–9 and 10–12 belong to separate sessions.
 
 ## Phase 2A.4 · Sift Operator
 

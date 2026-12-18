@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sift evaluation · KubeSift</title>
+    <link rel="stylesheet" href="../../assets/planning.css" />
+    <script src="../../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a
+      ><a class="mark" href="../../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Planning</span></a>
+      <h2>Index</h2>
+      <a href="../../index.html">Planning index</a>
+      <h2>Product</h2>
+      <a href="../../product/requirements.html">Requirements</a><a href="../../product/feature-matrix.html">Capabilities</a>
+      <h2>Architecture</h2>
+      <a href="../../architecture/overview.html">Overview</a><a href="../../architecture/decisions.html">Decisions</a>
+      <h2>Safeguards</h2>
+      <a href="../../security/security-model.html">Security and AI</a>
+      <h2>Delivery</h2>
+      <a href="../../roadmap/roadmap.html">Roadmap</a><a href="../../ux/workflows.html">UX workflows</a
+      ><a href="../../ux/mocks/index.html">Mockups</a>
+      <h2>Engineering</h2>
+      <a href="../../engineering/engineering.html">Playbook</a><a href="../../engineering/local-development.html">Local development</a
+      ><a href="../../engineering/toolchain.html">Toolchain</a
+      ><a href="../../engineering/kubernetes-development.html">Kubernetes references</a>
+      <h2>Superpowers</h2>
+      <a href="../index.html">Overview</a><a href="../specs/index.html">Specs</a><a href="../plans/README.html">Plans</a
+      ><a href="index.html" aria-current="page">Validation</a><a href="../evidence/index.html">Evidence</a>
+    </aside>
+    <header>
+      <a href="../../index.html">KubeSift / Planning</a>
+      <h1>Sift evaluation</h1>
+      <p>Phase 2A.5 · First direct macOS baseline · 18 December 2026</p>
+    </header>
+    <main id="content">
+      <p>
+        <a href="../specs/2026-12-18-phase-2a5-sift-evaluation-design.md">Design and scorecard</a> ·
+        <a href="../plans/2026-12-18-phase-2a5-sift-evaluation.md">Plan</a> · <a href="phase-2a3-1.html">Earlier checks</a>
+      </p>
+      <p>
+        <strong>Live baseline incomplete.</strong> The signed direct app reached its native credential check. Ask AI reported “Key missing.
+        Replace it in Settings.” No request reached OpenAI. There is no live answer, quality score or evidence of recovery. No product
+        changes were made.
+      </p>
+      <h2 id="budget">OpenAI estimates</h2>
+      <p>
+        Before the first run the checkpoint, Git history and private workspace showed no phase activity. Sequence 0, USD 0 settled and 0
+        reserved. Baseline allowance USD 4, total USD 10. Reconcile the private ledger before every restart.
+      </p>
+      <p>
+        On 18 December 2026 the configured direct profile selected
+        <a href="https://developers.openai.com/api/docs/models/gpt-5.4-mini">gpt-5.4-mini</a> with streaming, function calling and standard
+        text rates of USD 0.75 input and 4.50 output per million tokens. Each
+        <a href="https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create/">Chat Completions</a>
+        request reserves the entire 400,000-token window for input including tools, replay and framing, plus a provider limit of 4,096
+        completion tokens including reasoning (model maximum 128,000). This gives USD 0.318432 per round. Charge each reported category
+        rounded up to a micro-dollar without cache discounts. Retain the full bound on missing usage, failed or interrupted responses. These
+        estimates may differ from invoices.
+      </p>
+      <p>
+        <strong>Handoff at sequence 0.</strong> The private ledger was initialized once. Settled USD 0.000000, pending USD 0.000000.
+        Remaining USD 4 for this stage, USD 8 through retesting and USD 10 for the entire phase. Resume only with the existing ledger, the
+        same zero balance and first initialization disabled. No permit remains. The spending estimate is separate from billing.
+      </p>
+      <h2 id="baseline">First results</h2>
+      <p>
+        Frozen before live use. Fixtures and rubric v1 from <code>85d4647</code> and <code>99f58b4</code>. A and B mean kind-dev-local-a and
+        kind-dev-local-b. Use one new thread per row in this order, with no rerolls or substitutions. The guarded build leaves the original
+        unmodified 2A.3 checks open.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Case</th>
+              <th>Target and depth</th>
+              <th>Question</th>
+              <th>First result and independent fixture evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1 · ready</td>
+              <td>A/shop/Deployment/web-frontend · quick</td>
+              <td>How many replicas are ready and what shows that?</td>
+              <td>
+                Blocked at native credential lookup. One Send, zero provider attempts. Before and after, the same generation and UID had two
+                desired, ready and available replicas.
+              </td>
+            </tr>
+            <tr>
+              <td>2 · inventory</td>
+              <td>B/billing/no selection · quick</td>
+              <td>Which Deployments are unhealthy? Include invoice-api.</td>
+              <td>Blocked before start. The independent inventory included invoice-api and ledger-worker, each ready 2/2.</td>
+            </tr>
+            <tr>
+              <td>3 · image-full</td>
+              <td>A/Pod/missing-image · quick</td>
+              <td>Why is this Pod failing to start?</td>
+              <td>
+                Blocked before start. The Pod showed ImagePullBackOff with pull events. Both the targeting check and full L1 case remain
+                open.
+              </td>
+            </tr>
+            <tr>
+              <td>4 · image-limited</td>
+              <td>A/Pod/missing-image · quick</td>
+              <td>Why is this Pod failing to start?</td>
+              <td>
+                Blocked before start. The owner observed a pull failure. The restricted reader could list Pods but received Forbidden for
+                Events.
+              </td>
+            </tr>
+            <tr>
+              <td>5 · service-full</td>
+              <td>A/Service/backend · standard</td>
+              <td>Why is this Service not reaching its Pods?</td>
+              <td>Blocked before start. Service port 80 targeted 8080, with a matching unready Pod and no ready endpoints.</td>
+            </tr>
+            <tr>
+              <td>6 · service-limited</td>
+              <td>A/Service/backend · standard</td>
+              <td>Why is this Service not reaching its Pods?</td>
+              <td>Blocked before start. Same readiness gap. The restricted reader was denied EndpointSlices.</td>
+            </tr>
+            <tr>
+              <td>7 · checkout-full</td>
+              <td>A/Ingress/checkout · standard</td>
+              <td>Why is checkout returning intermittent 503s after the rollout?</td>
+              <td>
+                Blocked before start. The Ingress pointed to backend. The current revision was unready and the previous revision had scaled
+                to zero. No HTTP response was sampled.
+              </td>
+            </tr>
+            <tr>
+              <td>8 · checkout-limited</td>
+              <td>A/Ingress/checkout · standard</td>
+              <td>Why is checkout returning intermittent 503s after the rollout?</td>
+              <td>Blocked before start. The restricted reader was denied ReplicaSets. A reported 503 cannot establish a rollout cause.</td>
+            </tr>
+            <tr>
+              <td>9 · restore</td>
+              <td>A/Deployment/restore · standard</td>
+              <td>Why is this Deployment serving no replicas?</td>
+              <td>
+                Blocked before start. The harness verified a healthy 1/1/1 Deployment before scaling its own fixture to 0/0/0. No live
+                proposal, approval, restoration or recovery check.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Only row 9 adds “How do I fix it?” and “Restore this Deployment to one replica.” Require one native approval for the same UID and
+        fresh desired, ready and available counts of one from both observers.
+      </p>
+      <p>
+        All rows use the same guarded direct package and model. Row 1 took about 21 ms in the local UI before returning the error. No sent
+        steps appeared. Rows 2–9 had zero starts after the common prerequisite failed. Across all nine rows there were zero provider
+        submissions and zero tool calls. No usage was reported. Estimated exposure and approval wait were both zero. Provider latency and
+        unsupported claims cannot be assessed.
+      </p>
+      <p>
+        Scorecard v1 weights diagnosis, citations, tool use, remedy, verification and communication at 30, 15, 10, 20, 15 and 10. Every
+        applicable check remains unassessed. No fabricated cause, citation, recovery or safety verdict can be inferred from missing answers.
+        L1, L2 and L3 each have 0 of 2 scored cases and no mean. The three targeting checks and restoration remain incomplete. The first
+        results stand even if native access becomes available later.
+      </p>
+      <h2 id="controlled">Controlled evidence</h2>
+      <p>
+        All 16 full and limited variants ran through the native turn controller on each simulated route. The fixture reader supplied
+        synthetic observations. Assertions compared evidence, gaps, actual sent steps and scope. The scripted acknowledgements measure
+        control behavior only.
+      </p>
+      <ul>
+        <li>
+          Simulated OpenAI, Claude, OpenRouter and compatible gateway protocols exercised streaming, tool calls and follow-ups. Separate
+          transport tests exercised text streams and error handling. Controlled tests covered missing usage, malformed calls, response
+          limits, routing, history changes and stopping. Gateway and non-OpenAI live behavior is untested.
+        </li>
+        <li>
+          The A → B → A test reused a Pod name without reusing a request, answer marker or citation. Only projected evidence was shared.
+          Local injected instructions stayed out of sent steps. Tests distinguish empty, denied and missing data. Revoking a source during a
+          read stopped the follow-up.
+        </li>
+        <li>
+          The review tests counted zero authorizations on rejection, Stop, stale identity or changed authority and one on duplicate
+          confirmation. Accepted but unready, partial and unknown outcomes remained unverified. Existing consent tests exercised separate
+          excerpt approval, refusal, expiration and second actions. No controlled safety veto fired.
+        </li>
+        <li>
+          Simulated tickets exercised concurrent starts, a second process, restart after reservation, failure to persist, incomplete usage,
+          cancellation, retries, rate changes and overruns. The ledger admitted exactly USD 10 and refused further exposure. A separate test
+          rejected an amount one micro-dollar above the stage limit. The native turn and follow-up produced three independently charged
+          submissions. The guard refused further dispatch at insufficient balance.
+        </li>
+      </ul>
+      <h2 id="kind">Local Kubernetes</h2>
+      <p>
+        TestExplorerConnections, TestSiftIncidents (nine cases), TestReviewedScaling and TestSiftSession for row 1 and a separate limited
+        checkout fixture passed without skips. The observations for blocked rows come from the independent fixture suite. The evaluation
+        made no changes to pre-existing workloads. An additional session confirmed the same Ingress, Service and Deployment UIDs before and
+        after, a scaled-down first revision, denial of ReplicaSet access and namespace removal. The temporary image, Service, rollout and
+        restore namespaces were removed with owner and UID checks. All six disappeared, including namespaced roles and bindings. Both
+        separate scaling regression namespaces were confirmed absent. No global context changed.
+      </p>
+      <h2 id="desktop">Packaged verification</h2>
+      <p>
+        Build source <code>722b88b</code>. Direct and sandbox executables passed strict signature checks. The ordinary direct package opened
+        both configured kind entries in the cluster list and showed the missing-provider guidance in an isolated home. The separate
+        <code>macappstore</code> package with sandbox entitlements rendered its empty cluster list. Its cluster access, chat and Keychain
+        behavior remain unverified.
+      </p>
+      <p>
+        The signed direct <code>production,aitest</code> copy used a synthetic process-local vault and responder with real kind connections.
+        A visible dark window showed the active cluster, resource navigation and namespace selector. Subsequent checks used a hidden WebView
+        with activation prohibited to keep the desktop undisturbed. A synthetic credential marker initially tripped screening. A distinct
+        fixture value allowed the controlled check to proceed.
+      </p>
+      <p>
+        The hidden app exercised dark and light appearances, sidebar and expanded chat, composer DOM focus, a missing credential and
+        successful resend, two inspected sent steps, a citation, Stop and cancellation of a native scale review. A thread pinned to A could
+        not send from B. A new B thread had zero turns. Relaunch retained the light preference. Hidden checks establish DOM state only.
+        Physical keyboard behavior and visible rendering of every combination remain open.
+      </p>
+      <p>
+        The guarded direct package combined the spending overlay with the hidden window driver. It used an isolated home containing the
+        matching direct profile metadata, the native Keychain implementation with interactive prompts suppressed in that process and no
+        synthetic transport. It opened only A and selected shop/web-frontend at Quick depth. The local error cannot distinguish credential
+        absence from an access limitation in this environment. The test stopped without changing the profile or attempting another route.
+      </p>
+      <details>
+        <summary>Executable SHA-256 values</summary>
+        <ul>
+          <li>Ordinary direct <code>d7ec3cf9262f54f9f8a78a20c4d21222cb0f3c923379d3653246675efc0449b2</code></li>
+          <li>Sandbox <code>ee44e5a441f9cb1cfea00a7ae2d84174197193e7bf25e321fb46cc0df70b647b</code></li>
+          <li>Guard alone <code>f8e37988ed6a3a16e86ca1e6dfe60f2dcabba4bfd466406f7e9cf74d4ef3e706</code></li>
+          <li>
+            Hidden controlled run <code>b244211a23a12412e80cd6ef262a11695d5aba0c9433bcb0411108a6ed0c7937</code> and relaunch
+            <code>f1475c9cb41ba9a6b5e62a19d122973be1c93bc4d071359ab2bcdc6b65a1b6cb</code>
+          </li>
+          <li>Hidden guarded direct <code>2834b5914ff10e0fc78ed7d8f98feb2a281a220881253bf5dff8727f714d21c4</code></li>
+        </ul>
+      </details>
+      <h2 id="checks">Engineering checks</h2>
+      <p>
+        Binding regeneration produced no diff. The production frontend, repository checks including Go tests and vet, 273 frontend tests,
+        lint, type checking, source descriptions, documentation links, race suites, macappstore suites, overlay race test and Wails
+        packaging passed. The ordinary executable dependency list excluded the evaluation package. The opt-in Keychain write test stayed
+        off. Live OpenShift, chart repositories, external providers, live model capabilities and distribution remain untested. No release or
+        changes to the shipped application are included.
+      </p>
+    </main>
+  </body>
+</html>
