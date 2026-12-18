@@ -147,10 +147,10 @@ func (w *agentWorker) loop(p prepared) error {
 			mode = roundFinal
 		}
 		reply, e := w.a.s.round(w.ctx, b, p, key, mode, nil)
-		var reads []inv.Read
+		var admitted batch
 		var batchErr error
 		if e == nil && len(reply.Calls) > 0 {
-			reads, batchErr = w.registry.validate(reply.Calls, remaining)
+			admitted, batchErr = w.registry.admit(reply.Calls, remaining)
 			// Over-budget calls are well formed but must never be dispatched.
 			if batchErr != nil && batchErr != agentLimit {
 				return batchErr
@@ -196,6 +196,10 @@ func (w *agentWorker) loop(p prepared) error {
 			}
 			continue
 		}
+		if admitted.Proposal != nil {
+			return invalidCall
+		}
+		reads := admitted.Reads
 		remaining -= len(reads)
 		if e = w.update(func(_ *thread, _ *record, v *Turn) { v.Run.RemainingCalls = remaining }); e != nil {
 			return e

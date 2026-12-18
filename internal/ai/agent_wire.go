@@ -59,6 +59,9 @@ func liveRound(q Investigation, reg *toolRegistry, steps []modelStep, remaining 
 	for _, d := range reg.definitions() {
 		r.Tools = append(r.Tools, toolSpec(d))
 	}
+	if remaining > 0 && reg.canPropose() {
+		r.Tools = append(r.Tools, toolSpec(proposalDefinition))
+	}
 	r.Steps = steps
 	return r, nil
 }

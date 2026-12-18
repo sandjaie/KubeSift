@@ -51,17 +51,17 @@ Commit only the listed task changes and verified checkboxes by path. Use `git ad
 
 **Interfaces** · Consume `modelCall`, `modelStep`, `inv.Run` and the registry's existing read validation. Produce `parseProposal(c modelCall) (Proposal, error)`, `(*inv.Run).ActionRef(ref string) (kube.ResourceRef, error)` and `(*toolRegistry).admit(calls []modelCall, remaining int) (batch, error)`. A batch contains reads or one proposal. Keep decisions disabled until the native handler is wired.
 
-- [ ] **Red.** Add `TestOperatorBatch` for Claude, OpenAI and OpenRouter streams. Assert `len(got.Reads) == 0 && got.Proposal != nil` for a complete single proposal. Use the existing stream decoder with a valid read followed by a fragmented proposal in the same batch. Mixed, duplicate-ID, malformed, interrupted, oversized and final-answer calls must yield `err != nil && dispatches == 0`. In `TestActionRef` assert `err != nil` for an expired reference, missing UID, stale generation and a cross-namespace object learned through Allow once.
-- [ ] **Run.** `go test ./internal/ai ./internal/investigation -run 'Test(OperatorBatch|ActionRef)' -count=1`. Expect red.
-- [ ] **Implement.** Add `propose_change` to live native rounds only. Use strict JSON with a goal, ordered step summaries, current index, reason and only the current action's typed inputs. Start with `scale`, `restart`, `rollback` and `delete`. Match this shape at the provider boundary.
+- [x] **Red.** Add `TestOperatorBatch` for Claude, OpenAI and OpenRouter streams. Assert `len(got.Reads) == 0 && got.Proposal != nil` for a complete single proposal. Use the existing stream decoder with a valid read followed by a fragmented proposal in the same batch. Mixed, duplicate-ID, malformed, interrupted, oversized and final-answer calls must yield `err != nil && dispatches == 0`. In `TestActionRef` assert `err != nil` for an expired reference, missing UID, stale generation and a cross-namespace object learned through Allow once.
+- [x] **Run.** `go test ./internal/ai ./internal/investigation -run 'Test(OperatorBatch|ActionRef)' -count=1`. Expect red.
+- [x] **Implement.** Add `propose_change` to live native rounds only. Use strict JSON with a goal, ordered step summaries, current index, reason and only the current action's typed inputs. Start with `scale`, `restart`, `rollback` and `delete`. Match this shape at the provider boundary.
 
 ```json
 {"goal":"Restore checkout","steps":["Scale checkout","Check available replicas"],"current":0,"reason":"The engineer requested two replicas","action":"scale","ref":"selected","replicas":2}
 ```
 
-- [ ] **Bind.** Bound the entire call to the decoder's existing 8192 bytes. Reject unexpected or duplicate keys, invalid indices, credential-like text, executable instructions, arbitrary URLs and caller-supplied approval data. Permit a revision suggestion for rollback, resolve its real source locally. Resolve `selected` or this run's opaque object only through `Run.objects` and `Scope.covers`. Use the existing read validators for read-only batches and preserve their all-or-nothing accounting. Include enabled capabilities in the frozen route key and copy them in `toolRegistry.fresh`. Use the existing `roundTools` adapters with the same call ID on the result. Do not modify provider protocols. Keep text, simulated read sources and tools-off final rounds free of decisions.
-- [ ] **Green.** Repeat the focused command. Also run `go test ./internal/ai -count=1`. Existing read, direct-answer and adapter tests pass.
-- [ ] **Commit.** `feat: phase2a4-task1 validate scoped Sift proposals`.
+- [x] **Bind.** Bound the entire call to the decoder's existing 8192 bytes. Reject unexpected or duplicate keys, invalid indices, credential-like text, executable instructions, arbitrary URLs and caller-supplied approval data. Permit a revision suggestion for rollback, resolve its real source locally. Resolve `selected` or this run's opaque object only through `Run.objects` and `Scope.covers`. Use the existing read validators for read-only batches and preserve their all-or-nothing accounting. Include enabled capabilities in the frozen route key and copy them in `toolRegistry.fresh`. Use the existing `roundTools` adapters with the same call ID on the result. Do not modify provider protocols. Keep text, simulated read sources and tools-off final rounds free of decisions.
+- [x] **Green.** Repeat the focused command. Also run `go test ./internal/ai -count=1`. Existing read, direct-answer and adapter tests pass.
+- [x] **Commit.** `feat: phase2a4-task1 validate scoped Sift proposals`.
 
 ### Task 2 · Own the plan and a single-use decision in Go
 

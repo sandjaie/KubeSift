@@ -1,0 +1,123 @@
+/*
+Purpose: Check proposal admission across streaming providers.
+Used by: Sift regression tests.
+Responsibilities: Reject mixed and incomplete batches before dispatch.
+Important: Use synthetic model replies only.
+*/
+package ai
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+)
+
+const scaleArgs = `{"goal":"Restore checkout","steps":["Scale checkout","Check available replicas"],"current":0,"reason":"Two replicas requested","action":"scale","ref":"selected","replicas":2}`
+
+func proposalStream(p Provider, args string, mixed bool) string {
+	var out strings.Builder
+	calls := []modelCall{{"change", "propose_change", []byte(args)}}
+	if mixed {
+		calls = append([]modelCall{{"read", "discover", []byte("{}")}}, calls...)
+	}
+	if p == "claude" {
+		out.WriteString("data: {\"type\":\"message_start\"}\n\n")
+	}
+	for i, c := range calls {
+		if p == "claude" {
+			fmt.Fprintf(&out, "data: "+`{"type":"content_block_start","index":%d,"content_block":{"type":"tool_use","id":%q,"name":%q,"input":{}}}`+"\n\n", i, c.ID, c.Name)
+		}
+		n := len(c.Arguments) / 2
+		for _, part := range []string{string(c.Arguments[:n]), string(c.Arguments[n:])} {
+			raw, _ := json.Marshal(part)
+			if p == "claude" {
+				fmt.Fprintf(&out, "data: "+`{"type":"content_block_delta","index":%d,"delta":{"type":"input_json_delta","partial_json":%s}}`+"\n\n", i, raw)
+			} else {
+				fmt.Fprintf(&out, "data: "+`{"choices":[{"index":0,"delta":{"tool_calls":[{"index":%d,"id":%q,"function":{"name":%q,"arguments":%s}}]}}]}`+"\n\n", i, c.ID, c.Name, raw)
+				c.ID, c.Name = "", ""
+			}
+		}
+		if p == "claude" {
+			fmt.Fprintf(&out, "data: "+`{"type":"content_block_stop","index":%d}`+"\n\n", i)
+		}
+	}
+	if p == "claude" {
+		out.WriteString(claudeCall[strings.Index(claudeCall, `data: {"type":"message_delta"`):])
+	} else {
+		out.WriteString(`data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}
+
+data: [DONE]
+
+`)
+	}
+	return out.String()
+}
+
+func TestOperatorBatch(t *testing.T) {
+	_, _, f, q := agentFixture(t)
+	reg := nativeRegistry(f)
+	original := reg.routes()
+	reg.operator = true
+	if reg.fresh().routes() == original || reg.fresh().routes() != reg.routes() {
+		t.Fatal("operator capability was not pinned")
+	}
+	for _, p := range []Provider{"claude", "openai", "openrouter"} {
+		t.Run(string(p), func(t *testing.T) {
+			r := reg.fresh()
+			admit := func(raw string, mode roundMode) (batch, error) {
+				reply, e := decodeResponse(strings.NewReader(raw), p, mode, "synthetic", nil)
+				if e != nil {
+					return batch{}, e
+				}
+				return r.admit(reply.Calls, 8)
+			}
+			valid := proposalStream(p, scaleArgs, false)
+			for _, raw := range []string{proposalStream(p, scaleArgs, true), valid[:len(valid)-12], proposalStream(p, scaleArgs+"x", false), proposalStream(p, strings.Repeat(" ", 8192)+scaleArgs, false)} {
+				if got, e := admit(raw, roundTools); e == nil || len(got.Reads) != 0 || got.Proposal != nil || len(r.seen) != 0 {
+					t.Fatal("invalid batch admitted or consumed an ID", e)
+				}
+			}
+			if _, e := admit(valid, roundFinal); e == nil {
+				t.Fatal("proposal on final round")
+			}
+			got, e := admit(valid, roundTools)
+			if e != nil || len(got.Reads) != 0 || got.Proposal == nil || *got.Proposal.Replicas != 2 {
+				t.Fatal("single decision", e)
+			}
+			if _, e := admit(valid, roundTools); e != repeatedCall {
+				t.Fatal("reused ID", e)
+			}
+			if f.reads.Load() != 0 {
+				t.Fatal("unexpected dispatch")
+			}
+		})
+	}
+	for _, r := range []*toolRegistry{reg, nativeRegistry(f), newRegistry("fixture", f)} {
+		for _, remaining := range []int{0, 1} {
+			round, e := liveRound(q, r, nil, remaining)
+			if e != nil {
+				t.Fatal(e)
+			}
+			found := false
+			for _, tool := range round.Tools {
+				if tool.Name == "propose_change" {
+					found = true
+				}
+			}
+			if found != (remaining == 1 && r == reg) {
+				t.Fatal("wrong tool availability")
+			}
+		}
+	}
+	for _, bad := range []string{`"replicas":-1`, `"replicas":null`, `"replicas":1,"replicas":2`, `"replicas":1,"Goal":"new"`, `"replicas":1,"approved":true`, `"revision":1`, `"replicas":1,"current":0`} {
+		if _, e := parseProposal(modelCall{"id", "propose_change", []byte(strings.Replace(scaleArgs, `"replicas":2`, bad, 1))}); e == nil {
+			t.Fatal(bad)
+		}
+	}
+	for _, bad := range []string{"kubectl delete pods", "curl https://example.org", "Bearer example", "$(sh)", ""} {
+		if _, e := parseProposal(modelCall{"id", "propose_change", []byte(strings.Replace(scaleArgs, "Restore checkout", bad, 1))}); e == nil {
+			t.Fatal(bad)
+		}
+	}
+}
