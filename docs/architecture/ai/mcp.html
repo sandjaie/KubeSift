@@ -32,8 +32,8 @@
       <a href="index.html">AI architecture / 05 of 05</a>
       <h1>MCP integrations</h1>
       <p>
-        KubeSift can call an external tool server or provide its own tools to another assistant. The two directions have different owners
-        and permissions.
+        KubeSift Desktop will connect to external MCP servers. The separate kubesift-mcp project will provide read-only Kubernetes tools to
+        compatible assistants.
       </p>
     </header>
     <main id="content">
@@ -49,18 +49,15 @@
         <p class="note">A server returns an observation. KubeSift verifies its source and filters the fields that can reach the model.</p>
       </figure>
       <figure>
-        <figcaption>05B · KubeSift as a server · Planned for 2C</figcaption>
+        <figcaption>05B · Standalone Python server · Compatibility checks in 2C</figcaption>
         <div class="chain">
           <div class="node core"><strong>Other assistant</strong><small>Owns model and loop</small></div>
           <div class="edge">stdio<b aria-hidden="true"></b></div>
-          <div class="node future"><strong>KubeSift server</strong><small>Separate local grant</small></div>
+          <a class="node future" href="#server"><strong>kubesift-mcp</strong><small>Separate local grant</small></a>
           <div class="edge"><b aria-hidden="true"></b></div>
-          <a class="node" href="tools.html"><strong>Read services</strong><small>Pinned cluster</small></a>
+          <div class="node"><strong>Kubernetes API</strong><small>Pinned cluster</small></div>
         </div>
-        <p class="note">
-          The external assistant runs its own conversation. It can use KubeSift’s read services without starting Sift or opening the
-          desktop.
-        </p>
+        <p class="note">The assistant can start the server and investigate a cluster without installing KubeSift Desktop.</p>
       </figure>
       <p>
         The Model Context Protocol (MCP) connects a host to tools. It does not choose the model, authorize a read or extend a provider
@@ -121,11 +118,11 @@
         <a href="../overview.html#mcp-routing">routing</a> and the <a href="../../security/security-model.html#mcp">MCP trust rules</a> for
         qualification requirements.
       </p>
-      <h2 id="server">What the standalone server reuses</h2>
+      <h2 id="server">What the two projects share</h2>
       <p>
-        Reuse the bounded read services and evidence mapping. Establish a separate session grant for the host, connection, operations and
-        fields. Keep credentials, chat history and desktop decisions isolated. Disconnect cancels the session. The design requires no
-        desktop model profile, network listener or installation in a cluster.
+        The <a href="../overview.html#mcp-server">Python server</a> and native Go readers follow the same rules for bounded reads and
+        evidence. The desktop keeps its credentials and chat history out of server requests. A desktop approval cannot authorize a server
+        call. A server grant cannot authorize the desktop to forward a result to a model.
       </p>
       <h2 id="incident">Sift Researcher · One incident, several sources</h2>
       <p>

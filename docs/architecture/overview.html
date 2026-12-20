@@ -247,7 +247,8 @@
       <p>
         Keep the <a href="#ai-agent">native investigation loop</a> independent of MCP. The Go investigation services validate targets,
         dispatch bounded reads to existing Kubernetes services and select the evidence fields a caller may receive. Keep Wails, provider
-        protocols and MCP outside those services. The desktop and standalone process reuse the same code with separate sessions and grants.
+        protocols and MCP outside those services. The optional desktop client treats <a href="#mcp-server">kubesift-mcp</a> like any other
+        external server.
       </p>
       <h3 id="mcp-resources">One tool per capability across resource kinds</h3>
       <p>
@@ -294,12 +295,18 @@
           fresh review.
         </li>
       </ul>
-      <h3>Other assistants call KubeSift</h3>
+      <h3 id="mcp-server">How assistants use kubesift-mcp</h3>
       <p>
-        An external host launches the standalone Go executable over stdio. The server maps validated requests to the
-        <a href="../product/feature-matrix.html#mcp-tools">shared read capabilities</a>. The host runs its own model loop. The server works
-        without the desktop, a KubeSift model profile, a network listener or a cluster installation. Cancel outstanding reads and release
-        session state on disconnect.
+        The host launches the standalone Python server over stdio and runs its own model loop. The server uses its own trusted local
+        kubeconfig and binds each session to an explicitly approved cluster and scope. It enforces
+        <a href="../security/security-model.html#mcp">its own grants</a>. On disconnect, it cancels outstanding reads and releases session
+        state. It requires no desktop installation, KubeSift model profile, network listener or in-cluster component.
+      </p>
+      <p>
+        Under <a href="decisions.html#d17">D17</a>, the Python server implements the
+        <a href="../product/feature-matrix.html#mcp-tools">read capabilities</a> independently of the desktop’s Go packages. Use the same
+        synthetic cases to check which fields each implementation discloses, how it handles a replaced resource and how it distinguishes a
+        denied read from an empty result.
       </p>
       <p>
         For a restart investigation, match a deployment revision to a source commit when a verified mapping exists. Compare rollout times,

@@ -354,10 +354,11 @@
       </p>
       <h2 id="mcp">MCP trust and evidence sharing</h2>
       <p>
-        <strong>Local server.</strong> Treat release to an external assistant as disclosure, even over stdio. Before a read, require a
-        separate local grant for that host session, connection, scope, permitted operations and evidence fields. Explain that the host
-        controls onward sharing and retention. Reject missing or expired grants. Never inherit desktop approvals or follow a change of
-        current context. Revalidate the binding on every call. Revocation, disconnect or target change ends access and cancels pending work.
+        <strong>Local <a href="../architecture/overview.html#mcp-server">kubesift-mcp server</a>.</strong>
+        Treat release to an external assistant as disclosure, even over stdio. Before a read, require a separate local grant for that host
+        session, connection, scope, permitted operations and evidence fields. Explain that the host controls onward sharing and retention.
+        Reject missing or expired grants. Never inherit desktop approvals or follow a change of current context. Revalidate the binding on
+        every call. Revocation, disconnect or target change ends access and cancels pending work.
       </p>
       <p>
         Enforce the <a href="#ai-investigation">read-only evidence rules</a> on results and errors. Discovery cannot grant access. Apply

@@ -130,8 +130,9 @@
             <td>Native investigations with optional Model Context Protocol (MCP) support</td>
             <td>
               Accepted on 15 December 2026. Native investigations work with the user's provider key and existing cluster access. Support
-              existing MCP servers first, then expose shared reads through a separate local server for other assistants.
-              <a href="overview.html#mcp">Architecture</a> · <a href="../roadmap/roadmap.html#mcp-client">Delivery sequence</a>
+              existing MCP servers first, then verify the separate local server for other assistants. <a href="#d17">D17</a> defines
+              ownership of the server and the read contract. <a href="overview.html#mcp">Architecture</a> ·
+              <a href="../roadmap/roadmap.html#mcp-client">Delivery sequence</a>
             </td>
           </tr>
           <tr id="d15">
@@ -151,6 +152,17 @@
               one conversation. Separate provider protocols, the conversation loop and tools inside the existing desktop application. This
               lets a provider change independently of how KubeSift reads a cluster. <a href="overview.html#ai-layers">Responsibilities</a> ·
               <a href="../superpowers/specs/2026-12-16-phase-2a3-1-unified-agent-design.md">Design and alternatives</a>
+            </td>
+          </tr>
+          <tr id="d17">
+            <td>D17</td>
+            <td>Standalone Python MCP server in a separate repository</td>
+            <td>
+              Accepted on 20 December 2026. Develop and distribute <code>kubesift-mcp</code> independently so other assistants can use it
+              without installing KubeSift. This replaces the plan to share Go readers. The desktop keeps its native Go implementation and
+              optional MCP client. Both projects share expected read behavior, disclosure rules and synthetic test cases.
+              <a href="overview.html#mcp-server">Server boundary</a> ·
+              <a href="../roadmap/roadmap.html#mcp-server">2C compatibility checks</a>
             </td>
           </tr>
         </table>
@@ -200,7 +212,7 @@
           </tr>
           <tr>
             <td>Local grant and revocation flow, tool schemas, protocol version, host compatibility and standalone packaging</td>
-            <td>Review in the 2C specification before server implementation.</td>
+            <td>Define these in the kubesift-mcp repository. Review the supported versions and behavior for desktop use in 2C.</td>
           </tr>
           <tr>
             <td>Trusted server identity, cluster verification, transport compatibility and direct and sandbox package support</td>

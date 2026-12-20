@@ -1,6 +1,6 @@
 # KubeSift resumable status
 
-Updated 2026-12-18. Current integration branch is `develop`.
+Updated 2026-12-20. Current integration branch is `develop`.
 
 ## Phase 2A.5 · Compatibility and release readiness
 
@@ -29,7 +29,7 @@ Updated 2026-12-18. Current integration branch is `develop`.
 - [Read-only agent plan](../../docs/superpowers/plans/2026-12-15-phase-2a3-read-only-agent.md) · Full desktop acceptance of both packages, packaged truncation, complete sent-step inspection and three user-deferred live OpenAI cases remain open. Live AKS access remains unverified. No release.
 
 - [Investigation design updated](../../docs/architecture/decisions.html#d15). The active plan covers reviewed context, model capability checks and depth limits. [2A.4](../../docs/roadmap/roadmap.html#phase-2a4) owns optional excerpt sharing. [2A.5](../../docs/roadmap/roadmap.html#ai-evaluation) evaluates diagnostic quality and cost.
-- [MCP sequence](../../docs/roadmap/roadmap.html#mcp-client) now starts with existing servers in 2B, followed by the downloadable server in 2C and cross-platform investigation in 2D. Each still needs a reviewed specification. Planning approval does not authorize implementation.
+- [MCP sequence](../../docs/roadmap/roadmap.html#mcp-client) · [D17](../../docs/architecture/decisions.html#d17) assigns the standalone Python server to the separate `kubesift-mcp` repository. KubeSift owns the 2B client, [2C compatibility checks](../../docs/roadmap/roadmap.html#mcp-server) and 2D cross-platform investigation. Each still needs a reviewed specification. Planning approval does not authorize implementation.
 
 ## Phase 2A.2 · Ask AI conversations
 

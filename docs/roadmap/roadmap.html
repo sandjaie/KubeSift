@@ -122,9 +122,9 @@
               <td>2A investigation review and qualification</td>
             </tr>
             <tr>
-              <td><a href="#mcp-server">2C · Local MCP server</a></td>
-              <td>Downloadable read-only Kubernetes tools for other assistants</td>
-              <td>2A.3 shared readers and 2B interoperability checks</td>
+              <td><a href="#mcp-server">2C · kubesift-mcp compatibility</a></td>
+              <td>Use the separate read-only Python server with Ask AI and other assistants</td>
+              <td>2B client and a testable build from the kubesift-mcp repository</td>
             </tr>
             <tr>
               <td><a href="#phase-2d">2D · Incident investigation</a></td>
@@ -836,7 +836,8 @@
         <p>
           Connect an existing Kubernetes MCP server after 2A qualification. Apply the
           <a href="../architecture/overview.html#mcp-routing">routing modes</a> and <a href="../ux/workflows.html#mcp">source review</a>.
-          Qualify each transport and desktop package separately.
+          Qualify each transport and desktop package separately. This phase can proceed independently of
+          <a href="#mcp-server">kubesift-mcp</a>.
         </p>
         <p>
           <strong>Exit criterion</strong> — verify all three modes, distinct clusters, overlapping tools, target mismatch, disabled or
@@ -845,16 +846,24 @@
         </p>
       </section>
       <section id="mcp-server">
-        <h2>2C · Standalone read-only MCP server</h2>
+        <h2>2C · Compatibility with the standalone kubesift-mcp server</h2>
         <p>
-          Package the <a href="../product/feature-matrix.html#mcp-tools">shared reads</a> in a downloadable stdio executable with
-          <a href="../security/security-model.html#mcp">independent authorization</a>. Prepare GitHub Releases installation and explicit
-          cluster configuration instructions. Evaluate Homebrew and an in-app installer separately against package restrictions.
+          The separate <code>kubesift-mcp</code> repository owns the Python server, its tests, packaging and releases. Development can
+          proceed independently of the desktop roadmap. The first version runs locally over stdio and exposes
+          <a href="../product/feature-matrix.html#mcp-tools">read-only Kubernetes tools</a> with
+          <a href="../security/security-model.html#mcp">independent authorization</a>. Document installation from GitHub Releases in that
+          repository. Publication requires separate approval.
         </p>
         <p>
-          <strong>Exit criterion</strong> — test the package with an external host while the desktop is closed and through the 2B client.
-          Verify built-in and synthetic custom resources, limited disclosure for unknown kinds, denial, isolation across both development
-          clusters, revocation, cancellation and cleanup. Document tested versions, grants and removal. Publication needs release approval.
+          KubeSift owns compatibility checks and setup guidance for Ask AI. Configure the server through the
+          <a href="#mcp-client">2B client</a> using the same review as any external server. Compare the Python and native Go readers with
+          the same synthetic scenarios under <a href="../architecture/decisions.html#d17">decision D17</a>.
+        </p>
+        <p>
+          <strong>Exit criterion</strong> — verify the same server version with an external host while the desktop is closed and through Ask
+          AI. Check built-in and synthetic custom resources, limited disclosure for unknown kinds, denial, isolation across both development
+          clusters, revocation, cancellation and cleanup. Document the tested versions, explicit cluster selection, grants and removal.
+          Confirm native investigations still work with the server absent.
         </p>
       </section>
       <section id="phase-2d">
@@ -877,6 +886,7 @@
             Consider a remote enterprise MCP gateway separately after reviewing identity, tenant isolation, auditing and deployment. The
             local server requires no remote gateway.
           </li>
+          <li>Evaluate Homebrew distribution and an in-app installer for kubesift-mcp separately against package restrictions.</li>
           <li>
             Extend <a href="../security/security-model.html#ai-actions">reviewed actions</a> to container commands and local CLIs such as
             kubectl, oc, Helm, az and aws. Verify the exact command, cluster or cloud account, subscription or region, credentials and
@@ -947,7 +957,7 @@
         <p>
           <span id="phase-2b">Historical 2B investigation scope now belongs to <a href="#phase-2a3">2A.3</a>.</span>
           <span id="phase-2c">Historical 2C provider qualification now belongs to <a href="#phase-2a5">2A.5</a>.</span>
-          The current <a href="#mcp-client">2B client</a> and <a href="#mcp-server">2C server</a> use separate links.
+          The current <a href="#mcp-client">2B client</a> and <a href="#mcp-server">2C compatibility checks</a> use separate links.
         </p>
       </section>
       <footer>
