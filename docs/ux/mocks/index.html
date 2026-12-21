@@ -53,8 +53,8 @@
       <p>
         The <a href="../workflows.html#ask-ai">conversation workflow</a> uses the existing header and right panel. The following sketch uses
         synthetic values. The target label is local. The model picker and question field use the same
-        <a href="../workflows.html#text-entry">focus and typing behavior</a> as other text fields. Opening Chat settings or Preview
-        investigation shares no evidence.
+        <a href="../workflows.html#text-entry">focus and typing behavior</a> as other text fields. Opening Chat settings shares no evidence.
+        Send checks the request locally and asks for confirmation when required.
       </p>
       <div class="table-scroll">
         <table>
@@ -99,16 +99,25 @@
           <tr>
             <td>Independent diagnostic review · either layout</td>
             <td>
-              Investigation paused · Review expires in five minutes<br />Share diagnostic excerpt? · E1 · event 1 · shop/checkout<br />fixture-chat
-              · provider.invalid<br />First line 1 · Last line 2 · Update preview<br /><code>Connection refused<br />[redacted]</code
+              Investigation paused · Review expires in five minutes<br />Share diagnostic excerpt? · E1 · shop/checkout<br />fixture-chat ·
+              provider.invalid<br />Event item 2 ▾ · First line 1 · Last line 2 · Update preview<br /><code
+                >Connection refused<br />[redacted]</code
               ><br />May repeat during this run · Share for this run · Decline
+            </td>
+          </tr>
+          <tr>
+            <td>Unavailable event selection</td>
+            <td>
+              Event item 2 ▾ · First line 1 · Last line 1 · Update preview<br />
+              This preview is unavailable. Check the event or line range and update the preview, or decline.<br />
+              Share for this run (disabled) · Decline
             </td>
           </tr>
           <tr>
             <td>Chat settings dialog · model button · Done</td>
             <td>
               Tools unknown · Streaming supported<br />Quick · 8 tools · 9 billable requests · 2 min ▾<br />☑ Include context hints ·
-              Overview · Selected container<br />Last 1h ▾ · Preview investigation
+              Overview · Selected container<br />Last 1h ▾ · Done
             </td>
           </tr>
           <tr>
@@ -149,10 +158,10 @@
         </table>
       </div>
       <p>
-        The model button opens Chat settings with the destination, provider settings, model picker and optional investigation preview.
-        History starts closed. Open it beside the centered transcript in expanded view or above the transcript in a narrow sidebar. Settings
-        shows the version and build below its heading. Settings → AI shows Providers. View clusters opens the existing cluster cards with
-        Manage beside each model.
+        The model button opens Chat settings with the destination, provider settings, model picker and investigation depth. History starts
+        closed. Open it beside the centered transcript in expanded view or above the transcript in a narrow sidebar. Settings shows the
+        version and build below its heading. Settings → AI shows Providers. View clusters opens the existing cluster cards with Manage
+        beside each model.
       </p>
       <h3 id="ai-unified">Sift in Ask AI · Phase 2A.3.1</h3>
       <p>
@@ -183,7 +192,7 @@
             <td>Follow-up with cluster reads enabled</td>
             <td>
               How do I fix it?<br />Namespace shop · Pod web-7db × · ☐ Entire cluster &nbsp; <strong>Send</strong><br />
-              Read-only · Office Claude may receive names and evidence · 2 earlier exchanges · Preview
+              Read-only · Office Claude may receive names and evidence · 2 earlier exchanges
             </td>
           </tr>
           <tr>

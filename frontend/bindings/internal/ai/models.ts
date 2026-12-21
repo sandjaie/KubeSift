@@ -100,6 +100,7 @@ export interface EvidenceView {
 }
 
 export interface ExcerptPreview {
+  unavailable?: boolean;
   eventItems?: number[] | null;
   id: string;
   evidence: string;

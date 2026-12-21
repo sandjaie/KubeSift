@@ -12,6 +12,7 @@ import { NamespaceBrowser } from "./NamespaceBrowser";
 import { NamespaceControl } from "./NamespaceControl";
 const { load, cancel } = vi.hoisted(() => ({ load: vi.fn(), cancel: vi.fn() }));
 vi.mock("../workloads/inventory", () => ({ readInventory: load }));
+vi.mock("../connections/api", () => ({ message: String }));
 const connection = { id: "test", generation: 3 };
 test("lists checked namespaces only and opens a concrete target", async () => {
   const host = document.createElement("div"),
@@ -116,6 +117,18 @@ test("the browse button survives mouse-down with search focused and preserves ke
       first.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
     expect(host.querySelector(".namespace-popover")).toBeNull();
+    await open();
+    const browse = host.querySelector<HTMLButtonElement>(".namespace-browse")!;
+    await act(async () => {
+      browse.focus();
+      browse.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, isComposing: true }));
+    });
+    expect(browse.isConnected).toBe(true);
+    await act(async () => {
+      browse.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(host.querySelector(".namespace-popover")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
     const input = await open();
     const button = host.querySelector<HTMLButtonElement>(".namespace-browse")!;
     await act(async () => {

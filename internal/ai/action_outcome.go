@@ -121,6 +121,7 @@ func (w *agentWorker) observe(t ReviewTarget, r Receipt, remaining *int, resumin
 	if !o.At.IsZero() {
 		w.registry.sequence++
 		id = fmt.Sprintf("E%d", w.registry.sequence)
+		w.recordKind(id, ref.Kind)
 		at = o.At.UTC().Format(time.RFC3339)
 		facts["id"], facts["at"] = id, at
 	}

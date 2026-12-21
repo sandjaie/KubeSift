@@ -19,6 +19,7 @@ import (
 )
 
 type ExcerptPreview struct {
+	Unavailable bool   `json:"unavailable,omitempty"`
 	EventItems  []int  `json:"eventItems,omitempty"`
 	ID          string `json:"id"`
 	Evidence    string `json:"evidence"`

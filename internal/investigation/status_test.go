@@ -197,3 +197,46 @@ func TestRoutePortEvidence(t *testing.T) {
 		}
 	}
 }
+
+func TestClearComparisonsAfterReview(t *testing.T) {
+	svc := kube.ResourceRef{Kind: "Service", Name: "web", UID: "service", Namespace: "shop", APIVersion: "v1"}
+	pod := kube.ResourceRef{Kind: "Pod", Name: "old", UID: "p", Namespace: "shop", APIVersion: "v1"}
+	slice := kube.ResourceRef{Kind: "EndpointSlice", Name: "web-a", UID: "s", Namespace: "shop", APIVersion: "discovery.k8s.io/v1"}
+	run := NewRun(Scope{Namespace: "shop", Selection: &svc})
+	const labels = `{"metadata":{"labels":{"app":"old"}}}`
+	const endpoints = `{"metadata":{"labels":{"kubernetes.io/service-name":"web"}},"endpoints":[{"targetRef":{"kind":"Pod","name":"old","namespace":"shop","uid":"p"}}]}`
+	project := func(ref kube.ResourceRef, raw string) string {
+		t.Helper()
+		var snapshot Snapshot
+		if err := run.serviceStatus(&snapshot, ref, raw); err != nil {
+			t.Fatal(err)
+		}
+		body, err := Project(snapshot)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(body)
+	}
+	project(svc, `{"spec":{"selector":{"app":"old"}}}`)
+	entry, err := run.entry(pod, "pods", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(project(pod, labels), `"matchesServiceSelector":true`) || !strings.Contains(project(slice, endpoints), `"podUIDMatches":true`) {
+		t.Fatal("missing pre-change comparisons")
+	}
+	run.ClearComparisons()
+	if strings.Contains(project(pod, labels), "matchesServiceSelector") || strings.Contains(project(slice, endpoints), "podUIDMatches") || strings.Contains(project(slice, endpoints), "serviceName") {
+		t.Fatal("stale pre-change comparison")
+	}
+	if run.objects[entry["ref"].(string)].ref != pod || run.objects["selected"].ref != svc {
+		t.Fatal("reset removed pinned identities")
+	}
+	project(svc, `{"spec":{"selector":{"app":"new"}}}`)
+	if _, err := run.entry(pod, "pods", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(project(pod, labels), `"matchesServiceSelector":false`) || !strings.Contains(project(slice, endpoints), `"podUIDMatches":true`) {
+		t.Fatal("fresh comparison missing")
+	}
+}

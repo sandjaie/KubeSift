@@ -156,12 +156,18 @@ func (a *Chats) withExcerpt(threadID, request string, fn func(*excerptDecision, 
 func (a *Chats) PreviewExcerpt(threadID, request, evidence string, item, first, last int) (ExcerptPreview, error) {
 	var out ExcerptPreview
 	err := a.withExcerpt(threadID, request, func(d *excerptDecision, r *record, v *RunView) error {
-		if evidence != d.request.evidence || item != d.request.item && !slices.Contains(d.current.preview.EventItems, item) {
+		// A failed edit gets a decline-only ID. It must never redisplay or
+		// authorize the last successful selection when the view refreshes.
+		pending := d.current.preview
+		pending.ID = model.ID()
+		pending.Unavailable = true
+		pending.Text, pending.Lines, pending.Truncated = "", 0, false
+		pending.First, pending.Last = 1, 1
+		v.Excerpt = &pending
+		if evidence != d.request.evidence || item != d.request.item && !slices.Contains(pending.EventItems, item) {
 			return reviewAgain
 		}
-		// Even an invalid replacement cannot leave a prior approval button live.
-		d.current.preview.ID = model.ID()
-		v.Excerpt.ID = d.current.preview.ID
+		pending.Item = item
 		if last > 16384 {
 			return reviewAgain
 		}
@@ -183,7 +189,7 @@ func (a *Chats) PreviewExcerpt(threadID, request, evidence string, item, first, 
 }
 func (a *Chats) DecideExcerpt(threadID, request, id string, allow bool) error {
 	return a.withExcerpt(threadID, request, func(d *excerptDecision, r *record, v *RunView) error {
-		if id == "" || id != d.current.preview.ID || v.Excerpt.ID != id || !d.worker.validGrant(r, d.current) {
+		if id == "" || v.Excerpt.ID != id || allow && (v.Excerpt.Unavailable || id != d.current.preview.ID) || !d.worker.validGrant(r, d.current) {
 			return reviewAgain
 		}
 		if c := d.worker.clock; c != nil {

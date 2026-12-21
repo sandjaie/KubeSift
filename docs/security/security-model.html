@@ -352,11 +352,12 @@
       <p>
         Keep log and event text local by default at every depth. Before sharing a bounded excerpt, redact locally and show the exact
         remaining text, source, target, model and destination. Require separate consent for that excerpt in that run. A different event from
-        the same capture or a different line range requires fresh screening and its own review ID. Explain any repeat inclusion in the same
-        run. Recheck every submission. Changed content, target or destination invalidates consent. Block text that fails screening and never
-        include credentials or Secret values. Treat excerpts as untrusted data. Review time is bounded separately from active work. A
-        pending or denied request cannot replay its exchange. Consent also excludes the earlier history segment from future turns. Decline
-        continues with permitted metadata. Never replay excerpts in ordinary chat or persist them in diagnostics.
+        the same capture or a different line range requires fresh screening and its own review ID. A failed replacement revokes the previous
+        approval control and can authorize only a decline. Explain any repeat inclusion in the same run. Recheck every submission. Changed
+        content, target or destination invalidates consent. Block text that fails screening and never include credentials or Secret values.
+        Treat excerpts as untrusted data. Review time is bounded separately from active work. A pending or denied request cannot replay its
+        exchange. Consent also excludes the earlier history segment from future turns. Decline continues with permitted metadata. Never
+        replay excerpts in ordinary chat or persist them in diagnostics.
       </p>
       <h2 id="mcp">MCP trust and evidence sharing</h2>
       <p>

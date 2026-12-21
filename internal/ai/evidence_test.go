@@ -17,12 +17,18 @@ import (
 )
 
 func TestWalkthroughCitationKinds(t *testing.T) {
-	kinds := map[string]string{"E1": "Service", "E3": "Endpoints", "E4": "Pod"}
+	kinds := map[string]string{"E1": "Service", "E2": "Deployment", "E3": "Endpoints", "E4": "Pod"}
 	for _, tc := range []struct {
 		answer   string
 		conflict bool
 	}{
 		{"An Endpoints object exists [E1].", true},
+		{"An Endpoints object exists. [E1]", true},
+		{"Endpoints `web.frontend` exists [E1].", true},
+		{"Deployment scaled to two [E2].", false},
+		{"Service observed [E2].", true},
+		{"Pod unstable. Service observed. [E1]", false},
+		{"Service observed. Pod unstable [E1].", true},
 		{"Service [E1]. An Endpoints object exists [E1].", true},
 		{"- Service [E1]\n- Endpoints [E3]", false},
 		{"An Endpoints object exists [E1] [E3].", false},

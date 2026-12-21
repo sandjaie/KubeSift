@@ -199,6 +199,11 @@ func (f eventPair) Read(context.Context, *inv.Run, inv.Read) (inv.Snapshot, erro
 }
 
 func TestChooseAnotherEvent(t *testing.T) {
+	t.Run("recover", func(t *testing.T) { checkChangedEvent(t, false) })
+	t.Run("decline", func(t *testing.T) { checkChangedEvent(t, true) })
+}
+
+func checkChangedEvent(t *testing.T, decline bool) {
 	a, s, f, q := agentFixture(t)
 	t.Cleanup(a.Close)
 	a.SetAgentAccess(eventPair{f})
@@ -207,7 +212,7 @@ func TestChooseAnotherEvent(t *testing.T) {
 	s.transport = transport(func(r *http.Request) (*http.Response, error) {
 		raw, _ := io.ReadAll(r.Body)
 		i := n.Add(1)
-		if strings.Contains(string(raw), "Error: ImagePullBackOff") || strings.Contains(string(raw), "registry.invalid") != (i == 3) {
+		if strings.Contains(string(raw), "Error: ImagePullBackOff") || strings.Contains(string(raw), "registry.invalid") != (i == 3 && !decline) {
 			t.Error("unexpected disclosure", i)
 		}
 		switch i {
@@ -233,12 +238,29 @@ func TestChooseAnotherEvent(t *testing.T) {
 		if _, err := a.PreviewExcerpt(q.ThreadID, id, "E2", 2, 1, 1); err == nil {
 			t.Fatal("crossed evidence")
 		}
-		next, err := a.PreviewExcerpt(q.ThreadID, id, "E1", 2, 1, 1)
-		if err != nil || next.Item != 2 || !strings.Contains(next.Text, "registry.invalid") || a.DecideExcerpt(q.ThreadID, id, old.ID, true) == nil {
-			t.Fatal("event replacement", err)
+		if _, err := a.PreviewExcerpt(q.ThreadID, id, "E1", 2, 2, 20); err == nil {
+			t.Fatal("unexpected preview for a missing line")
 		}
-		if err = a.DecideExcerpt(q.ThreadID, id, next.ID, true); err != nil {
-			t.Fatal(err)
+		after, _ := a.View(q.ThreadID)
+		failed := after.Turns[0].Run.Excerpt
+		if a.DecideExcerpt(q.ThreadID, id, old.ID, true) == nil || a.DecideExcerpt(q.ThreadID, id, failed.ID, true) == nil || failed.Text != "" {
+			t.Fatal("failed replacement exposed or permitted sharing the previous excerpt")
+		}
+		if !failed.Unavailable || failed.ID == "" || failed.Item != 2 {
+			t.Fatal("missing decline-only state")
+		}
+		if decline {
+			if err := a.DecideExcerpt(q.ThreadID, id, failed.ID, false); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			next, err := a.PreviewExcerpt(q.ThreadID, id, "E1", 2, 1, 1)
+			if err != nil || next.Item != 2 || !strings.Contains(next.Text, "registry.invalid") || a.DecideExcerpt(q.ThreadID, id, old.ID, true) == nil {
+				t.Fatal("event replacement", err)
+			}
+			if err = a.DecideExcerpt(q.ThreadID, id, next.ID, true); err != nil {
+				t.Fatal(err)
+			}
 		}
 		done := settled(t, a, q.ThreadID)
 		if n.Load() != 3 || done.Problem != "" {

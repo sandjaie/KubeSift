@@ -26,13 +26,18 @@ func (w *agentWorker) reusable(r inv.Read, approved bool) bool {
 		r.Target.UID != "" && w.registry.sourceID(r.Action) == "native"
 }
 
-func (w *agentWorker) remember(r inv.Read, result inv.Result, approved bool) {
-	if r.Target.Kind != "" {
-		if w.kinds == nil {
-			w.kinds = make(map[string]string)
-		}
-		w.kinds[result.ID] = r.Target.Kind
+func (w *agentWorker) recordKind(id, kind string) {
+	if id == "" || kind == "" {
+		return
 	}
+	if w.kinds == nil {
+		w.kinds = make(map[string]string)
+	}
+	w.kinds[id] = kind
+}
+
+func (w *agentWorker) remember(r inv.Read, result inv.Result, approved bool) {
+	w.recordKind(result.ID, r.Target.Kind)
 	// Later inspections can depend on the current Service selector and
 	// newly observed Pod identities. Recompute those comparisons on demand.
 	if r.Action == "inspect" && r.Target.Kind == "Service" && (r.Section == "overview" || r.Section == "relationships") {
@@ -59,6 +64,7 @@ func (w *agentWorker) remember(r inv.Read, result inv.Result, approved bool) {
 
 var citationGroup = regexp.MustCompile(`\[E[0-9]+\]([ \t]*\[E[0-9]+\])*`)
 var kindWord = regexp.MustCompile(`\b[A-Z][A-Za-z0-9]*\b`)
+var clauseBreak = regexp.MustCompile(`[;\n]|[.?!][ \t\r]+`)
 
 // Check only explicit kinds observed during the run, in the clause directly
 // before a group of citations. Do not infer a kind from arbitrary prose.
@@ -69,8 +75,11 @@ func citationConflict(answer string, kinds map[string]string) bool {
 	}
 	start := 0
 	for _, loc := range citationGroup.FindAllStringIndex(answer, -1) {
-		clause := answer[start:loc[0]]
-		clause = clause[strings.LastIndexAny(clause, ".?!;\n")+1:]
+		// Citations may follow sentence punctuation. Keep dots inside names.
+		clause := strings.TrimRight(answer[start:loc[0]], " \t\r\n.?!;")
+		if boundaries := clauseBreak.FindAllStringIndex(clause, -1); len(boundaries) > 0 {
+			clause = clause[boundaries[len(boundaries)-1][1]:]
+		}
 		start = loc[1]
 		refs := citation.FindAllStringSubmatch(answer[loc[0]:loc[1]], -1)
 		named, matched := false, false

@@ -78,6 +78,15 @@ test("a different event must be reviewed before sharing", async () => {
     await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Update preview")!.click());
     expect(api.PreviewExcerpt).toHaveBeenCalledWith("t", "r", "E1", 2, 1, 20);
     expect(api.DecideExcerpt).not.toHaveBeenCalledWith("t", "r", "old", true);
+    const failed = { ...preview, id: "decline-only", item: 2, lines: 0, text: "", unavailable: true };
+    await act(async () => root.render(<ExcerptReview key={failed.id} thread="t" request="r" preview={failed} />));
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("unavailable");
+    expect(host.querySelector("pre")).toBeNull();
+    const button = (label: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === label)!;
+    expect(button("Share for this run").disabled).toBe(true);
+    expect(button("Update preview").disabled).toBe(false);
+    await act(async () => button("Decline").click());
+    expect(api.DecideExcerpt).toHaveBeenCalledWith("t", "r", failed.id, false);
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();

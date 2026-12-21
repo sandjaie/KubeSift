@@ -282,6 +282,7 @@ func (w *agentWorker) loop(p prepared) error {
 		if admitted.Proposal != nil {
 			// The next observation must reflect the result of the native review.
 			clear(w.inspections)
+			w.run.ClearComparisons()
 			result, err := w.propose(*admitted.Proposal, &remaining)
 			if err != nil {
 				return err
