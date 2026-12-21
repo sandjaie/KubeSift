@@ -38,7 +38,7 @@ export function OperatorPlan({ plan, onReview, onReject, onContinue, onResults, 
           <li key={i} aria-current={i === plan.current ? "step" : undefined}>
             <span>{step.summary}</span>
             <small>
-              {step.state}
+              {step.state === "Planned" ? "Suggested · no action queued" : step.state}
               {step.effect && " · " + step.effect}
             </small>
             {i !== plan.current && step.reason && <small>{step.reason}</small>}
@@ -50,10 +50,22 @@ export function OperatorPlan({ plan, onReview, onReject, onContinue, onResults, 
           </li>
         ))}
       </ol>
-      <strong>
-        {plan.action} · {plan.target}
-      </strong>
-      <p>{plan.reason}</p>
+      {plan.outline?.length ? (
+        <details>
+          <summary>Suggested steps · no actions queued</summary>
+          <ol>
+            {plan.outline.map((step, i) => (
+              <li key={i}>{step}</li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+      {plan.action !== "scale" && (
+        <strong>
+          {plan.action} · {plan.target}
+        </strong>
+      )}
+      {(plan.action !== "scale" || plan.canReview) && <p>{plan.reason}</p>}
       {plan.detail && (
         <p>
           {plan.detail} {plan.evidenceID && "[" + plan.evidenceID + "]"}
@@ -61,6 +73,12 @@ export function OperatorPlan({ plan, onReview, onReject, onContinue, onResults, 
       )}
       {plan.canReview && (
         <>
+          {plan.action === "scale" && (
+            <p>
+              More replicas need additional resources. Fewer replicas can terminate Pods and reduce capacity. At zero, no replicas remain.
+              Readiness is checked separately.
+            </p>
+          )}
           <small>{responsibility}</small>
           <small>Stop ends this turn. A submitted change can still finish in Operation results.</small>
           {!onReview && <small>Return to the original workspace and scope to review.</small>}

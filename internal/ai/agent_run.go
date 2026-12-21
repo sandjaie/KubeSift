@@ -18,6 +18,7 @@ import (
 type agentWorker struct {
 	inspections map[inspection]string
 	kinds       map[string]string
+	network     networkEvidence
 	clock       *reviewClock
 	grants      map[string]excerptGrant
 	declined    map[declinedExcerpt]bool
@@ -201,6 +202,9 @@ func (w *agentWorker) loop(p prepared) error {
 							label = "Read limit · Skipped oversized batch"
 							v.Run.Partial = true
 						}
+						if issue, ok := failure.(planIssue); ok {
+							label = "Incomplete or invalid plan · " + string(issue)
+						}
 						v.Run.Activity = append(v.Run.Activity, label+" · Requested correction.")
 					}); err != nil {
 						return err
@@ -222,23 +226,41 @@ func (w *agentWorker) loop(p prepared) error {
 			return e
 		}
 		if len(reply.Calls) == 0 {
-			conflict := citationConflict(reply.Text, w.kinds)
+			overclaim := w.network.overclaim(reply.Text)
+			conflict := overclaim || citationConflict(reply.Text, w.kinds)
 			// A final rewrite can only use existing observations. Do not send the
 			// rejected answer back or repeat a diagnostic grant for a rewrite.
 			if conflict && !corrected && remaining > 0 && !hasAction(steps) && w.resume == nil && len(w.grants) == 0 {
 				corrected = true
 				remaining = 0
 				correction = "A citation did not match the resource kind in the claim. Write the answer again using only the existing evidence. Cite the correct source for each observation or state the gap."
+				label := "Citation mismatch"
+				if overclaim {
+					label = "Unverified traffic claim"
+					correction = "Rewrite from the existing evidence only. Report observed configuration, numeric ports, readiness and any explicit selector comparisons with their own citations. HTTP reachability and traffic health cannot be established from Kubernetes object state."
+				}
 				if err := w.update(func(_ *thread, _ *record, v *Turn) {
 					v.Run.RemainingCalls = 0
-					v.Run.Activity = append(v.Run.Activity, "Citation mismatch · Requested a corrected summary")
+					v.Run.Activity = append(v.Run.Activity, label+" · Requested a corrected summary")
 				}); err != nil {
 					return err
 				}
 				continue
 			}
 			return w.update(func(t *thread, r *record, v *Turn) {
+				if answer := v.Run.Plan.scaleAnswer(); answer != "" {
+					reply.Text = answer
+					conflict = false
+				}
 				v.Answer = reply.Text
+				if v.Run.Plan == nil && (overclaim || w.network.relevant()) {
+					if overclaim {
+						v.Run.Partial = true
+						v.Answer = "I could not verify traffic health from these snapshots."
+					}
+					v.Answer += w.network.note()
+				}
+				// Locally added evidence must not hide uncited model claims.
 				matches := citation.FindAllStringSubmatch(reply.Text, -1)
 				v.Run.Unverified = conflict || (v.Run.ReadStarted || len(r.evidence) > 0) && len(matches) == 0
 				for _, m := range matches {
@@ -282,6 +304,7 @@ func (w *agentWorker) loop(p prepared) error {
 		if admitted.Proposal != nil {
 			// The next observation must reflect the result of the native review.
 			clear(w.inspections)
+			w.network = networkEvidence{}
 			w.run.ClearComparisons()
 			result, err := w.propose(*admitted.Proposal, &remaining)
 			if err != nil {

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Quick, Standard and Deep in Ask AI · KubeSift</title>
+    <link rel="stylesheet" href="../assets/planning.css" />
+    <script src="../assets/theme.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <a class="skip" href="#content">Skip to content</a>
+      <a class="mark" href="../index.html"><span class="mark-name">KubeSift</span><span class="mark-sub">Ask AI</span></a>
+      <h2>Investigation depth</h2>
+      <a href="#choose">Choose a depth</a><a href="#budget">Follow the budget</a><a href="#partial">Handle a partial answer</a
+      ><a href="#scale">Verify a change</a>
+      <h2>Related guides</h2>
+      <a href="workflows.html#ai-investigations">Ask AI workflow</a>
+      <a href="../architecture/ai/agent.html#limits">How Sift counts work</a>
+      <a href="../security/security-model.html">Safeguards</a>
+    </aside>
+    <header>
+      <a href="../index.html">KubeSift / Ask AI</a>
+      <h1>Quick, Standard and Deep</h1>
+      <p>
+        Use Quick for a focused check, Standard to follow a chain of resources and Deep for a wider investigation with several branches.
+      </p>
+    </header>
+    <main id="content">
+      <h2 id="choose">Choose a depth for one question</h2>
+      <p>
+        A replica count may take one read. Diagnosing intermittent errors can take several rounds of discovery, comparisons and follow-up
+        reads. The three depths let you choose how much time and potentially billable work a question deserves. Sift can finish early at any
+        depth.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Depth</th>
+              <th scope="col">When to use it</th>
+              <th scope="col">Tool calls</th>
+              <th scope="col">Provider requests</th>
+              <th scope="col">Work time</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Quick</th>
+              <td>Check a selected Deployment. “How many replicas are ready and available right now?”</td>
+              <td>8</td>
+              <td>9</td>
+              <td>2 min</td>
+            </tr>
+            <tr>
+              <th scope="row">Standard</th>
+              <td>
+                Trace one request path. “Follow this Ingress through its Service and EndpointSlices to the Pods. Which links are verified?”
+              </td>
+              <td>25</td>
+              <td>26</td>
+              <td>5 min</td>
+            </tr>
+            <tr>
+              <th scope="row">Deep</th>
+              <td>
+                Compare several affected workloads. “Compare their rollouts, events, backend readiness and restart history. What changed
+                together, and what evidence is missing?”
+              </td>
+              <td>60</td>
+              <td>61</td>
+              <td>10 min</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        All numbers are upper limits. With cluster reads enabled, click <strong>Next · Quick</strong> beside Send or the model in the
+        header. In <strong>Chat settings → Investigation depth</strong>, choose the depth, check the limits and click Done. Review the
+        cluster, namespace and selection before sending. The source beside the cluster name identifies its kubeconfig. The namespace appears
+        in the composer.
+      </p>
+      <p>
+        Expanding and restoring the panel keeps the draft’s depth. After you send, the next question starts on Quick, even in the same
+        conversation. <strong>Investigation details</strong> records the depth used for each reply. <strong>Retry</strong> uses the original
+        depth and can incur a new set of charges. To change depth, send a new question with that depth selected.
+      </p>
+      <h2 id="budget">What happens after Send</h2>
+      <ol>
+        <li>
+          <strong>Sift sends your question</strong> and the permitted context to your selected provider. A general explanation can finish
+          with one request and no live evidence. Text-only chat allows one provider submission.
+        </li>
+        <li>
+          <strong>The model can request several tools together.</strong> Finding API resources, fetching a page, inspecting an object,
+          proposing a change and checking its effect each use tool slots. For example, a single model reply requesting three inspections
+          uses three slots. Returning the evidence to the provider uses another request.
+        </li>
+        <li>
+          <strong>KubeSift checks the whole batch</strong> before running it. If it is too large or malformed, Sift may spend one slot and
+          another request on a correction. A final answer can use a request even when no tool slots remain. Each depth allows up to one more
+          provider request than tool calls.
+        </li>
+        <li>
+          <strong>Open Investigation details</strong> to compare the remaining limits with the activity. Evidence links show observations.
+          Sent links show the requests sent to the provider. Prices depend on your provider, model and usage. These counters cannot tell you
+          the final bill.
+        </li>
+      </ol>
+      <p>
+        The same model, scope, permissions and review rules apply across depths. Choosing Deep never enables Entire cluster, reveals
+        withheld text or approves a write. Diagnostic excerpt review pauses the work clock. All excerpt decisions in that run share up to
+        five extra minutes. Decline to continue with metadata. Other reviews, including a scale confirmation, use the normal work time. An
+        expired review never grants approval.
+      </p>
+      <h2 id="partial">What to do with a partial answer</h2>
+      <p>
+        Check the last verified link and the stop reason. If Quick found the Service but ran out of reads, ask about that Service directly
+        or use Standard for the whole path. If access was denied or an event is missing, extra calls alone cannot supply that evidence. Sift
+        never upgrades a question automatically.
+      </p>
+      <p>
+        A Service may expose port 80 and reference a named target while an EndpointSlice reports 8080/TCP. The two values can describe
+        different ends of the same mapping. Check the port names, selector comparisons, ownership and endpoint readiness. Even two ready
+        endpoints leave successful HTTP delivery and the cause of a past 503 unverified.
+      </p>
+      <h2 id="scale">How to verify a change</h2>
+      <p>
+        Read the impact before opening <strong>Review change</strong>. Check the exact target and count in the native dialog. Reject ends
+        the proposal. A dry run leaves the workload unchanged. Only a separate confirmation submits it.
+      </p>
+      <p>
+        After a scale from two to three, Kubernetes can accept three desired replicas while only two are ready. Use
+        <strong>Continue</strong> when offered to recheck the same result without resubmitting it. You can also open
+        <strong>Operation results → Open target / refresh</strong>. Compare the desired and observed generations, then check updated, ready
+        and available counts. For a fresh follow-up, Quick is often enough.
+      </p>
+      <footer>
+        <a href="workflows.html#ai-approval">Reviewing changes</a> · <a href="../architecture/ai/tools.html#evidence">Reading evidence</a>
+      </footer>
+    </main>
+  </body>
+</html>

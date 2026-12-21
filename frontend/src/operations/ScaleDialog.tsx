@@ -15,11 +15,19 @@ import { canConfirmScale, validReplicaText } from "./scaleState";
 import { reviewOwner } from "./reviewState";
 
 export function ScaleImpact({ review }: { review: ScalePreview }) {
+  const change = review.after - review.before;
+  const count = Math.abs(change) + (Math.abs(change) === 1 ? " Pod" : " Pods");
   return (
     <>
+      {change > 0 && <p>Expect {count} to start. Each needs resources and may take time to become ready.</p>}
+      {change < 0 && (
+        <p>
+          Expect {count} to terminate. {review.after === 0 ? "No replicas will remain to serve requests." : "Serving capacity may fall."}
+        </p>
+      )}
       <p>Autoscalers, GitOps and other controllers may overwrite the desired count.</p>
       {review.after < review.before && (
-        <p className="warning">Pods may terminate. PodDisruptionBudgets do not establish protection during replica reduction.</p>
+        <p className="warning">PodDisruptionBudgets do not establish protection during replica reduction.</p>
       )}
       {review.impact.whenScaled && review.after < review.before && (
         <>

@@ -900,7 +900,7 @@ kbd {
   gap: 4px;
 }
 .chat-context select {
-  max-width: 60%;
+  max-width: 72%;
   text-overflow: ellipsis;
 }
 .chat-model-picker span {
@@ -2610,7 +2610,11 @@ dialog:has(.ai-form) .modal-header {
   }
 }
 
-.operator-plan {
+.chat-send .next-depth {
+  font-size: 0.875em;
+}
+.ai-content .operator-plan {
+  padding: 10px 12px;
   overflow-wrap: anywhere;
 }
 .operator-plan ol {

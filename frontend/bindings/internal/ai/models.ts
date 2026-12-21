@@ -160,6 +160,7 @@ export interface PlanView {
   evidenceID: string;
   key: PlanKey;
   goal: string;
+  outline?: string[] | null;
   steps: PlanStep[] | null;
   current: number;
   target: string;

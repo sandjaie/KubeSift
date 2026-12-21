@@ -185,6 +185,17 @@
         replayed. See <a href="../../superpowers/validation/phase-2a4.html#workloads">workload coverage</a>.
       </p>
       <p>
+        For a single scale, <code>propose_scale</code> takes only an object reference and an integer replica count. It shares target
+        resolution, review, action limits and execution with <code>propose_change</code>. In either format the native scale determines the
+        actionable step. A rejected plan can receive fixed validation guidance without echoing rejected values. A user rejection ends that
+        proposal.
+      </p>
+      <p>
+        Report the native decision independently of the provider’s wording. Keep edited counts local. Compare a fresh desired count,
+        controller generation, current, ready, available and reported updated counts. Preserve pending or unavailable readiness separately
+        from API acceptance. A scale recheck cannot propose another change.
+      </p>
+      <p>
         For edit and server-side apply, a selected object or a reference from discovery pins the original identity. For create, the native
         resolver checks the proposed API version, kind, scope and name. Suggested fields seed the local editor. Sift checks the final draft
         and server preview for changes that require dedicated operations. Apply takeover needs a matching conflict. After submission,

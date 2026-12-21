@@ -142,3 +142,50 @@ func TestSiftHelmRoutes(t *testing.T) {
 		}
 	}
 }
+
+func TestSingleScaleContract(t *testing.T) {
+	_, _, f, q := agentFixture(t)
+	reg := nativeRegistry(f)
+	reg.operator = true
+	call := modelCall{"scale1", scaleName, []byte(`{"ref":"selected","replicas":0}`)}
+	for _, bad := range []string{`"replicas":"2"`, `"replicas":-1`, `"replicas":null`, `"replicas":2.5`, `"replicas":2147483648`, `"replicas":1,"replicas":2`, `"replicas":2,"approved":true`, `"replicas":2,"namespace":"other"`, `"replicas":2,"current":0`, `"Replicas":2`, `"ref":"other"`} {
+		if _, err := parseProposal(modelCall{"bad", scaleName, []byte(`{"ref":"selected",` + bad + "}")}); err == nil {
+			t.Error(bad)
+		}
+	}
+	for _, r := range []*toolRegistry{reg, nativeRegistry(f), newRegistry("fixture", f), reg.fresh()} {
+		if r != reg && r.operator {
+			r.actions = []string{"restart"}
+		}
+		for _, remaining := range []int{0, 1} {
+			round, err := liveRound(q, r, nil, remaining)
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, tool := range round.Tools {
+				if tool.Name == scaleName {
+					found = true
+				}
+			}
+			if found != (r == reg && remaining == 1) {
+				t.Fatal("unexpected scale capability")
+			}
+			if !found {
+				if _, e := r.admit([]modelCall{call}, remaining); e == nil {
+					t.Fatal("accepted unavailable scale")
+				}
+			}
+		}
+	}
+	if _, err := reg.admit([]modelCall{call, {"read", "discover", []byte("{}")}}, 3); err == nil {
+		t.Fatal("mixed actions")
+	}
+	batch, err := reg.admit([]modelCall{call}, 1)
+	if err != nil || batch.Proposal.Action != "scale" || *batch.Proposal.Replicas != 0 || f.reads.Load() != 0 {
+		t.Fatal(batch, err)
+	}
+	if _, err := reg.admit([]modelCall{call}, 1); err != repeatedCall {
+		t.Fatal(err)
+	}
+}

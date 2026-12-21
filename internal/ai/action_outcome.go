@@ -45,6 +45,7 @@ func (w *agentWorker) resumeCheck(remaining *int) error {
 	if err := w.update(func(t *thread, r *record, v *Turn) {
 		t.excludeMemory(w.id)
 		plan := c.plan
+		plan.applyCounts(c.receipt)
 		plan.Key = PlanKey{ThreadID: t.ThreadID, RequestID: w.id, Revision: plan.Key.Revision}
 		plan.CanContinue = false
 		plan.Detail, plan.EvidenceID, plan.Effect = "", "", ""
@@ -72,6 +73,7 @@ func (w *agentWorker) observe(t ReviewTarget, r Receipt, remaining *int, resumin
 	if r.State == "declined" {
 		w.registry.operator = false
 		facts["changesAllowed"] = false
+		facts["detail"] = "The user rejected the proposal. No change was submitted for this step."
 	}
 	if r.State == "failed" {
 		facts["detail"] = r.failureReason()
@@ -108,7 +110,7 @@ func (w *agentWorker) observe(t ReviewTarget, r Receipt, remaining *int, resumin
 		o.State = r.State
 	}
 	lost := action == "delete" && (o.Detail == "absent" || o.Detail == "replaced") && t.Scope.Selection != nil && *t.Scope.Selection == ref
-	canChange := !uncertain && !r.InputChanged && (o.State == "accepted" && o.Effect == "observed" || o.State == "rejected" || o.State == "cancelled-before-send")
+	canChange := !(resuming && action == "scale") && !uncertain && !r.InputChanged && (o.State == "accepted" && o.Effect == "observed" || o.State == "rejected" || o.State == "cancelled-before-send")
 	if !canChange {
 		w.registry.operator = false
 	}
@@ -153,4 +155,41 @@ func (w *agentWorker) observe(t ReviewTarget, r Receipt, remaining *int, resumin
 		return nil, missingResult
 	}
 	return body, nil
+}
+
+// The native decision is authoritative. A provider may describe an accepted
+// operation as awaiting confirmation or mistake a user rejection for an error.
+func (p *PlanView) scaleAnswer() string {
+	if p == nil || p.Action != "scale" {
+		return ""
+	}
+	switch p.State {
+	case "Rejected":
+		return "You rejected the scale proposal for " + p.Target + ". No scale was submitted for this step."
+	case "failed":
+		return p.Detail
+	case "cancelled-before-send":
+		return "The scale was cancelled before submission."
+	case "rejected":
+		return "Kubernetes rejected the scale request. Check Operation results for details."
+	case "unknown", "partial":
+		return "The scale outcome is uncertain. Check Operation results and the current workload before considering another change."
+	case "accepted":
+		text := "Kubernetes accepted the scale request for " + p.Target + ". "
+		switch p.Effect {
+		case "observed":
+			text += "The observed replica counts match the requested count."
+		case "pending":
+			text += "The controller or replica counts have not caught up yet."
+		case "contradicted":
+			text += "The latest desired count differs from the requested count."
+		default:
+			text += "Readiness could not be verified."
+		}
+		if p.EvidenceID != "" {
+			text += "\n\n" + p.Detail + " [" + p.EvidenceID + "]"
+		}
+		return text
+	}
+	return ""
 }

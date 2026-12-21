@@ -493,6 +493,11 @@
       </p>
       <h4>Investigation depth and context</h4>
       <p>
+        Label the connection source in the target menu. Keep the namespace beside the selected resource. Show the next depth beside Send and
+        let it open Chat settings. The <a href="investigation-depth.html">Quick, Standard and Deep guide</a> explains the costs, limits and
+        evidence for each question.
+      </p>
+      <p>
         In Chat settings, explain unverified or unavailable <a href="../architecture/overview.html#ai-capabilities">model capabilities</a>.
         Allow removal of optional context. Offer Quick, Standard and Deep with their call and time ceilings and warn that deeper runs can
         cost more. Show remaining budget and the reason for an early stop. Changing depth or context invalidates an earlier review. Use
@@ -582,6 +587,11 @@
         Show the reason, cluster, namespace, resource, exact diff or action, expected impact and preview result in the existing operation
         review. Let the engineer confirm or reject it. Preserve stronger confirmations such as typing a resource name. Show submission and
         observed outcome separately. Keep the investigation usable after a rejection.
+      </p>
+      <p>
+        For a scale, show the resolved workload, requested replica count and capacity tradeoffs before review. Keep the model’s suggested
+        sequence separate from actionable steps. Show the size and direction of the change in the native review, including the effect of
+        scaling to zero. Attach the receipt to the actual scale and distinguish a user rejection, API acceptance and observed readiness.
       </p>
       <p>
         Return to the same plan after native review. Check approved changes automatically within the remaining limits. If the chat ends

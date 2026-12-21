@@ -143,6 +143,7 @@ func executeWorkload(x *ExplorerService, r ai.NativeReview, ack string) (ActionR
 			return failed(e)
 		}
 		receipt.ResultID, receipt.State = v.OperationID, v.State
+		receipt.Scale = &ai.ScaleCounts{Before: v.Before, Requested: v.Requested}
 		return ActionResult{Scale: &v}, receipt, nil
 	case "cordon", "uncordon", "drain":
 		result, err = x.ExecuteNodeAction(r.Token, ack)

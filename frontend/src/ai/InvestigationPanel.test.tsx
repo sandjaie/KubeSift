@@ -57,7 +57,7 @@ test.each(["disabled", "assignmentReview"])("keeps the blocked target selected f
     const chat = useChat(settings, general, { target: general, screen: "", kind: "" });
     return (
       <>
-        <button onClick={() => void chat.open({ general: false, cluster: { sourceID: "source", context: "test-a", snapshotID: "old" } })}>
+        <button onClick={() => void chat.open({ general: false, cluster: { sourceID: "default", context: "test-a", snapshotID: "old" } })}>
           Ask
         </button>
         <InvestigationPanel chat={chat} settings={settings} onClose={vi.fn()} onSettings={vi.fn()} onRecover={onRecover} />
@@ -74,6 +74,6 @@ test.each(["disabled", "assignmentReview"])("keeps the blocked target selected f
   expect(onRecover).toHaveBeenCalledWith("manage");
   expect(host.querySelector("textarea")).toBeNull();
   const select = host.querySelector("select")!;
-  expect(select.options[select.selectedIndex]?.textContent).toBe("test-a · source");
+  expect(select.options[select.selectedIndex]?.textContent).toBe("test-a · source default");
   await act(async () => root.unmount());
 });
