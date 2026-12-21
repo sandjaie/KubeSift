@@ -22,4 +22,4 @@ The user requested a separate fix PR covering the remaining issues from Tests 1â
 - [x] Test rejected batches, invalid proposals, incorrect discovery references and excessive read requests. Allow bounded replanning before any action. Never dispatch a rejected batch, infer authorization or resubmit a change.
 - [x] Test redundant inspections, diagnostic excerpt choice, route evidence and mismatched citations. Preserve freshness, identity checks, partial results and private text boundaries.
 - [x] Run repository checks, both approved kind contexts and signed background macOS workflows. Include real pointer events and controlled success and failure responses. Record evidence and limitations.
-- [ ] Obtain independent review of the complete candidate and targeted rechecks for fixes. Record the final head and verified squash in the PR.
+- [x] Obtain independent review of the complete candidate and targeted rechecks for fixes. Record the final head and verified squash in the PR.
