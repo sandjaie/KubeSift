@@ -82,7 +82,7 @@ test("late view cannot overwrite deletion", async () => {
 test("changed preview requires review", async () => {
   await act(async () => chat.open());
   act(() => chat.draft("first"));
-  await act(async () => chat.submit("preview"));
+  await act(async () => chat.submit("review"));
   act(() => chat.draft("edited"));
   await act(async () => chat.submit("send"));
   expect(api.StartTurn).not.toHaveBeenCalled();
@@ -106,7 +106,7 @@ test("navigation and hidden events preserve target and draft", async () => {
     api.on.mock.calls[0][1]({ data: { threadID: "a", version: 2 } });
   });
   expect(chat.current?.view.problem).toContain("Unsupported");
-  await act(async () => chat.submit("preview"));
+  await act(async () => chat.submit("review"));
   expect(api.PrepareTurn.mock.calls[0][0].hints.screen).toBe("");
   expect(chat.current?.draft).toBe("question");
   expect(api.StartTurn).not.toHaveBeenCalled();

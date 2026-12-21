@@ -24,7 +24,7 @@ export function ServiceEndpointSlices({
       {!data.problem && (
         <p>
           {rows.length
-            ? `${rows.length} associated slices shown in this batch`
+            ? `${rows.length} associated ${rows.length === 1 ? "slice" : "slices"} shown in this batch`
             : data.complete
               ? "No label-associated slices found."
               : "No associated slices in this batch. More results may be available."}
@@ -32,7 +32,7 @@ export function ServiceEndpointSlices({
       )}
       {rows.length > 0 && (
         <div className="evidence-table-wrap">
-          <table className="evidence-table">
+          <table className="evidence-table slice-associations">
             <thead>
               <tr>
                 <th>Slice</th>

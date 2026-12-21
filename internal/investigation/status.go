@@ -32,6 +32,13 @@ func (i item) port(p intstr.IntOrString) {
 	}
 }
 
+func (i item) protocol(protocol core.Protocol) {
+	switch protocol {
+	case core.ProtocolTCP, core.ProtocolUDP, core.ProtocolSCTP:
+		i["protocol"] = protocol
+	}
+}
+
 func (a *Run) backend(s *Snapshot, p kube.ResourceRef, b networking.IngressBackend) bool {
 	if b.Service == nil || !nameOK(b.Service.Name) {
 		s.Result.Gap = "unavailable backend"
@@ -44,10 +51,10 @@ func (a *Run) backend(s *Snapshot, p kube.ResourceRef, b networking.IngressBacke
 	}
 	i["name"] = ref.Name
 	port := b.Service.Port
-	if port.Name != "" {
-		i.port(intstr.FromString(port.Name))
-	} else {
-		i.port(intstr.FromInt32(port.Number))
+	if port.Name != "" && len(port.Name) <= 15 && nameOK(port.Name) {
+		i["servicePort"] = port.Name
+	} else if port.Number > 0 && port.Number <= 65535 {
+		i["servicePort"] = port.Number
 	}
 	return s.add(i)
 }
@@ -63,6 +70,10 @@ func (a *Run) serviceStatus(s *Snapshot, p kube.ResourceRef, raw string) error {
 		if json.Unmarshal([]byte(raw), &obj) != nil {
 			return ErrInvalid
 		}
+		if !s.add(item{"classSpecified": obj.Spec.IngressClassName != nil, "reportedAddresses": len(obj.Status.LoadBalancer.Ingress)}) {
+			return nil
+		}
+		before := len(s.Result.Items)
 		if obj.Spec.DefaultBackend != nil && !a.backend(s, p, *obj.Spec.DefaultBackend) {
 			return nil
 		}
@@ -75,7 +86,7 @@ func (a *Run) serviceStatus(s *Snapshot, p kube.ResourceRef, raw string) error {
 				}
 			}
 		}
-		if len(s.Result.Items) == 1 {
+		if len(s.Result.Items) == before {
 			s.Result.Gap = "unavailable backend"
 		}
 	case "Pod":
@@ -111,6 +122,10 @@ func (a *Run) serviceStatus(s *Snapshot, p kube.ResourceRef, raw string) error {
 		s.add(item{"selectorKeys": len(obj.Spec.Selector)})
 		for _, port := range obj.Spec.Ports {
 			i := item{"port": port.Port}
+			if port.Name != "" && len(port.Name) <= 15 && nameOK(port.Name) {
+				i["portName"] = port.Name
+			}
+			i.protocol(port.Protocol)
 			i.port(port.TargetPort)
 			if !s.add(i) {
 				break
@@ -147,6 +162,9 @@ func (a *Run) serviceStatus(s *Snapshot, p kube.ResourceRef, raw string) error {
 				continue
 			}
 			i := item{"port": *port.Port}
+			if port.Protocol != nil {
+				i.protocol(*port.Protocol)
+			}
 			if port.Name != nil && nameOK(*port.Name) && len(*port.Name) <= 15 {
 				i["portName"] = *port.Name
 			}

@@ -170,3 +170,73 @@ func TestSiftFindingNetworkEvidence(t *testing.T) {
 		t.Error("cached a one-time Service selector")
 	}
 }
+
+func TestRoutePortEvidence(t *testing.T) {
+	run := NewRun(Scope{Namespace: "shop"})
+	for _, tc := range []struct {
+		kind, version, raw string
+		want               []string
+	}{
+		{"Ingress", "networking.k8s.io/v1", `{"spec":{"ingressClassName":"private","defaultBackend":{"service":{"name":"web","port":{"name":"http"}}}},"status":{"loadBalancer":{"ingress":[{"hostname":"private"}]}}}`, []string{`"classSpecified":true`, `"reportedAddresses":1`, `"servicePort":"http"`}},
+		{"Service", "v1", `{"spec":{"ports":[{"name":"http","port":80,"targetPort":"web","protocol":"TCP"}]}}`, []string{`"portName":"http"`, `"protocol":"TCP"`, `"targetPort":"web"`}},
+		{"EndpointSlice", "discovery.k8s.io/v1", `{"ports":[{"name":"http","port":8080,"protocol":"TCP"},{"port":9000,"protocol":"private"}]}`, []string{`"protocol":"TCP"`, `"port":8080`}},
+	} {
+		var s Snapshot
+		p := kube.ResourceRef{Kind: tc.kind, APIVersion: tc.version, Namespace: "shop", Name: "web", UID: "one"}
+		if err := run.serviceStatus(&s, p, tc.raw); err != nil {
+			t.Fatal(err)
+		}
+		b, _ := Project(s)
+		for _, want := range tc.want {
+			if !strings.Contains(string(b), want) {
+				t.Errorf("%s missing %s in %s", tc.kind, want, b)
+			}
+		}
+		if strings.Contains(string(b), "private") {
+			t.Error("raw status exposed")
+		}
+	}
+}
+
+func TestClearComparisonsAfterReview(t *testing.T) {
+	svc := kube.ResourceRef{Kind: "Service", Name: "web", UID: "service", Namespace: "shop", APIVersion: "v1"}
+	pod := kube.ResourceRef{Kind: "Pod", Name: "old", UID: "p", Namespace: "shop", APIVersion: "v1"}
+	slice := kube.ResourceRef{Kind: "EndpointSlice", Name: "web-a", UID: "s", Namespace: "shop", APIVersion: "discovery.k8s.io/v1"}
+	run := NewRun(Scope{Namespace: "shop", Selection: &svc})
+	const labels = `{"metadata":{"labels":{"app":"old"}}}`
+	const endpoints = `{"metadata":{"labels":{"kubernetes.io/service-name":"web"}},"endpoints":[{"targetRef":{"kind":"Pod","name":"old","namespace":"shop","uid":"p"}}]}`
+	project := func(ref kube.ResourceRef, raw string) string {
+		t.Helper()
+		var snapshot Snapshot
+		if err := run.serviceStatus(&snapshot, ref, raw); err != nil {
+			t.Fatal(err)
+		}
+		body, err := Project(snapshot)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(body)
+	}
+	project(svc, `{"spec":{"selector":{"app":"old"}}}`)
+	entry, err := run.entry(pod, "pods", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(project(pod, labels), `"matchesServiceSelector":true`) || !strings.Contains(project(slice, endpoints), `"podUIDMatches":true`) {
+		t.Fatal("missing pre-change comparisons")
+	}
+	run.ClearComparisons()
+	if strings.Contains(project(pod, labels), "matchesServiceSelector") || strings.Contains(project(slice, endpoints), "podUIDMatches") || strings.Contains(project(slice, endpoints), "serviceName") {
+		t.Fatal("stale pre-change comparison")
+	}
+	if run.objects[entry["ref"].(string)].ref != pod || run.objects["selected"].ref != svc {
+		t.Fatal("reset removed pinned identities")
+	}
+	project(svc, `{"spec":{"selector":{"app":"new"}}}`)
+	if _, err := run.entry(pod, "pods", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(project(pod, labels), `"matchesServiceSelector":false`) || !strings.Contains(project(slice, endpoints), `"podUIDMatches":true`) {
+		t.Fatal("fresh comparison missing")
+	}
+}

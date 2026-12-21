@@ -11,21 +11,29 @@ import (
 	"github.com/sandjaie/KubeSift/internal/helmreader"
 	"github.com/sandjaie/KubeSift/internal/kube"
 	"github.com/sandjaie/KubeSift/internal/model"
+	"strings"
 	"time"
 )
 
 type localEvent struct{ uid, text string }
 
 func (s *Snapshot) AddEvent(v kube.ResourceEvent) bool {
-	if !s.add(eventItem(v)) {
-		return false
-	}
-	// Keep the same one-based position even if a message cannot fit.
+	// Only the local index and whether the text just repeats a known
+	// status may accompany the ordinary event metadata.
+	i := eventItem(v)
 	var entry localEvent
 	if v.UID != "" && v.Message != "" && len(v.Message)+len(v.UID) <= 16384-s.LocalBytes() {
 		entry = localEvent{v.UID, v.Message}
-		s.eventBytes += len(v.Message) + len(v.UID)
+		i["excerptItem"] = len(s.events) + 1
+		if code(strings.TrimPrefix(strings.TrimSpace(v.Message), "Error: ")) != "" {
+			i["statusOnly"] = true
+		}
 	}
+	if !s.add(i) {
+		return false
+	}
+	// Preserve one-based positions even when the private text cannot fit.
+	s.eventBytes += len(entry.text) + len(entry.uid)
 	s.events = append(s.events, entry)
 	return true
 }

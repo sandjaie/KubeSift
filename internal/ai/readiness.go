@@ -60,7 +60,7 @@ func turnFailure(e error, c Capabilities) TurnState {
 	case missingResult:
 		return state("missingResult", e.Error())
 	case confirmRequired, reviewAgain:
-		return state("reviewChanged", e.Error(), "preview")
+		return state("reviewChanged", e.Error(), "review")
 	case emptyQuestion:
 		return state("empty", e.Error())
 	case unsafeText:
@@ -73,7 +73,7 @@ func turnFailure(e error, c Capabilities) TurnState {
 		return state("rateLimit", e.Error(), "retry")
 	case declinedAgent:
 		return state("refused", e.Error(), "edit")
-	case invalidCall, repeatedCall, unsupportedAgent, invalidResult:
+	case invalidCall, invalidReads, invalidProposal, invalidExcerpt, repeatedCall, unsupportedAgent, invalidResult:
 		return state("invalidCall", e.Error(), "retry", "model")
 	case requestLimit, replyLimit, cutOff, agentLimit:
 		return state("limit", e.Error(), "edit")

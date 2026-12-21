@@ -121,7 +121,7 @@ export function InvestigationPanel({
     model: ["Choose model", () => setShowSettings(true)],
     edit: ["Edit question", () => question.current?.focus()],
     history: ["History", () => setListing(true)],
-    preview: ["Preview message", () => void chat.submit("preview")],
+    review: ["Review again", () => void chat.submit("review")],
   };
   const rejected = v?.failure?.code === "noTools" || v?.failure?.code === "noStream";
   const resolved = rejected && (t?.model !== v?.model || (v?.failure?.code === "noTools" && !chat.reads));
@@ -334,17 +334,6 @@ export function InvestigationPanel({
                         )}
                       </>
                     )}
-                    <button
-                      type="button"
-                      className="chat-link"
-                      disabled={!ready}
-                      onClick={() => {
-                        setShowSettings(false);
-                        void chat.submit("preview");
-                      }}
-                    >
-                      Preview message
-                    </button>
                   </fieldset>
                 </Modal>
               )}

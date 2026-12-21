@@ -475,3 +475,39 @@ func TestSiftHelmProjection(t *testing.T) {
 		t.Fatalf("unexpected provider calls %d", calls.Load())
 	}
 }
+
+func TestActionCitationAfterRead(t *testing.T) {
+	a, s, _, q := agentFixture(t)
+	t.Cleanup(a.Close)
+	a.registry.operator = true
+	a.SetActionObserver(&fixtureObserver{effect: "observed", detail: "desired count observed"})
+	q.Scope.Selection = &kube.ResourceRef{Connection: q.Scope.Connection, APIVersion: "apps/v1", Kind: "Deployment", Namespace: "shop", Name: "checkout", UID: "original"}
+	var n atomic.Int32
+	s.transport = transport(func(*http.Request) (*http.Response, error) {
+		switch n.Add(1) {
+		case 1:
+			return sse(toolResponse("inspect1", "inspect", `{"ref":"selected"}`)), nil
+		case 2:
+			return sse(proposalStream("claude", scaleArgs, false)), nil
+		default:
+			return sse(strings.Replace(agentText, "Observed π [E1]", "Deployment scaled to two replicas [E2]", 1)), nil
+		}
+	})
+	startAgent(t, a, q)
+	p := waitPlan(t, a, q.ThreadID, 1).Plan
+	h, err := a.BindReview(p.Key, testReview(&atomic.Int32{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = a.ClaimReview(p.Key, h); err != nil {
+		t.Fatal(err)
+	}
+	if err = a.RecordAction(p.Key, Receipt{Action: "scale", State: "accepted", ResultID: "private"}); err != nil {
+		t.Fatal(err)
+	}
+	v := settled(t, a, q.ThreadID)
+	r := v.Turns[0].Run
+	if r.Unverified || r.Plan.EvidenceID != "E2" || n.Load() != 3 || v.Problem != "" {
+		t.Fatal("current action evidence must support the Deployment citation", r.Unverified, r.Activity, v.Problem)
+	}
+}

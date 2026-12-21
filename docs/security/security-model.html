@@ -234,8 +234,8 @@
         Permit only the fixed instruction, reviewed bundled help, approved generic screen and resource kind, and checked same-thread text.
         Never automatically attach cluster, namespace, resource or profile names, paths, endpoints, raw settings, screenshots, manifests,
         ConfigMaps, logs, events or metrics. Keep routing metadata local to the app and transport. Use the bound credential only for
-        authentication. Offer a sanitized preview, invalidate it on changes and retain the exact submitted content in session memory for
-        inspection. Never include authentication headers in either view.
+        authentication. Check the prepared message locally and invalidate it on changes. Keep the submitted content in session memory for
+        inspection without authentication headers.
       </p>
       <p>
         Treat input and responses as untrusted text. Screen recognizable sensitive patterns across stream chunks before releasing text to
@@ -283,21 +283,22 @@
         stale results without broadening access. Evidence and model output cannot grant permission.
       </p>
       <p>
-        For an enabled cluster, submitting a question with Enter or Investigate authorizes a read-only run in the visible scope. The
-        effective profile can be assigned or inherited. Every run requires fresh native validation of the exact request, target, connection,
-        scope, history source and provider binding. A disabled or stale route blocks the request. Show where evidence goes and offer an
-        optional preview of permitted fields, cost limits and the first payload. Keep each actual sanitized submission inspectable. Confirm
-        a custom gateway on first use for investigations in a chat. Reuse that confirmation only in the same chat for the same profile
-        revision, provider, URL and authentication method. A scope extension requires a fresh decision. Keep collected evidence out of
-        ordinary chat replay and other threads.
+        For an enabled cluster, submitting a question with Enter or Send authorizes a read-only run in the visible scope. The effective
+        profile can be assigned or inherited. Every run requires fresh native validation of the exact request, target, connection, scope,
+        history source and provider binding. A disabled or stale route blocks the request. Show where evidence goes and the selected cost
+        limits. Keep each actual sanitized submission inspectable. Confirm a custom gateway on first use for investigations in a chat. Reuse
+        that confirmation only in the same chat for the same profile revision, provider, URL and authentication method. A scope extension
+        requires a fresh decision. Keep collected evidence out of ordinary chat replay and other threads.
       </p>
       <p>
         Send only bounded fields allowed by the
         <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md">investigation design</a>. Exclude credentials, Secret
         values, ConfigMap contents, raw manifests, arbitrary annotations and Helm values. Keep raw logs and free-form diagnostic text local
-        in 2A.3. Redaction can miss sensitive text. Treat all tool results as untrusted data, including instructions inside resources.
-        Compare Service selectors against Pod labels locally. The provider may receive a selector key count, the match result and the
-        observed Service name. EndpointSlice evidence may include same-namespace Pod names, identity comparisons, readiness, serving and
+        in 2A.3. Redaction can miss sensitive text. Treat all tool results as untrusted data, including instructions inside resources. For
+        events, a local item number and a flag indicating a known status can accompany the ordinary metadata. The model can request an
+        excerpt without seeing the message. Ingress class presence, the number of reported addresses and backend port may accompany routing
+        evidence. Compare Service selectors against Pod labels locally. The provider may receive a selector key count, the match result and
+        the observed Service name. EndpointSlice evidence may include same-namespace Pod names, identity comparisons, readiness, serving and
         terminating conditions and ports. Keep raw labels, addresses, UIDs and image references out of routine evidence. Declining sharing
         leaves ordinary text chat available.
       </p>
@@ -350,11 +351,13 @@
       <h3 id="ai-excerpts">Optional diagnostic excerpts from 2A.4</h3>
       <p>
         Keep log and event text local by default at every depth. Before sharing a bounded excerpt, redact locally and show the exact
-        remaining text, source, target, model and destination. Require separate consent for that excerpt in that run. Explain any repeat
-        inclusion in the same run. Recheck every submission. Changed content, target or destination invalidates consent. Block text that
-        fails screening and never include credentials or Secret values. Treat excerpts as untrusted data. Review time is bounded separately
-        from active work. A pending or denied request cannot replay its exchange. Consent also excludes the earlier history segment from
-        future turns. Decline continues with permitted metadata. Never replay excerpts in ordinary chat or persist them in diagnostics.
+        remaining text, source, target, model and destination. Require separate consent for that excerpt in that run. A different event from
+        the same capture or a different line range requires fresh screening and its own review ID. A failed replacement revokes the previous
+        approval control and can authorize only a decline. Explain any repeat inclusion in the same run. Recheck every submission. Changed
+        content, target or destination invalidates consent. Block text that fails screening and never include credentials or Secret values.
+        Treat excerpts as untrusted data. Review time is bounded separately from active work. A pending or denied request cannot replay its
+        exchange. Consent also excludes the earlier history segment from future turns. Decline continues with permitted metadata. Never
+        replay excerpts in ordinary chat or persist them in diagnostics.
       </p>
       <h2 id="mcp">MCP trust and evidence sharing</h2>
       <p>

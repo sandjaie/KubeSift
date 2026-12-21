@@ -95,15 +95,16 @@
         current explicit namespace available even when discovery does not include it.
       </p>
       <p>
-        On a namespaced resource page, choose All namespaces or select several in the namespace menu. With incomplete discovery the option
-        covers known namespaces only. Browse shows up to four independent namespace lists at once. Open a result to navigate to its
+        On a namespaced resource page, open <strong>All namespaces · Select multiple…</strong> in the namespace menu by mouse or keyboard.
+        Select all or check individual namespaces, then choose Browse. Escape closes the menu or browser. With incomplete discovery the
+        option covers known namespaces only. Browse shows up to four independent namespace lists at once. Open a result to navigate to its
         namespace and exact resource. Browsing keeps the current workspace and chat scope unchanged. Cluster views, Events, generic
         discovery, Projects and Helm keep their dedicated controls.
       </p>
       <p>
         Keep sort, filter and auto-refresh together where space permits. Show page controls only when another page is available or the user
-        has paged forward. In EndpointSlice detail preserve words, addresses and status values, with horizontal scrolling inside the table
-        when needed.
+        has paged forward. Keep the Service’s EndpointSlices headings intact. Use a singular label for one slice. Preserve addresses and
+        status values in EndpointSlice detail, with horizontal scrolling inside the table when needed.
       </p>
       <h3>Connection status and recovery</h3>
       <ul>
@@ -461,11 +462,10 @@
       </p>
       <p>The question, model ID and chat history fields follow the <a href="#text-entry">application text entry rules</a>.</p>
       <p>
-        Keep the pinned cluster, current scope and profile visible. On a connected cluster with AI enabled, Enter and Investigate
-        immediately start a read-only investigation after local validation. Ask about the current selection or any resource in scope. The
-        model button in the toolbar opens Chat settings in a dialog. Show the destination, model controls, usage limits and Preview
-        investigation there. Done or Escape returns to the same draft with changes applied to this chat. Preview replaces settings with the
-        first request without sending it. Cancel keeps the draft. Confirm a custom gateway once for investigations in that chat.
+        Keep the pinned cluster, current scope and profile visible. On a connected cluster with AI enabled, Enter and Send start an
+        investigation after local validation. The model button opens Chat settings with the destination, model controls and usage limits.
+        Done or Escape returns to the same draft. Confirm a custom gateway on first use for investigations in that chat. Review again if an
+        earlier confirmation is stale.
       </p>
       <p>
         Use one toolbar for the pinned target, model, History, New chat, expand or restore and close. Place the target and model on a second
@@ -476,8 +476,8 @@
       <p>
         Center the conversation in expanded view. Align questions to the right and replies to the left. The question field grows from one
         line as the user types. Group it with scope, selection and send actions inside one border. Show Entire cluster once, as an explicit
-        checkbox. Keep the profile and sharing notice below the field. Keep the scope controls above the question with Send beside it. Offer
-        optional Preview in Chat settings only. Show the byte count from 60 KiB.
+        checkbox. Keep the profile and sharing notice below the field. Keep the scope controls above the question with Send beside it. Show
+        the byte count from 60 KiB.
       </p>
       <p>
         Keep the latest activity, remaining budget, Stop and pending access requests visible during a run. During diagnostic review, show
@@ -493,16 +493,15 @@
       </p>
       <h4>Investigation depth and context</h4>
       <p>
-        In the optional preview, show the effective
-        <a href="../architecture/overview.html#ai-capabilities">model capabilities</a> and explain unverified or unavailable tools. Display
-        the inherited view, container and time range when relevant. Allow removal of optional context. Offer Quick, Standard and Deep with
-        their call and time ceilings and warn that deeper runs can cost more. Show remaining budget and the reason for an early stop.
-        Changing depth or context invalidates any earlier preview. Use Quick for each new question. Retry keeps the failed investigation’s
-        depth. Label Standard and Deep retries so their higher limits are visible before sending. Show the higher limits near the composer
-        when Standard or Deep is selected. Keep the depth selector, context checkbox and optional Pod or Node time window in Chat settings.
-        The selected log or history container appears as a reference. Keep its name local. A known tool rejection leaves Text only available
-        when streaming works. Explain interrupted replies, refusals and invalid calls separately. If a batch exceeds the reads left, show
-        that it was skipped. Mark any summary of earlier results as partial.
+        In Chat settings, explain unverified or unavailable <a href="../architecture/overview.html#ai-capabilities">model capabilities</a>.
+        Allow removal of optional context. Offer Quick, Standard and Deep with their call and time ceilings and warn that deeper runs can
+        cost more. Show remaining budget and the reason for an early stop. Changing depth or context invalidates an earlier review. Use
+        Quick for each new question. Retry keeps the failed investigation’s depth. Label Standard and Deep retries so their higher limits
+        are visible before sending. Show the higher limits near the composer when Standard or Deep is selected. Keep the depth selector,
+        context checkbox and optional Pod or Node time window in Chat settings. The selected log or history container appears as a
+        reference. Keep its name local. A known tool rejection leaves Text only available when streaming works. Explain interrupted replies,
+        refusals and invalid calls separately. If a batch exceeds the reads left, show that it was skipped. Mark any summary of earlier
+        results as partial.
       </p>
       <h3 id="ai-unified">Sift in Ask AI · Phase 2A.3.1</h3>
       <p>
@@ -524,8 +523,8 @@
       </p>
       <p>
         Put <strong>Allow cluster reads</strong> in Chat settings. Show when it is off. This affects only that chat. Never switch it off
-        automatically to work around a connection or model failure. Preview the checked first request on demand. Show how many earlier
-        exchanges are included, explain omissions and offer <strong>Exclude earlier messages</strong>. Keep the transcript. Follow the
+        automatically to work around a connection or model failure. Show how many earlier exchanges are included, explain omissions and
+        offer <strong>Exclude earlier messages</strong>. Keep the transcript. Follow the
         <a href="../security/security-model.html#ai-memory">memory boundary</a>.
       </p>
       <p>
@@ -591,8 +590,10 @@
       </p>
       <p>
         Show <a href="../security/security-model.html#ai-excerpts">sensitive excerpt consent</a> independently of a proposed fix. Let the
-        engineer inspect the exact redacted text, source, target, model and destination. After changing the line range, choose
-        <strong>Update preview</strong>. <strong>Share for this run</strong> permits repeat inclusion during this investigation.
+        engineer inspect the exact redacted text, source, target, model and destination. When several events are available, the engineer can
+        switch between screened items from that capture. Hide the old text and disable sharing until the new item or line range is checked.
+        Choose <strong>Update preview</strong>. If screening fails, leave the text hidden and Share disabled until a new preview succeeds.
+        Keep Decline available. <strong>Share for this run</strong> permits repeat inclusion during this investigation.
         <strong>Decline</strong> keeps the conversation going with metadata. Use the numbered sent requests in Investigation details to
         check what the provider received.
       </p>
@@ -610,10 +611,9 @@
       </p>
       <h3>Request inspection from Phase 2A.2 onward</h3>
       <p>
-        View redacted payload opens a preview of the sanitized context planned for submission. View sent payload shows the actual submitted
-        context for a selected request, including collection times and provider/model metadata. These views never expose API keys or
-        authorization headers. If context changes after review, refresh the preview; do not present an older preview as the sent payload.
-        Use session memory by default rather than silently persisting payload history. Payload retention and sharing policy follow the
+        Open the sent payload or a numbered Sent step to inspect what the provider received. Authentication headers stay hidden. Keep the
+        request in session memory. Investigation details identify reused observations, skipped batches and requests for correction. An
+        unsupported or mismatched reference can leave an answer unverified. Payload retention and sharing follow the
         <a href="../security/security-model.html">security model</a>. Describe actual filtering without promising that all sensitive data
         can be detected.
       </p>

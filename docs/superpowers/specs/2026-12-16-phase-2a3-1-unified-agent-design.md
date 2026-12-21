@@ -2,6 +2,8 @@
 
 16 December 2026 · Approved design · [Implementation plan](../plans/2026-12-16-phase-2a3-1-unified-agent.md) · [AI architecture](../../architecture/ai/index.html) · [Roadmap](../../roadmap/roadmap.html#phase-2a3-1) · [Decision D16](../../architecture/decisions.html#d16)
 
+**21 December 2026 update.** The [walkthrough follow-up](../plans/2026-12-21-sift-walkthrough.md#follow-up-after-the-packaged-retest) supersedes the optional message preview and oversized-batch behavior below. [Send](../../ux/workflows.html#ai-unified) keeps required reviews. The [current investigation limits](../../architecture/ai/agent.html#limits) allow one bounded correction before action.
+
 ## What changes for the engineer
 
 Ask once in the existing sidebar or expanded chat. The selected model can explain a concept, ask for clarification or inspect the connected cluster. The engineer sees what the model can access, what it actually read and how to recover when it cannot proceed. Follow-ups stay in the conversation.

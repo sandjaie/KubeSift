@@ -158,20 +158,20 @@ test("model settings are collapsed and preserve the draft without starting disco
   expect(settings.discover).not.toHaveBeenCalled();
   expect(api.StartTurn).not.toHaveBeenCalled();
 });
-test("a rejected model edit stays visible in settings and cannot preview the previous model", async () => {
+test("a rejected model edit stays visible in settings and cannot send the previous model", async () => {
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
   const model = host.querySelector<HTMLInputElement>('dialog [aria-label="Model"]')!;
-  const preview = Array.from(host.querySelectorAll<HTMLButtonElement>("dialog button")).find((b) => b.textContent === "Preview message")!;
+  const send = Array.from(host.querySelectorAll<HTMLButtonElement>(".chat-input button")).find((b) => b.textContent === "Send")!;
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(model, "x".repeat(513));
     model.dispatchEvent(new Event("input", { bubbles: true }));
   });
   expect(model.value).toBe("m");
   expect(host.querySelector('dialog [role="alert"]')?.textContent).toContain("shorter model ID");
-  expect(preview.disabled).toBe(true);
+  expect(send.disabled).toBe(true);
   act(() => chat.model("short"));
   expect(host.querySelector('dialog [role="alert"]')).toBeNull();
-  expect(preview.disabled).toBe(false);
+  expect(send.disabled).toBe(false);
   expect(api.PrepareTurn).not.toHaveBeenCalled();
 });
 test("Enter and Send share one start", async () => {
@@ -210,12 +210,9 @@ test("Enter keeps General text chat", async () => {
   expect(api.StartTurn).toHaveBeenCalledOnce();
   expect(api.PrepareTurn.mock.calls[0][0]).toMatchObject({ allowReads: false, scope: null });
 });
-const preview = async () => {
-  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
-  await click("Preview message");
-};
-test("optional preview makes no request and dismiss keeps draft", async () => {
-  await preview();
+const reviewAgain = async () => act(async () => chat.submit("review"));
+test("rechecking an expired review makes no request and dismiss keeps draft", async () => {
+  await reviewAgain();
   expect(api.StartTurn).not.toHaveBeenCalled();
   expect(host.querySelectorAll("dialog")).toHaveLength(1);
   expect(host.querySelector('[aria-label="Model"]')).toBeNull();
@@ -229,7 +226,7 @@ test("selection removal keeps namespace", async () => {
   expect(api.PrepareTurn.mock.calls[0][0].scope).toMatchObject({ selection: null, namespace: "shop", clusterWide: false });
 });
 test("changed connection closes a stale review", async () => {
-  await preview();
+  await reviewAgain();
   await act(async () => root.render(<Harness generation={2} />));
   expect(host.textContent).not.toContain("Confirm and send");
 });
@@ -419,8 +416,8 @@ const choose = async (label: string, value: string) =>
     el.value = value;
     el.dispatchEvent(new Event("change", { bubbles: true }));
   });
-test("depth and optional context are reviewed once and changing either invalidates preview", async () => {
-  await preview();
+test("depth and optional context are reviewed once and changing either invalidates the review", async () => {
+  await reviewAgain();
   expect(chat.review?.request).toMatchObject({ depth: "quick", context: { view: "Overview" } });
   expect(host.textContent).toContain("Tools unknown");
   act(() => chat.setDepth("standard"));
@@ -429,7 +426,8 @@ test("depth and optional context are reviewed once and changing either invalidat
   await choose("Investigation depth", "deep");
   expect(host.textContent).toContain("61 billable requests");
   await choose("Time window", "6h");
-  await click("Preview message");
+  await click("Done");
+  await reviewAgain();
   expect(chat.review?.request).toMatchObject({ depth: "deep", context: { window: "6h" } });
   await click("Remove selection");
   expect(chat.review).toBeUndefined();
@@ -826,4 +824,12 @@ test("keeps the editor mounted when an active thread is hidden and reselected", 
   await act(async () => chat.reviewAction!());
   expect(chat.configurationReviews[0]?.step).toBe(step);
   expect(chat.configurationReviews[0]?.suspended).toBe(false);
+});
+
+test("settings offer no optional message preview and closing them keeps the draft", async () => {
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')!.click());
+  expect(host.textContent).not.toContain("Preview message");
+  await click("Done");
+  expect(chat.current?.draft).toBe("why?");
+  expect(api.PrepareTurn).not.toHaveBeenCalled();
 });

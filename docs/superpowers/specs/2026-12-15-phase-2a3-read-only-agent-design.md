@@ -2,6 +2,8 @@
 
 15 December 2026 · Approved design · [Implementation plan](../plans/2026-12-15-phase-2a3-read-only-agent.md)
 
+**21 December 2026 update.** The [walkthrough follow-up](../plans/2026-12-21-sift-walkthrough.md#follow-up-after-the-packaged-retest) supersedes the optional message preview and oversized-batch behavior below. [Send](../../ux/workflows.html#ai-unified) keeps required reviews. The [current investigation limits](../../architecture/ai/agent.html#limits) allow one bounded correction before action.
+
 ## Outcome
 
 An engineer can select a Pod and ask “Why is this restarting?” or ask “What is failing in this namespace?” without selecting anything. The configured model chooses the next read and explains the evidence. KubeSift supplies the tools, enforces the approved scope and shows what happened. A question about using KubeSift still works without a cluster.

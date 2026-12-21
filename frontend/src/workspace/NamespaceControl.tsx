@@ -118,7 +118,16 @@ export function NamespaceControl({
         />
       )}
       {expanded && (
-        <div className="namespace-popover">
+        <div
+          className="namespace-popover"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(false);
+            trigger.current?.focus();
+          }}
+        >
           <input
             spellCheck={false}
             autoCorrect="off"
@@ -139,12 +148,7 @@ export function NamespaceControl({
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
-              if (event.key === "Escape") {
-                event.preventDefault();
-                event.stopPropagation();
-                setOpen(false);
-                trigger.current?.focus();
-              } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
                 setHighlight(Math.max(0, Math.min(options.length - 1, active + (event.key === "ArrowDown" ? 1 : -1))));
               } else if (event.key === "Enter") {
@@ -157,6 +161,8 @@ export function NamespaceControl({
             <button
               type="button"
               className="namespace-browse"
+              // WebKit can blur the search field before click without focusing the button.
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 setOpen(false);
                 trigger.current?.focus();

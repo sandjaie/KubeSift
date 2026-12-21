@@ -242,3 +242,11 @@ func (a *Run) ActionRef(ref string) (kube.ResourceRef, error) {
 	}
 	return o.ref, nil
 }
+
+// ClearComparisons requires new observations after a change review. Keep
+// pinned identities, scope decisions and the stale-object checks intact.
+func (a *Run) ClearComparisons() {
+	a.inspectedService = kube.ResourceRef{}
+	a.serviceSelector = nil
+	clear(a.observedPods)
+}

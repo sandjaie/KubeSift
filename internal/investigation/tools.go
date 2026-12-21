@@ -67,6 +67,7 @@ func objectNameOK(version, kind, name string) bool {
 	return nameOK(name)
 }
 
+var resourceToken = regexp.MustCompile("^[a-f0-9]{32}$")
 var partRE = regexp.MustCompile("^[a-zA-Z0-9_-]+$")
 var kindRE = regexp.MustCompile("^[A-Za-z][A-Za-z0-9]*$")
 
@@ -108,6 +109,10 @@ func Parse(c Call) (Read, error) {
 				return r, ErrInvalid
 			}
 			switch k {
+			case "resource":
+				if !resourceToken.MatchString(s) {
+					return r, ErrInvalid
+				}
 			case "name":
 				if !objectSegment.MatchString(s) {
 					return r, ErrInvalid
