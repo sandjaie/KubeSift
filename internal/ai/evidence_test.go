@@ -110,3 +110,63 @@ func TestInspectionBoundaries(t *testing.T) {
 		t.Fatal("stale Service selector comparison")
 	}
 }
+
+func TestTrafficEvidence(t *testing.T) {
+	var network networkEvidence
+	network.record("Service", inv.Result{ID: "E3"})
+	network.record("EndpointSlice", inv.Result{ID: "E8"})
+	for _, s := range []string{"The current traffic chain is intact and healthy at the moment I checked.", "The path is healthy right now, so I cannot confirm a failure.", "HTTP requests are succeeding.", "Traffic is being routed to healthy backends."} {
+		if !network.overclaim(s) {
+			t.Error(s)
+		}
+	}
+	for _, s := range []string{"I cannot say the path is healthy.", "The endpoints are ready.", "Routing is configured. Traffic is unverified."} {
+		if network.overclaim(s) {
+			t.Error(s)
+		}
+	}
+}
+func TestTrafficCorrection(t *testing.T) {
+	for _, repaired := range []bool{false, true} {
+		a, s, _, q := agentFixture(t)
+		q.Scope.Selection = &kube.ResourceRef{Connection: q.Scope.Connection, Namespace: "shop", Kind: "Ingress", APIVersion: "networking.k8s.io/v1", Name: "storefront", UID: "uid"}
+		n := 0
+		s.transport = transport(func(r *http.Request) (*http.Response, error) {
+			n++
+			raw, _ := io.ReadAll(r.Body)
+			if n == 1 {
+				return sse(toolResponse("inspect", "inspect", `{"ref":"selected"}`)), nil
+			}
+			answer := "The path is healthy"
+			if n == 3 {
+				if !strings.Contains(string(raw), "HTTP reachability") || strings.Contains(string(raw), answer) {
+					t.Error("unsafe or missing correction")
+				}
+				if repaired {
+					answer = "Ingress observed"
+				}
+			}
+			return sse(strings.Replace(agentText, "Observed π", answer, 1)), nil
+		})
+		startAgent(t, a, q)
+		a.workers.Wait()
+		v := settled(t, a, q.ThreadID)
+		turn := v.Turns[0]
+		if n != 3 || strings.Contains(turn.Answer, "path is healthy") || !repaired && !strings.Contains(turn.Answer, "HTTP reachability") || turn.Run.Unverified == repaired {
+			t.Error(n, turn.Answer, turn.Run, v.Problem)
+		}
+	}
+}
+
+func TestTrafficClaimWithLimitedEvidence(t *testing.T) {
+	for _, tc := range []struct{ action, kind, gap string }{
+		{"list", "Service", ""}, {"list", "EndpointSlice", ""}, {"inspect", "Service", "forbidden"}, {"inspect", "Ingress", "truncated"},
+	} {
+		w := agentWorker{registry: nativeRegistry(&agentFixtureAccess{})}
+		r := inv.Read{Action: tc.action, Target: kube.ResourceRef{Kind: tc.kind}}
+		w.remember(r, inv.Result{ID: "E1", Gap: tc.gap, Partial: tc.gap != ""}, false)
+		if !w.network.overclaim("The traffic chain is intact and healthy [E1].") || strings.Contains(w.network.note(), "[E1]") {
+			t.Error(tc, w.network)
+		}
+	}
+}

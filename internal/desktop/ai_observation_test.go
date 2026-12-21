@@ -17,11 +17,11 @@ import (
 )
 
 func TestSiftObservation(t *testing.T) {
-	body := `{"metadata":{"uid":"old"},"spec":{"replicas":2,"template":{"metadata":{"annotations":{"kubectl.kubernetes.io/restartedAt":"private"}}}},"status":{"readyReplicas":1}}`
+	body := `{"metadata":{"uid":"old","generation":2},"spec":{"replicas":2,"template":{"metadata":{"annotations":{"kubectl.kubernetes.io/restartedAt":"private"}}}},"status":{"observedGeneration":2,"replicas":1,"readyReplicas":1,"availableReplicas":1}}`
 	v := kube.ResourceDetail{ObjectJSON: body}
 	result := operation.OperationResult{State: "accepted", Scale: &operation.ScaleResultData{Requested: 2}}
 	o := workloadEffect(v, result, ai.Receipt{Action: "scale"})
-	if o.Effect != "observed" || !strings.Contains(o.Detail, "ready 1") {
+	if o.Effect != "pending" || !strings.Contains(o.Detail, "ready 1") {
 		t.Fatal(o)
 	}
 	result.Scale.Requested = 3
@@ -45,6 +45,25 @@ func TestSiftObservation(t *testing.T) {
 		got := deleteEffect(operation.DeleteObservation{State: detail})
 		if got.Detail != detail || got.Effect != effect {
 			t.Fatal(got)
+		}
+	}
+}
+
+func TestSiftScaleReadiness(t *testing.T) {
+	for _, tc := range []struct{ status, want string }{
+		{`"observedGeneration":1,"replicas":3,"readyReplicas":3,"availableReplicas":3`, "pending"},
+		{`"observedGeneration":2,"replicas":2,"readyReplicas":2,"availableReplicas":2`, "pending"},
+		{`"observedGeneration":2,"replicas":3,"readyReplicas":3,"availableReplicas":2`, "pending"},
+		{`"observedGeneration":2,"replicas":3,"readyReplicas":3,"availableReplicas":3`, "unverified"},
+		{`"observedGeneration":2,"replicas":3,"readyReplicas":3,"availableReplicas":3,"updatedReplicas":2`, "pending"},
+		{`"observedGeneration":2,"replicas":3,"readyReplicas":3,"availableReplicas":3,"updatedReplicas":3`, "observed"},
+		{`"observedGeneration":2`, "unverified"},
+	} {
+		v := kube.ResourceDetail{ObjectJSON: `{"metadata":{"generation":2},"spec":{"replicas":3},"status":{` + tc.status + `}}`}
+		v.Resource.Kind = "Deployment"
+		result := operation.OperationResult{State: "accepted", Scale: &operation.ScaleResultData{Requested: 3}}
+		if o := workloadEffect(v, result, ai.Receipt{Action: "scale"}); o.Effect != tc.want {
+			t.Errorf("%s: got %+v, want %s", tc.status, o, tc.want)
 		}
 	}
 }

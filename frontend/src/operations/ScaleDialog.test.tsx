@@ -33,7 +33,14 @@ test("StatefulSet scale-down names the retention policy and does not promise ava
     noChange: false,
   };
   const text = renderToStaticMarkup(<ScaleImpact review={review} />);
-  for (const phrase of ["Pods may terminate", "PodDisruptionBudgets", "when scaled: Delete", "When deleted: Retain", "Autoscalers"])
+  for (const phrase of [
+    "Expect 1 Pod to terminate",
+    "No replicas will remain",
+    "PodDisruptionBudgets",
+    "when scaled: Delete",
+    "When deleted: Retain",
+    "Autoscalers",
+  ])
     expect(text).toContain(phrase);
 });
 test("result feedback labels uncertain outcomes and preserves requested and reported counts", () => {

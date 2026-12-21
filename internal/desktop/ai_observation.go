@@ -81,12 +81,14 @@ func deleteEffect(obs operation.DeleteObservation) ai.Observation {
 func workloadEffect(detail kube.ResourceDetail, result operation.OperationResult, r ai.Receipt) ai.Observation {
 	o := ai.Observation{State: result.State, At: detail.FetchedAt, Effect: "unverified", Detail: "unavailable"}
 	var obj struct {
-		Spec struct {
+		Metadata struct{ Generation int64 }
+		Spec     struct {
 			Replicas *int32
 			Template json.RawMessage
 		}
 		Status struct {
-			ReadyReplicas, Replicas, NumberReady, DesiredNumberScheduled *int32
+			ObservedGeneration                                                                               int64
+			UpdatedReplicas, AvailableReplicas, ReadyReplicas, Replicas, NumberReady, DesiredNumberScheduled *int32
 		}
 	}
 	if json.Unmarshal([]byte(detail.ObjectJSON), &obj) != nil {
@@ -98,11 +100,42 @@ func workloadEffect(detail kube.ResourceDetail, result operation.OperationResult
 		if result.Scale == nil || obj.Spec.Replicas == nil {
 			return o
 		}
-		observed = *obj.Spec.Replicas == result.Scale.Requested
-		o.Detail = fmt.Sprintf("desired %d", *obj.Spec.Replicas)
-		if obj.Status.Replicas != nil {
-			o.Detail += fmt.Sprintf(", current %d", *obj.Status.Replicas)
+		desired, status := *obj.Spec.Replicas, obj.Status
+		o.Detail = fmt.Sprintf("desired %d", desired)
+		// A controller can still be reporting the previous generation after the
+		// scale subresource accepted the desired count. Missing counts are unknown.
+		missing, pending := false, false
+		for _, field := range []struct {
+			name  string
+			count *int32
+		}{
+			{"current", status.Replicas}, {"ready", status.ReadyReplicas}, {"available", status.AvailableReplicas}, {"updated", status.UpdatedReplicas},
+		} {
+			if field.count == nil {
+				if field.name != "updated" || detail.Resource.Kind == "Deployment" {
+					missing = true
+					o.Detail += ", " + field.name + " unknown"
+				}
+				continue
+			}
+			o.Detail += fmt.Sprintf(", %s %d", field.name, *field.count)
+			if *field.count != desired {
+				pending = true
+			}
 		}
+		generation, observedGeneration := obj.Metadata.Generation, status.ObservedGeneration
+		o.Detail += fmt.Sprintf(", generation %d, observed generation %d", generation, observedGeneration)
+		switch {
+		case desired != result.Scale.Requested:
+			o.Effect = "contradicted"
+		case generation <= 0 || observedGeneration <= 0:
+			o.Effect = "unverified"
+		case generation != observedGeneration || pending:
+			o.Effect = "pending"
+		case !missing:
+			o.Effect = "observed"
+		}
+		return o
 	case "restart":
 		var tpl struct {
 			Metadata struct{ Annotations map[string]string }

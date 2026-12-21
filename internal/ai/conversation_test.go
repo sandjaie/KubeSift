@@ -372,7 +372,7 @@ func TestOperatorJourney(t *testing.T) {
 				t.Fatal(e)
 			}
 			second := waitPlan(t, a, q.ThreadID, 2)
-			if second.RemainingCalls != 5 || len(second.Plan.Steps) != 3 || second.Plan.Steps[0].Effect != "observed" || second.Plan.Steps[1].State != "Skipped" {
+			if second.RemainingCalls != 5 || len(second.Plan.Steps) != 2 || second.Plan.Steps[0].Effect != "observed" || second.Plan.Steps[1].State != "Review needed" {
 				t.Fatal(second.Plan)
 			}
 			if e = a.DismissReview(second.Plan.Key, true); e != nil {

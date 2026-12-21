@@ -8,6 +8,7 @@ package ai
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -39,6 +40,7 @@ type PlanView struct {
 	EvidenceID  string     `json:"evidenceID"`
 	Key         PlanKey    `json:"key"`
 	Goal        string     `json:"goal"`
+	Outline     []string   `json:"outline,omitempty"`
 	Steps       []PlanStep `json:"steps"`
 	Current     int        `json:"current"`
 	Target      string     `json:"target"`
@@ -89,12 +91,22 @@ type ConfigurationCheck struct {
 }
 
 type Receipt struct {
+	// The local review can override the proposed count. Never serialize this to a provider.
+	Scale                   *ScaleCounts `json:"-"`
 	Helm                    HelmCheck
 	Comparison              ConfigurationCheck
 	Template                [32]byte
 	Action, ResultID, State string
 	FailureCode             string
 	InputChanged            bool
+}
+
+type ScaleCounts struct{ Before, Requested int32 }
+
+func (p *PlanView) applyCounts(r Receipt) {
+	if p.Action == "scale" && r.Scale != nil {
+		p.Steps[p.Current].Summary = fmt.Sprintf("Scale %s from %d to %d replicas", p.Target, r.Scale.Before, r.Scale.Requested)
+	}
 }
 
 func (r Receipt) failureReason() string {
@@ -302,6 +314,7 @@ func (a *Chats) RecordAction(k PlanKey, r Receipt) error {
 		a.mu.Unlock()
 		return nil
 	}
+	p.applyCounts(r)
 	p.setState(r.State)
 	p.Steps[p.Current].ResultID = r.ResultID
 	if r.State == "failed" {
@@ -334,6 +347,16 @@ func (a *Chats) ActionResultID(k PlanKey) string {
 func newPlan(k PlanKey, prior *PlanView, target ReviewTarget) *PlanView {
 	q, ref := target.Proposal, target.Resource
 	v := &PlanView{Key: k, Goal: q.Goal, Action: q.Action, Reason: q.Reason, Target: ref.Kind + " " + strings.TrimPrefix(ref.Namespace+"/"+ref.Name, "/")}
+	// A model step can describe a read or a later check. Only the
+	// locally identified scale gets a decision, receipt and observation.
+	if q.Action == "scale" && q.Replicas != nil {
+		if len(q.Steps) > 1 {
+			v.Outline = slices.Clone(q.Steps)
+		}
+		v.Goal = "Scale workload"
+		q.Steps = []string{fmt.Sprintf("Scale %s to %d replicas", v.Target, *q.Replicas)}
+		q.Current = 0
+	}
 	if prior != nil {
 		v.Submitted = prior.Submitted
 		v.Key.Revision = prior.Key.Revision + 1
@@ -348,7 +371,7 @@ func newPlan(k PlanKey, prior *PlanView, target ReviewTarget) *PlanView {
 		}
 	}
 	for i, summary := range q.Steps {
-		if i < q.Current && slices.ContainsFunc(v.Steps, func(s PlanStep) bool { return s.Summary == summary }) {
+		if i < q.Current && (slices.ContainsFunc(v.Steps, func(s PlanStep) bool { return s.Summary == summary }) || prior != nil && slices.Contains(prior.Outline, summary)) {
 			continue
 		}
 		step := PlanStep{Summary: summary, State: "Planned"}

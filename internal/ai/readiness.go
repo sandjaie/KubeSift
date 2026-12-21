@@ -80,6 +80,9 @@ func turnFailure(e error, c Capabilities) TurnState {
 	case chatTransport, invalidStream:
 		return state("interrupted", e.Error(), "retry")
 	}
+	if _, ok := e.(planIssue); ok {
+		return state("invalidCall", e.Error(), "retry", "model")
+	}
 	if _, ok := e.(unsupportedOption); ok {
 		return state("unsupportedOption", e.Error(), "providers", "model")
 	}

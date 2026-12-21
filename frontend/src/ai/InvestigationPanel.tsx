@@ -297,8 +297,8 @@ export function InvestigationPanel({
                           </select>
                         </label>
                         <small>
-                          Limits apply per question. Deeper runs may cost more. Names and status may be shared. Log and event text stay
-                          local unless you approve an excerpt.
+                          New questions start on Quick. Retry keeps the original depth. Deeper runs may cost more. Names and status may be
+                          shared. Log and event text stay local unless you approve an excerpt.
                         </small>
                         {(scope?.selection || scope?.projectUID) && (
                           <div>
@@ -424,6 +424,7 @@ export function InvestigationPanel({
                     {chat.state.omitted > 0 && " · " + chat.state.omitted + " omitted · " + chat.state.omissionReason}
                   </small>
                 )}
+
                 {!active && scope && chat.depth !== "quick" && <small>{depths[chat.depth]}</small>}
                 <div className="chat-input">
                   {!active && scope && (
@@ -470,6 +471,18 @@ export function InvestigationPanel({
                   <div className="chat-actions">
                     {active && last?.run && last.requestID === v.activeRequestID && <small>Investigating · {last.run.scopeLabel}</small>}
                     <div className="chat-send">
+                      {!active && scope && (
+                        <button
+                          type="button"
+                          className="chat-link next-depth"
+                          disabled={disabled}
+                          aria-label={"Next question · " + depths[chat.depth]}
+                          title={depths[chat.depth] + " · New questions start on Quick. Retry keeps its original depth."}
+                          onClick={() => setShowSettings(true)}
+                        >
+                          Next · {depths[chat.depth].split(" · ")[0]}
+                        </button>
+                      )}
                       {active ? (
                         <button className="primary" onClick={() => void chat.stop()}>
                           Stop

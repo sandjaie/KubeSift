@@ -48,6 +48,7 @@ test("shows one plan and one native approval across layout changes", async () =>
   const plan = {
     key,
     goal: "Restore web",
+    outline: ["Inspect workload", "Change desired replicas", "Check readiness"],
     steps: [{ summary: "Scale web", state: "Review needed" }],
     action: "scale",
     current: 0,
@@ -87,6 +88,10 @@ test("shows one plan and one native approval across layout changes", async () =>
   await act(async () => root.render(<Harness expanded />));
   expect(host.querySelectorAll("dialog")).toHaveLength(1);
   expect(api.OpenAction).toHaveBeenCalledTimes(1);
+  expect(host.textContent).toContain("Fewer replicas can terminate Pods");
+  expect(host.textContent).toContain("Expect 1 Pod to start");
+  expect(host.textContent).toContain("Suggested steps · no actions queued");
+  expect(host.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
   const confirm = button("Confirm scale");
   await act(async () => {
     confirm.click();
@@ -99,6 +104,21 @@ test("shows one plan and one native approval across layout changes", async () =>
   expect(api.DismissAction).not.toHaveBeenCalled();
   await act(async () => root.unmount());
   host.remove();
+  vi.unstubAllGlobals();
+});
+
+test("retires scale review instructions after the native decision", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const plan = { action: "scale", reason: "Review the proposed count", canReview: true } as PlanView;
+  await act(async () => root.render(<OperatorPlan plan={plan} />));
+  expect(host.textContent).toContain(plan.reason);
+  for (const state of ["Rejected", "accepted"]) {
+    await act(async () => root.render(<OperatorPlan plan={{ ...plan, state, canReview: false }} />));
+    expect(host.textContent).not.toContain(plan.reason);
+  }
+  await act(async () => root.unmount());
   vi.unstubAllGlobals();
 });
 

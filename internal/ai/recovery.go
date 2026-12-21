@@ -20,7 +20,8 @@ func (r *toolRegistry) rejection(calls []modelCall, cause error) (error, string)
 	if cause == agentLimit {
 		return cause, "Request a smaller batch within remainingCalls. Prioritize the missing evidence or summarize the gaps."
 	}
-	if cause != invalidCall {
+	issue, specific := cause.(planIssue)
+	if cause != invalidCall && !specific {
 		return cause, ""
 	}
 	reason := invalidReads
@@ -31,7 +32,7 @@ func (r *toolRegistry) rejection(calls []modelCall, cause error) (error, string)
 		}
 		seen[c.ID] = true
 		switch {
-		case c.Name == proposalName && r.canPropose():
+		case isProposal(c.Name) && r.canPropose():
 			reason = invalidProposal
 		case c.Name == excerptName && r.nativeOnly():
 			if reason != invalidProposal {
@@ -43,7 +44,11 @@ func (r *toolRegistry) rejection(calls []modelCall, cause error) (error, string)
 	}
 	switch reason {
 	case invalidProposal:
-		return reason, "The proposed plan was rejected before review. If a change was requested, send propose_change alone with goal, steps (strings), current (zero-based index), reason, action and ref. For scale add only replicas (integer). Use ref selected for the selection. Otherwise ask for clarification."
+		hint := "The proposed plan was rejected before review. For a single scale send propose_scale alone with just ref and integer replicas. Use ref selected for the selection. For other requested changes use propose_change alone with goal, steps (strings), current (zero-based index), reason, action and ref. Otherwise ask for clarification."
+		if specific {
+			return issue, string(issue) + " " + hint
+		}
+		return reason, hint
 	case invalidExcerpt:
 		return reason, "Request one excerpt alone using the evidence ID, one-based item and inclusive first and last line numbers, or continue with metadata."
 	default:

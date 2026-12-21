@@ -17,6 +17,33 @@ import (
 )
 
 const proposalName = "propose_change"
+const scaleName = "propose_scale"
+
+// A simple scale needs no model-authored step index or display text.
+// Both formats enter the same target resolver and native review.
+var scaleDefinition = inv.Definition{
+	Name:        scaleName,
+	Description: "Propose a single Deployment or StatefulSet replica count for native review. Send alone. Use selected or an object ref from this run.",
+	Schema:      json.RawMessage(`{"type":"object","additionalProperties":false,"required":["ref","replicas"],"properties":{"ref":{"type":"string","pattern":"^(selected|[a-f0-9]{32})$"},"replicas":{"type":"integer","minimum":0,"maximum":2147483647}}}`),
+}
+
+func isProposal(name string) bool { return name == proposalName || name == scaleName }
+
+// Only fixed local reasons can reach the user or the provider.
+type planIssue string
+
+const (
+	badFields      planIssue = "The plan has an unexpected, repeated or incorrectly typed field."
+	badIndex       planIssue = "The current step must identify one of 1 to 12 steps, starting at index 0."
+	badText        planIssue = "Use short plain text for the goal, reason and steps, without commands or formatting."
+	badRef         planIssue = "Use selected or an object reference from this investigation."
+	badScaleTarget planIssue = "Use a Deployment or StatefulSet selected or resolved in this investigation."
+	badCount       planIssue = "The replica count must be a whole number from 0 to 2147483647."
+)
+
+func (e planIssue) Error() string {
+	return "Sift could not validate the change plan. " + string(e) + " No change from this request was submitted."
+}
 
 var proposalActions = []string{"scale", "restart", "rollback", "delete", "edit", "apply", "create", "cordon", "uncordon", "drain", "helm-install", "helm-upgrade", "helm-rollback", "helm-uninstall"}
 
@@ -91,13 +118,16 @@ func summaryOK(s string, limit int) bool {
 
 func parseProposal(c modelCall) (Proposal, error) {
 	raw := c.Arguments
-	if c.Name != proposalName || !proposalID.MatchString(c.ID) || checkText(c.ID) != nil || len(raw) > 8192 || safeJSON(raw, "", true) != nil || !json.Valid(raw) {
+	if !isProposal(c.Name) || !proposalID.MatchString(c.ID) || checkText(c.ID) != nil || len(raw) > 8192 || safeJSON(raw, "", true) != nil || !json.Valid(raw) {
 		return Proposal{}, invalidCall
 	}
 	// Decode by exact key. Struct unmarshalling alone folds case and accepts duplicate fields.
 	var p Proposal
 	var changes []json.RawMessage
 	fields := map[string]any{"apiVersion": &p.APIVersion, "kind": &p.Kind, "name": &p.Name, "namespace": &p.Namespace, "changes": &changes, "goal": &p.Goal, "steps": &p.Steps, "current": &p.Current, "reason": &p.Reason, "ref": &p.Ref, "action": &p.Action, "replicas": &p.Replicas, "revision": &p.Revision}
+	if c.Name == scaleName {
+		fields = map[string]any{"ref": &p.Ref, "replicas": &p.Replicas}
+	}
 	d := json.NewDecoder(bytes.NewReader(raw))
 	if first, e := d.Token(); e != nil || first != json.Delim('{') {
 		return Proposal{}, invalidCall
@@ -106,18 +136,43 @@ func parseProposal(c modelCall) (Proposal, error) {
 		token, e := d.Token()
 		k, ok := token.(string)
 		var value json.RawMessage
-		if e != nil || !ok || fields[k] == nil || d.Decode(&value) != nil || string(value) == "null" || json.Unmarshal(value, fields[k]) != nil {
-			return Proposal{}, invalidCall
+		if e != nil || !ok || fields[k] == nil || d.Decode(&value) != nil {
+			return Proposal{}, badFields
+		}
+		if string(value) == "null" || json.Unmarshal(value, fields[k]) != nil {
+			if k == "replicas" {
+				return Proposal{}, badCount
+			}
+			return Proposal{}, badFields
 		}
 		delete(fields, k)
 	}
+	if c.Name == scaleName {
+		if !proposalRef.MatchString(p.Ref) {
+			return Proposal{}, badRef
+		}
+		if p.Replicas == nil || *p.Replicas < 0 {
+			return Proposal{}, badCount
+		}
+		p.Action = "scale"
+		p.Goal = "Scale the workload"
+		p.Steps = []string{"Change the desired replica count"}
+		p.Reason = "Review the current and proposed replica counts before confirming."
+		return p, nil
+	}
 	named := p.Action == "install-operator" || p.Action == "create-route" || p.Action == "request-project"
-	if fields["current"] != nil || p.Current < 0 || p.Current >= len(p.Steps) || len(p.Steps) > 12 || !summaryOK(p.Goal, 512) || !summaryOK(p.Reason, 512) || (p.Action != "create" && !named && !(p.Action == "delete-project" && p.Ref == "project") && p.HelmAction() == "" && !proposalRef.MatchString(p.Ref)) {
-		return Proposal{}, invalidCall
+	if fields["current"] != nil || p.Current < 0 || p.Current >= len(p.Steps) || len(p.Steps) > 12 {
+		return Proposal{}, badIndex
+	}
+	if !summaryOK(p.Goal, 512) || !summaryOK(p.Reason, 512) {
+		return Proposal{}, badText
+	}
+	if p.Action != "create" && !named && !(p.Action == "delete-project" && p.Ref == "project") && p.HelmAction() == "" && !proposalRef.MatchString(p.Ref) {
+		return Proposal{}, badRef
 	}
 	for _, s := range p.Steps {
 		if !summaryOK(s, 256) {
-			return Proposal{}, invalidCall
+			return Proposal{}, badText
 		}
 	}
 	creating := p.Action == "create"
@@ -173,7 +228,7 @@ func parseProposal(c modelCall) (Proposal, error) {
 	case "delete-project", "edit-route", "delete-route", "start-build", "rebuild", "cancel-build", "approve-plan", "remove-subscription", "remove-csv":
 	case "scale":
 		if p.Replicas == nil || *p.Replicas < 0 {
-			return Proposal{}, invalidCall
+			return Proposal{}, badCount
 		}
 	case "rollback", "delete", "restart", "edit", "create", "apply", "cordon", "uncordon", "drain":
 	default:

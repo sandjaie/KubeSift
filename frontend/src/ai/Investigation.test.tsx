@@ -416,6 +416,17 @@ const choose = async (label: string, value: string) =>
     el.value = value;
     el.dispatchEvent(new Event("change", { bubbles: true }));
   });
+test("the composer identifies the next depth separately from the submitted turn", async () => {
+  const next = () => host.querySelector<HTMLButtonElement>(".next-depth")!;
+  expect(next().textContent).toContain("Next · Quick");
+  await act(async () => next().click());
+  await choose("Investigation depth", "standard");
+  await click("Done");
+  expect(next().textContent).toContain("Next · Standard");
+  await enter();
+  expect(api.StartTurn.mock.calls[0][0].depth).toBe("standard");
+  expect(chat.depth).toBe("quick");
+});
 test("depth and optional context are reviewed once and changing either invalidates the review", async () => {
   await reviewAgain();
   expect(chat.review?.request).toMatchObject({ depth: "quick", context: { view: "Overview" } });

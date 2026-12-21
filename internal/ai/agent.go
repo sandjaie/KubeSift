@@ -56,6 +56,7 @@ func (r *RunView) copy() *RunView {
 	if r.Plan != nil {
 		plan := *r.Plan
 		plan.Steps = slices.Clone(r.Plan.Steps)
+		plan.Outline = slices.Clone(r.Plan.Outline)
 		v.Plan = &plan
 	}
 	v.Activity = slices.Clone(r.Activity)

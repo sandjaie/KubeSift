@@ -25,7 +25,7 @@ import type {
 import { sameTarget as matches, sameScope, turnInput } from "./turn";
 export const general: ChatTarget = { general: true, cluster: { sourceID: "", context: "", snapshotID: "" } };
 export function targetName(t: ChatTarget) {
-  return t.general ? "General" : t.cluster.context + " · " + t.cluster.sourceID;
+  return t.general ? "General" : t.cluster.context + " · source " + t.cluster.sourceID;
 }
 type PreparedTurn = { request: TurnInput; review: TurnReview; key: string };
 const modelLengthError = "Enter a shorter model ID. The previous model is unchanged.";
