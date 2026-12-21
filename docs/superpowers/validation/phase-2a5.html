@@ -476,7 +476,8 @@
         separately without it.
       </p>
       <p>
-        Built and checked both locally signed packages on Apple silicon with macOS 27.2. The direct executable has SHA-256
+        Built and checked both locally signed packages on Apple silicon with macOS 27.2. The build printed nonfatal linker warnings. The
+        direct executable has SHA-256
         <code>ba1276f7299b5d059e3bfb66c63b512dd038c1e65256d60dde62ee9272b91ffb</code>. The instrumented executable has SHA-256
         <code>52564950234bd5ebf1b554c939b4d6c5a0f2e3aa13e5e3d476e2f206015c5f58</code>. Their embedded JavaScript and CSS matched byte for
         byte. The interactive runs used the instrumented background WebView with an isolated home, synthetic credentials and controlled
@@ -528,8 +529,12 @@
         read after rejection showed the current counts with its own timestamp and citation. Changing the disposable Deployment after dry run
         invalidated the review and left all three replicas ready. In a new review, the proposed count was one and the locally edited count
         was two. Kubernetes accepted the change from three to two. The local evidence showed the counts. The outgoing payload and receiving
-        test provider both confirmed that those details were withheld. The PR records the follow-up commit, targeted verdict and merge
-        verification.
+        test provider both confirmed that those details were withheld.
+      </p>
+      <p>
+        The same reviewer cleared KSF-001 through KSF-006 at <code>852df134683ff6d14add95e806120f0ffe450ed6</code> after checking all 12
+        changed files since the first review, affected callers, regression tests and the rebuilt app evidence. No blockers remained. The PR
+        records the final documentation revision and merge verification.
       </p>
     </main>
   </body>
