@@ -157,6 +157,8 @@ export function NamespaceControl({
             <button
               type="button"
               className="namespace-browse"
+              // WebKit can blur the search field before click without focusing the button.
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 setOpen(false);
                 trigger.current?.focus();

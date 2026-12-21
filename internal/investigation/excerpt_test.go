@@ -33,3 +33,15 @@ func TestExcerptProjection(t *testing.T) {
 		}
 	}
 }
+
+func TestEventChoices(t *testing.T) {
+	var events Snapshot
+	events.AddEvent(kube.ResourceEvent{UID: "a", Message: "Error: ImagePullBackOff", Reason: "Failed"})
+	events.AddEvent(kube.ResourceEvent{UID: "b", Message: "Back-off pulling image registry.invalid/private", Reason: "BackOff"})
+	events.AddEvent(kube.ResourceEvent{UID: "c"})
+	raw, _ := Project(events)
+	if !strings.Contains(string(raw), `"statusOnly":true`) || strings.Count(string(raw), "excerptItem") != 2 ||
+		!strings.Contains(string(raw), `"excerptItem":2`) || strings.Contains(string(raw), "private") || strings.Contains(string(raw), "ImagePullBackOff") {
+		t.Fatal(string(raw))
+	}
+}

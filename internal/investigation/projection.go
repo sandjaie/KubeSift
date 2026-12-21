@@ -15,6 +15,7 @@ import (
 
 type item map[string]any
 type Result struct {
+	Kind    string    `json:"kind,omitempty"`
 	ID      string    `json:"evidence,omitempty"`
 	Source  string    `json:"source,omitempty"`
 	At      time.Time `json:"at,omitzero"`

@@ -30,7 +30,7 @@ func Definitions() []Definition {
 			}
 			switch k {
 			case "resource":
-				field["pattern"] = "^[a-f0-9]{32}$"
+				field["pattern"] = resourceToken.String()
 				field["description"] = "Opaque resource token from discover for this group and version. Never pass the plural or kind."
 			case "section":
 				field["enum"] = sections
@@ -60,7 +60,7 @@ func Definitions() []Definition {
 // ValidAlternateResult accepts only the status subset reviewed for a second
 // source. It cannot supply handles, continuations, arbitrary messages or URLs.
 func ValidAlternateResult(action string, r Result) bool {
-	if r.Next != "" || r.Gap != "" && r.Gap != "unavailable" && r.Gap != "missing" && r.Gap != "forbidden" && r.Gap != "truncated" {
+	if r.Kind != "" || r.Next != "" || r.Gap != "" && r.Gap != "unavailable" && r.Gap != "missing" && r.Gap != "forbidden" && r.Gap != "truncated" {
 		return false
 	}
 	for _, row := range r.Items {

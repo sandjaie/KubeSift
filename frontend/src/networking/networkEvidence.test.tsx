@@ -7,6 +7,7 @@ Important: All evidence is synthetic.
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { NetworkOverview } from "./NetworkOverview";
+import { ServiceEndpointSlices } from "./ServiceEndpointSlices";
 import type { ResourceDetail } from "../workloads/model";
 
 function overview(kind: string, object: unknown) {
@@ -83,4 +84,29 @@ test("policy rules retain direction, grouping, empty rules and literal ports", (
   ])
     expect(html).toContain(value);
   expect(overview("NetworkPolicy", { spec: { policyTypes: ["Egress"] } })).toContain("No allow rules in this policy");
+});
+
+test.each([
+  [1, "1 associated slice shown"],
+  [2, "2 associated slices shown"],
+] as const)("Service shows %i associated slices with legible columns", (count, label) => {
+  const items = Array.from({ length: count }, (_, i) => ({
+    association: "owner-confirmed",
+    slice: {
+      resource: {
+        kind: "EndpointSlice",
+        name: "slice-" + i,
+        uid: String(i),
+        namespace: "ns",
+        connection: { id: "c", generation: 1 },
+        apiVersion: "discovery.k8s.io/v1",
+      },
+      createdAt: null,
+      objectJSON: '{"endpointCount":2}',
+    },
+  }));
+  const data = { items, sourceVersion: "1", page: { nextCursor: "", resourceVersion: "1", fetchedAt: "" }, problem: null, complete: true };
+  const html = renderToStaticMarkup(<ServiceEndpointSlices data={data} onSelect={() => {}} onNext={() => {}} />);
+  expect(html).toContain(label);
+  expect(html).toContain("slice-associations");
 });

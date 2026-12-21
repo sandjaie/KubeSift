@@ -29,7 +29,7 @@ export function RunActivity({ turn, chat, onResults }: { turn: Turn; chat: ChatC
       <div role="status">
         {!running && !r.plan && !r.readStarted && turn.status === "complete" && <small>No live evidence used</small>}
         {r.partial && !reason.includes("Coverage is incomplete") && <small>Partial coverage</small>}
-        {r.unverified && <small>Unverified answer · Missing or unknown evidence reference</small>}
+        {r.unverified && <small>Unverified answer · Missing, unknown or mismatched evidence reference</small>}
         {running && (
           <>
             {budget}

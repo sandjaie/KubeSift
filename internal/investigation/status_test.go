@@ -170,3 +170,30 @@ func TestSiftFindingNetworkEvidence(t *testing.T) {
 		t.Error("cached a one-time Service selector")
 	}
 }
+
+func TestRoutePortEvidence(t *testing.T) {
+	run := NewRun(Scope{Namespace: "shop"})
+	for _, tc := range []struct {
+		kind, version, raw string
+		want               []string
+	}{
+		{"Ingress", "networking.k8s.io/v1", `{"spec":{"ingressClassName":"private","defaultBackend":{"service":{"name":"web","port":{"name":"http"}}}},"status":{"loadBalancer":{"ingress":[{"hostname":"private"}]}}}`, []string{`"classSpecified":true`, `"reportedAddresses":1`, `"servicePort":"http"`}},
+		{"Service", "v1", `{"spec":{"ports":[{"name":"http","port":80,"targetPort":"web","protocol":"TCP"}]}}`, []string{`"portName":"http"`, `"protocol":"TCP"`, `"targetPort":"web"`}},
+		{"EndpointSlice", "discovery.k8s.io/v1", `{"ports":[{"name":"http","port":8080,"protocol":"TCP"},{"port":9000,"protocol":"private"}]}`, []string{`"protocol":"TCP"`, `"port":8080`}},
+	} {
+		var s Snapshot
+		p := kube.ResourceRef{Kind: tc.kind, APIVersion: tc.version, Namespace: "shop", Name: "web", UID: "one"}
+		if err := run.serviceStatus(&s, p, tc.raw); err != nil {
+			t.Fatal(err)
+		}
+		b, _ := Project(s)
+		for _, want := range tc.want {
+			if !strings.Contains(string(b), want) {
+				t.Errorf("%s missing %s in %s", tc.kind, want, b)
+			}
+		}
+		if strings.Contains(string(b), "private") {
+			t.Error("raw status exposed")
+		}
+	}
+}

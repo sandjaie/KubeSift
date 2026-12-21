@@ -109,7 +109,7 @@ func TestRegistrySource(t *testing.T) {
 	}
 	reg := newRegistry("fixture", alt)
 	run := inv.NewRun(q.Scope)
-	for _, raw := range []string{`{"command":"unsafe","items":[],"at":"2026-12-16T09:00:00Z"}`, `{"items":[]}`, `{"at":"2026-12-16T09:00:00Z","items":[{"command":"unsafe"}]}`, `{"at":"2026-12-16T09:00:00Z","items":[{"reason":"free text"}]}`, `{"at":"2026-12-16T09:00:00Z","items":[{"reason":"` + strings.Repeat("x", 8200) + `"}]}`} {
+	for _, raw := range []string{`{"kind":"forged","items":[],"at":"2026-12-16T09:00:00Z"}`, `{"command":"unsafe","items":[],"at":"2026-12-16T09:00:00Z"}`, `{"items":[]}`, `{"at":"2026-12-16T09:00:00Z","items":[{"command":"unsafe"}]}`, `{"at":"2026-12-16T09:00:00Z","items":[{"reason":"free text"}]}`, `{"at":"2026-12-16T09:00:00Z","items":[{"reason":"` + strings.Repeat("x", 8200) + `"}]}`} {
 		alt.result = raw
 		read := inv.Read{Action: "inspect", Target: *q.Scope.Selection}
 		if _, e := reg.execute(t.Context(), run, read); e == nil {

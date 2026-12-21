@@ -123,7 +123,7 @@ func (b *Reader) Read(ctx context.Context, a *Run, r Read) (Snapshot, error) {
 		return Snapshot{}, e
 	}
 	a.sequence++
-	s := Snapshot{Target: r.label(), Result: Result{ID: fmt.Sprintf("E%d", a.sequence), Source: r.Action, At: time.Now().UTC().Truncate(time.Second), Items: []item{}}}
+	s := Snapshot{Target: r.label(), Result: Result{Kind: r.Target.Kind, ID: fmt.Sprintf("E%d", a.sequence), Source: r.Action, At: time.Now().UTC().Truncate(time.Second), Items: []item{}}}
 	var e error
 	if r.Action == "discover" {
 		s.Target = strings.TrimSpace(r.Group + " " + r.Version)

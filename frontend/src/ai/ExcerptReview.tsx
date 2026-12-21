@@ -9,18 +9,19 @@ import type { ExcerptPreview } from "../../bindings/internal/ai/models";
 import { api } from "./api";
 
 export function ExcerptReview({ thread, request, preview: p }: { thread: string; request: string; preview: ExcerptPreview }) {
+  const [item, setItem] = useState(p.item);
   const [first, setFirst] = useState(String(p.first));
   const [last, setLast] = useState(String(p.last));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const claimed = useRef(false);
-  const changed = Number(first) !== p.first || Number(last) !== p.last;
+  const changed = item !== p.item || Number(first) !== p.first || Number(last) !== p.last;
   const valid =
     Number.isInteger(Number(first)) &&
     Number.isInteger(Number(last)) &&
     Number(first) > 0 &&
     Number(last) >= Number(first) &&
-    Number(first) <= p.lines &&
+    (item !== p.item || Number(first) <= p.lines) &&
     Number(last) <= 16384;
   async function submit(allow?: boolean) {
     if (claimed.current) return;
@@ -28,7 +29,7 @@ export function ExcerptReview({ thread, request, preview: p }: { thread: string;
     setBusy(true);
     setError(false);
     try {
-      if (allow === undefined) await api.PreviewExcerpt(thread, request, p.evidence, p.item, Number(first), Number(last));
+      if (allow === undefined) await api.PreviewExcerpt(thread, request, p.evidence, item, Number(first), Number(last));
       else await api.DecideExcerpt(thread, request, p.id, allow);
     } catch {
       claimed.current = false;
@@ -46,11 +47,48 @@ export function ExcerptReview({ thread, request, preview: p }: { thread: string;
         {p.model} · {p.destination}
       </p>
       <div className="ai-line">
+        {p.eventItems && p.eventItems.length > 1 && (
+          <label>
+            Event item
+            <select
+              aria-label="Event item"
+              value={item}
+              disabled={busy}
+              onChange={(event) => {
+                setItem(Number(event.target.value));
+                setFirst("1");
+                setLast("20");
+              }}
+            >
+              {p.eventItems.map((index) => (
+                <option key={index} value={index}>
+                  {index}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
-          First line <input type="number" min={1} max={p.lines} value={first} disabled={busy} onChange={(e) => setFirst(e.target.value)} />
+          First line{" "}
+          <input
+            type="number"
+            min={1}
+            max={item === p.item ? p.lines : 16384}
+            value={first}
+            disabled={busy}
+            onChange={(e) => setFirst(e.target.value)}
+          />
         </label>
         <label>
-          Last line <input type="number" min={1} max={p.lines} value={last} disabled={busy} onChange={(e) => setLast(e.target.value)} />
+          Last line{" "}
+          <input
+            type="number"
+            min={1}
+            max={item === p.item ? p.lines : 16384}
+            value={last}
+            disabled={busy}
+            onChange={(e) => setLast(e.target.value)}
+          />
         </label>
         {changed && (
           <button disabled={busy || !valid} onClick={() => void submit()}>

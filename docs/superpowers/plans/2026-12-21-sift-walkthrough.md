@@ -13,3 +13,13 @@ The user requested one corrective PR for manual Tests 1–20 before resuming at 
 Record targeted rechecks, publication and merged tree verification in the PR.
 
 Follow [the evaluation plan](2026-12-18-phase-2a5-sift-evaluation.md) for separate paid comparisons. Follow [the Git workflow](../../engineering/gitworkflow.md) for the review and merge gates.
+
+## Follow-up after the packaged retest
+
+The user requested a separate fix PR covering the remaining issues from Tests 1–28. Keep the model in charge of investigation and keep consent, cost limits and native approvals intact. Preserve the original results.
+
+- [x] Reproduce the namespace focus loss, optional message preview and narrow Service table problems. Test actual mouse order, keyboard behavior, mandatory review and singular and plural labels.
+- [x] Test rejected batches, invalid proposals, incorrect discovery references and excessive read requests. Allow bounded replanning before any action. Never dispatch a rejected batch, infer authorization or resubmit a change.
+- [x] Test redundant inspections, diagnostic excerpt choice, route evidence and mismatched citations. Preserve freshness, identity checks, partial results and private text boundaries.
+- [x] Run repository checks, both approved kind contexts and signed background macOS workflows. Include real pointer events and controlled success and failure responses. Record evidence and limitations.
+- [ ] Obtain independent review of the complete candidate and targeted rechecks for fixes. Record the final head and verified squash in the PR.

@@ -82,14 +82,14 @@
       <h2 id="scope">What Send captures</h2>
       <p>
         Each chat belongs to General or one cluster identity. <code>CheckTurn</code> reports readiness without starting a request.
-        <code>PrepareTurn</code> binds the preview to that thread and version. <code>StartTurn</code> checks the binding again and consumes
-        the review once. A live turn freezes its provider, model, connection generation, scope, optional resource, tool routes and depth.
-        The controller rechecks the selected object and project identities after confirmation and before sharing them. A replacement Pod
-        with the same name cannot inherit the old Pod’s context.
+        <code>PrepareTurn</code> binds the checked request to that thread and version. <code>StartTurn</code> checks the binding again and
+        consumes the review once. A live turn freezes its provider, model, connection generation, scope, optional resource, tool routes and
+        depth. The controller rechecks the selected object and project identities after confirmation and before sharing them. A replacement
+        Pod with the same name cannot inherit the old Pod’s context.
       </p>
       <p>
         With reads enabled, the first request may contain the visible namespace and resource name even if the model answers immediately.
-        Preview is local. General and chats with reads off send no named cluster context, live history or tools. See the
+        General and chats with reads off send no named cluster context, live history or tools. See the
         <a href="../../ux/workflows.html#ai-unified">composer rules</a>.
       </p>
       <h2 id="memory">What travels with a follow-up?</h2>
@@ -114,7 +114,7 @@
       <p>
         The transcript lives in session memory. The provider receives up to six recent eligible exchanges, in order. The controller makes
         space for current tool results by omitting the oldest whole pairs. A live exchange containing an opaque read reference stays local.
-        The user can preview the first request or exclude earlier messages. Deleting a chat clears that chat locally. Quitting clears the
+        The user can exclude earlier messages and inspect each sent request. Deleting a chat clears that chat locally. Quitting clears the
         session.
       </p>
       <details open>
@@ -154,10 +154,16 @@
         disabled. Record what remains unresolved. Stop cancels the current work and discards late events by thread and request ID.
       </p>
       <p>
-        One rejected single read with malformed arguments can consume one tool slot and request a correction within the same submission
-        budget. The correction names only the advertised read. The invalid arguments stay out of the next request. Unknown tools, mixed
-        batches, action continuations and changes are ineligible. An invalid resource reference instead returns a gap. The model chooses
-        whether to discover a resource again.
+        Before any proposal has reached review, one rejected batch of registered calls can use one remaining tool slot for a correction.
+        This requires at least two slots and stays inside the original submission and time limits. The controller gives fixed guidance on
+        invalid reads, resource tokens, excerpts or plans. With prior results it can ask for a smaller batch. The model chooses the next
+        step. No part of the rejected batch runs or enters the new request. Unknown tools and duplicate call IDs cannot trigger this path.
+        Resumed changes and uncertain submissions never enter it.
+      </p>
+      <p>
+        The same allowance can instead fund one final answer with tools disabled after an explicit
+        <a href="tools.html#evidence">citation conflict</a>. This requires an unused slot, no action or approved excerpt and no resumed
+        change. The app marks a remaining mismatch as unverified.
       </p>
       <h2 id="recovery">When Send is blocked</h2>
       <p>

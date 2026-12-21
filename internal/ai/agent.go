@@ -50,6 +50,7 @@ func (r *RunView) copy() *RunView {
 	v := *r
 	if r.Excerpt != nil {
 		p := *r.Excerpt
+		p.EventItems = slices.Clone(p.EventItems)
 		v.Excerpt = &p
 	}
 	if r.Plan != nil {

@@ -19,6 +19,7 @@ import (
 )
 
 type ExcerptPreview struct {
+	EventItems  []int  `json:"eventItems,omitempty"`
 	ID          string `json:"id"`
 	Evidence    string `json:"evidence"`
 	Source      string `json:"source"`
@@ -87,7 +88,8 @@ func screenExcerpt(source string, first, last int) (ExcerptPreview, error) {
 	if continued {
 		return p, unsafeText
 	}
-	end := min(len(lines), last, first+19)
+	last = min(len(lines), last)
+	end := min(last, first+19)
 	text := strings.Join(lines[first-1:end], "\n")
 	p.Truncated = end < last || len(text) > 4096
 	if len(text) > 4096 {
@@ -115,6 +117,19 @@ func (w *agentWorker) selectExcerpt(r *record, evidence string, item, first, las
 		return excerptGrant{}, e
 	}
 	p.Item, p.Evidence, p.Source, p.Target, p.At = item, evidence, ev.Source, ev.Target, ev.At
+	// Only sibling events from this immutable capture are eligible. The
+	// selected item is always screened again before issuing its own ID.
+	if s.snapshot.Local == "" {
+		for i := range s.snapshot.Result.Items {
+			source, _, ok := s.snapshot.Diagnostic(i + 1)
+			if !ok {
+				continue
+			}
+			if _, err := screenExcerpt(source, 1, 20); err == nil {
+				p.EventItems = append(p.EventItems, i+1)
+			}
+		}
+	}
 	p.Model, p.Destination = w.q.Model, r.steps[0].Destination
 	p.Truncated = p.Truncated || ev.Partial
 	raw, e := json.Marshal([]any{w.q.ThreadID, w.id, w.q.Scope, w.b.route, w.b.endpoint, s.target, identity, text, p})

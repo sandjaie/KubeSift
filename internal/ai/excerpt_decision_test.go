@@ -187,3 +187,64 @@ func TestSiftFindingPendingExcerptMemory(t *testing.T) {
 		t.Fatal("unshared excerpt erased prior history")
 	}
 }
+
+type eventPair struct{ *agentFixtureAccess }
+
+func (f eventPair) Read(context.Context, *inv.Run, inv.Read) (inv.Snapshot, error) {
+	s := inv.Snapshot{Target: "shop/app"}
+	s.AddEvent(kube.ResourceEvent{UID: "one", Message: "Error: ImagePullBackOff"})
+	s.AddEvent(kube.ResourceEvent{UID: "two", Message: "Back-off pulling image registry.invalid/test"})
+	s.AddEvent(kube.ResourceEvent{UID: "three", Message: "-----BEGIN PRIVATE KEY-----"})
+	return s, nil
+}
+
+func TestChooseAnotherEvent(t *testing.T) {
+	a, s, f, q := agentFixture(t)
+	t.Cleanup(a.Close)
+	a.SetAgentAccess(eventPair{f})
+	q.Scope.Selection = &kube.ResourceRef{Connection: q.Scope.Connection, Namespace: "shop", Kind: "Pod", APIVersion: "v1", Name: "app", UID: "one"}
+	var n atomic.Int32
+	s.transport = transport(func(r *http.Request) (*http.Response, error) {
+		raw, _ := io.ReadAll(r.Body)
+		i := n.Add(1)
+		if strings.Contains(string(raw), "Error: ImagePullBackOff") || strings.Contains(string(raw), "registry.invalid") != (i == 3) {
+			t.Error("unexpected disclosure", i)
+		}
+		switch i {
+		case 1:
+			return sse(toolResponse("a", "inspect", `{"ref":"selected","section":"events"}`)), nil
+		case 2:
+			return sse(toolResponse("b", "request_excerpt", `{"evidence":"E1","item":1,"first":1,"last":20}`)), nil
+		default:
+			return sse(agentText), nil
+		}
+	})
+	id := startAgent(t, a, q)
+	for until := time.Now().Add(3 * time.Second); time.Now().Before(until); {
+		v, _ := a.View(q.ThreadID)
+		if len(v.Turns) == 0 || v.Turns[0].Run.Excerpt == nil {
+			time.Sleep(time.Millisecond)
+			continue
+		}
+		old := v.Turns[0].Run.Excerpt
+		if old.Truncated || old.Last != 1 || len(old.EventItems) != 2 || old.EventItems[0] != 1 || old.EventItems[1] != 2 {
+			t.Fatal("unexpected line range or selectable events", old.Truncated, old.Last, old.EventItems)
+		}
+		if _, err := a.PreviewExcerpt(q.ThreadID, id, "E2", 2, 1, 1); err == nil {
+			t.Fatal("crossed evidence")
+		}
+		next, err := a.PreviewExcerpt(q.ThreadID, id, "E1", 2, 1, 1)
+		if err != nil || next.Item != 2 || !strings.Contains(next.Text, "registry.invalid") || a.DecideExcerpt(q.ThreadID, id, old.ID, true) == nil {
+			t.Fatal("event replacement", err)
+		}
+		if err = a.DecideExcerpt(q.ThreadID, id, next.ID, true); err != nil {
+			t.Fatal(err)
+		}
+		done := settled(t, a, q.ThreadID)
+		if n.Load() != 3 || done.Problem != "" {
+			t.Fatal(n.Load(), done.Problem)
+		}
+		return
+	}
+	t.Fatal("review unavailable")
+}

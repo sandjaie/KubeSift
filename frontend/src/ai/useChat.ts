@@ -347,7 +347,7 @@ export function useChat(
       draw();
     }
   }
-  async function submit(mode: "preview" | "send" | "retry" | "continue") {
+  async function submit(mode: "review" | "send" | "retry" | "continue") {
     const t = current;
     if (!t || t.busy || t.agent || t.view.activeRequestID || t.view.status === "blocked" || unavailable || t.error === modelLengthError)
       return;
@@ -391,7 +391,7 @@ export function useChat(
         t.error = "Chat route changed. Check AI Providers and try again.";
         return;
       }
-      if (mode === "preview" || result.needsGateway || t.reviewInvalidated) {
+      if (mode === "review" || result.needsGateway || t.reviewInvalidated) {
         t.agent = p;
         t.reviewInvalidated = false;
         return;

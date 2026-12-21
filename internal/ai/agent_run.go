@@ -16,20 +16,22 @@ import (
 )
 
 type agentWorker struct {
-	clock    *reviewClock
-	grants   map[string]excerptGrant
-	declined map[declinedExcerpt]bool
-	resume   *continuation
-	rejected map[string]bool
-	window   replayWindow
-	reviewID string
-	registry *toolRegistry
-	a        *Chats
-	ctx      context.Context
-	q        Investigation
-	b        binding
-	id       string
-	run      *inv.Run
+	inspections map[inspection]string
+	kinds       map[string]string
+	clock       *reviewClock
+	grants      map[string]excerptGrant
+	declined    map[declinedExcerpt]bool
+	resume      *continuation
+	rejected    map[string]bool
+	window      replayWindow
+	reviewID    string
+	registry    *toolRegistry
+	a           *Chats
+	ctx         context.Context
+	q           Investigation
+	b           binding
+	id          string
+	run         *inv.Run
 }
 
 func (w *agentWorker) execute(first prepared) {
@@ -178,24 +180,36 @@ func (w *agentWorker) loop(p prepared) error {
 		var batchErr error
 		if e == nil && len(reply.Calls) > 0 {
 			admitted, batchErr = w.registry.admit(reply.Calls, remaining)
-			// Over-budget calls are well formed but must never be dispatched.
-			if batchErr != nil && batchErr != agentLimit {
-				// Only a single malformed, registered read is eligible. Never echo rejected
-				// arguments, repeat a mutation, or replace an invalid batch with a subset.
-				if batchErr == invalidCall && !corrected && remaining > 1 && w.resume == nil &&
-					!hasAction(steps) && len(reply.Calls) == 1 && w.registry.sourceID(reply.Calls[0].Name) != "" {
+			if batchErr != nil {
+				failure, hint := w.registry.rejection(reply.Calls, batchErr)
+				// Reserve a tool unit for the extra submission. Keep the last
+				// submission for a summary even if the replacement uses every unit.
+				if hint != "" && !corrected && remaining > 1 && w.resume == nil &&
+					!hasAction(steps) && (batchErr != agentLimit || len(steps) > 0) {
 					remaining--
 					corrected = true
-					correction = "The last request for " + reply.Calls[0].Name + " was an invalid read. No operation ran. Check the tool schema and current references. Choose a valid read or explain the missing evidence."
+					correction = "No operation ran in the rejected batch. " + hint
 					if err := w.update(func(_ *thread, _ *record, v *Turn) {
 						v.Run.RemainingCalls = remaining
-						v.Run.Activity = append(v.Run.Activity, reply.Calls[0].Name+" · Invalid read arguments. Requested correction.")
+						label := "Invalid read arguments"
+						switch failure {
+						case invalidProposal:
+							label = "Incomplete or invalid plan"
+						case invalidExcerpt:
+							label = "Invalid excerpt request"
+						case agentLimit:
+							label = "Read limit · Skipped oversized batch"
+							v.Run.Partial = true
+						}
+						v.Run.Activity = append(v.Run.Activity, label+" · Requested correction.")
 					}); err != nil {
 						return err
 					}
 					continue
 				}
-				return batchErr
+				if batchErr != agentLimit {
+					return failure
+				}
 			}
 		}
 		if err := w.update(func(_ *thread, _ *record, _ *Turn) { w.a.caps.observe(b, w.q.Model, len(reply.Calls), e) }); err != nil {
@@ -208,10 +222,25 @@ func (w *agentWorker) loop(p prepared) error {
 			return e
 		}
 		if len(reply.Calls) == 0 {
+			conflict := citationConflict(reply.Text, w.kinds)
+			// A final rewrite can only use existing observations. Do not send the
+			// rejected answer back or repeat a diagnostic grant for a rewrite.
+			if conflict && !corrected && remaining > 0 && !hasAction(steps) && w.resume == nil && len(w.grants) == 0 {
+				corrected = true
+				remaining = 0
+				correction = "A citation did not match the resource kind in the claim. Write the answer again using only the existing evidence. Cite the correct source for each observation or state the gap."
+				if err := w.update(func(_ *thread, _ *record, v *Turn) {
+					v.Run.RemainingCalls = 0
+					v.Run.Activity = append(v.Run.Activity, "Citation mismatch · Requested a corrected summary")
+				}); err != nil {
+					return err
+				}
+				continue
+			}
 			return w.update(func(t *thread, r *record, v *Turn) {
 				v.Answer = reply.Text
 				matches := citation.FindAllStringSubmatch(reply.Text, -1)
-				v.Run.Unverified = (v.Run.ReadStarted || len(r.evidence) > 0) && len(matches) == 0
+				v.Run.Unverified = conflict || (v.Run.ReadStarted || len(r.evidence) > 0) && len(matches) == 0
 				for _, m := range matches {
 					if _, ok := r.evidence[m[1]]; !ok {
 						v.Run.Unverified = true
@@ -251,6 +280,8 @@ func (w *agentWorker) loop(p prepared) error {
 			step = append(step, modelResult{reply.Calls[0], result})
 		}
 		if admitted.Proposal != nil {
+			// The next observation must reflect the result of the native review.
+			clear(w.inspections)
 			result, err := w.propose(*admitted.Proposal, &remaining)
 			if err != nil {
 				return err
@@ -316,6 +347,14 @@ func (w *agentWorker) read(read inv.Read) ([]byte, error) {
 	if e = w.validate(); e != nil {
 		return none, e
 	}
+	if w.reusable(r, d.NeedsApproval) {
+		if id := w.inspections[inspection{r.Target, r.Section}]; id != "" {
+			// Keep the call correlated with its original evidence and timestamp.
+			return []byte(`{"evidence":"` + id + `","reused":true}`), w.update(func(_ *thread, _ *record, v *Turn) {
+				v.Run.Activity = append(v.Run.Activity, strings.TrimSpace(label)+" · Reused "+id)
+			})
+		}
+	}
 	if e = w.update(func(_ *thread, _ *record, v *Turn) {
 		v.Run.ReadStarted = true
 		v.Run.Activity = append(v.Run.Activity, strings.TrimSpace(label))
@@ -331,6 +370,7 @@ func (w *agentWorker) read(read inv.Read) ([]byte, error) {
 		return none, unsafeText
 	}
 	x := s.Result
+	w.remember(r, x, d.NeedsApproval)
 	ev := EvidenceView{ID: x.ID, Source: w.registry.sourceID(r.Action) + " · " + x.Source, Target: s.Target, At: x.At.Format(time.RFC3339), Body: string(data), Local: s.Local, Partial: x.Partial}
 	return data, w.update(func(_ *thread, rec *record, v *Turn) {
 		rec.evidence[x.ID] = ev

@@ -9,6 +9,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { test, expect, vi } from "vitest";
 import { NamespaceBrowser } from "./NamespaceBrowser";
+import { NamespaceControl } from "./NamespaceControl";
 const { load, cancel } = vi.hoisted(() => ({ load: vi.fn(), cancel: vi.fn() }));
 vi.mock("../workloads/inventory", () => ({ readInventory: load }));
 const connection = { id: "test", generation: 3 };
@@ -83,4 +84,53 @@ test("incomplete discovery never claims all and closes pending reads", async () 
   await act(async () => root.unmount());
   expect(cancel).toHaveBeenCalled();
   host.remove();
+});
+
+test("the browse button survives mouse-down with search focused and preserves keyboard dismissal", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const onSelect = vi.fn();
+  try {
+    await act(async () =>
+      root.render(
+        <NamespaceControl
+          namespace="shop"
+          names={["shop", "ops"]}
+          complete
+          disabled={false}
+          onSelect={onSelect}
+          browse={{ connection, kind: "Pod", onOpen: vi.fn() }}
+        />,
+      ),
+    );
+    const trigger = host.querySelector<HTMLButtonElement>(".namespace-trigger")!;
+    const open = async () => {
+      await act(async () => trigger.click());
+      const input = host.querySelector<HTMLInputElement>('[role="combobox"]')!;
+      expect(document.activeElement).toBe(input);
+      return input;
+    };
+    const first = await open();
+    await act(async () => {
+      first.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(host.querySelector(".namespace-popover")).toBeNull();
+    const input = await open();
+    const button = host.querySelector<HTMLButtonElement>(".namespace-browse")!;
+    await act(async () => {
+      // WebKit blurs search with a null relatedTarget before a button click.
+      if (button.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }))) input.blur();
+    });
+    expect(button.isConnected).toBe(true);
+    await act(async () => {
+      button.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+      button.click();
+    });
+    expect(host.querySelector("dialog")?.textContent).toContain("All namespaces");
+    expect(onSelect).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
 });

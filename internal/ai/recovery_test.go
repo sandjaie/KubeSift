@@ -1,0 +1,109 @@
+/*
+Purpose: Reproduce failed walkthrough turns against a controlled provider.
+Used by: Sift investigation tests.
+Responsibilities: Verify atomic rejection, bounded correction and explicit review after replanning.
+Important: No provider credentials, cluster requests or real changes.
+*/
+package ai
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+func readBatch(calls ...string) string {
+	var b strings.Builder
+	start := strings.Index(claudeCall, "data: {\"type\":\"content_block_start\"")
+	tail := "data: {\"type\":\"message_delta\""
+	b.WriteString(claudeCall[:start])
+	for i, call := range calls {
+		b.WriteString(strings.ReplaceAll(call[start:strings.Index(call, tail)], `"index":0`, fmt.Sprintf(`"index":%d`, i)))
+	}
+	b.WriteString(claudeCall[strings.Index(claudeCall, tail):])
+	return b.String()
+}
+
+func TestCorrectRejectedReadBatch(t *testing.T) {
+	for _, tt := range []struct{ name, first, hint string }{
+		{"mixed arguments", readBatch(claudeCall, toolResponse("bad", "inspect", `{"ref":"selected","name":"do-not-replay"}`)), "invalid read"},
+		{"literal collection", toolResponse("bad", "list", `{"resource":"pods"}`), "resource token"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			a, s, f, q := agentFixture(t)
+			n := 0
+			s.transport = transport(func(r *http.Request) (*http.Response, error) {
+				n++
+				data, _ := io.ReadAll(r.Body)
+				switch n {
+				case 1:
+					return sse(tt.first), nil
+				case 2:
+					if f.reads.Load() != 0 || strings.Contains(string(data), "do-not-replay") || !strings.Contains(string(data), tt.hint) || strings.Contains(string(data), `"tool_use_id":"first"`) {
+						t.Error("correction ran or replayed a rejected call, or lacked guidance")
+					}
+					return sse(toolResponse("retry", "discover", `{"group":"","version":"v1"}`)), nil
+				default:
+					return sse(agentText), nil
+				}
+			})
+			startAgent(t, a, q)
+			a.workers.Wait()
+			v := settled(t, a, q.ThreadID)
+			run := v.Turns[0].Run
+			if n != 3 || f.reads.Load() != 1 || run.RemainingCalls != 6 || run.Partial || v.Problem != "" || !strings.Contains(strings.Join(run.Activity, " "), "correction") {
+				t.Fatal(n, f.reads.Load(), run.Activity, v.Problem)
+			}
+		})
+	}
+}
+
+func TestCorrectionBeforeNativeReviewOnly(t *testing.T) {
+	for _, mixed := range []bool{false, true} {
+		bad := proposalStream("claude", `{"action":"scale","ref":"selected","replicas":3}`, mixed)
+		valid := strings.ReplaceAll(proposalStream("claude", scaleArgs, false), `"id":"change"`, `"id":"fixed"`)
+		a, q := operatorFixture(t, bad, valid, bad, valid)
+		r := waitPlan(t, a, q.ThreadID, 1)
+		if r.ReadStarted || r.Steps != 2 || len(r.EvidenceIDs) > 0 {
+			t.Fatal(r)
+		}
+		if err := a.DismissReview(r.Plan.Key, true); err != nil {
+			t.Fatal(err)
+		}
+		v := settled(t, a, q.ThreadID)
+		if v.Turns[0].Run.Steps != 3 || v.Problem == "" {
+			t.Fatal("unexpected correction after native decision", v.Problem)
+		}
+	}
+}
+
+func TestSmallerBatchWithinRemainingBudget(t *testing.T) {
+	a, s, f, q := agentFixture(t)
+	n := 0
+	s.transport = transport(func(r *http.Request) (*http.Response, error) {
+		n++
+		data, _ := io.ReadAll(r.Body)
+		if n <= 6 {
+			return sse(toolResponse(fmt.Sprint(n), "discover", "{}")), nil
+		}
+		if n == 7 {
+			return sse(readBatch(claudeCall, toolResponse("big2", "discover", "{}"), toolResponse("big3", "discover", "{}"))), nil
+		}
+		if n == 8 {
+			if !strings.Contains(string(data), "smaller batch") || strings.Contains(string(data), "big2") || !strings.Contains(string(data), `remainingCalls\":1`) {
+				t.Error("no bounded replan")
+			}
+			return sse(toolResponse("small", "discover", `{"group":"apps","version":"v1"}`)), nil
+		}
+		return sse(agentText), nil
+	})
+	startAgent(t, a, q)
+	a.workers.Wait()
+	v := settled(t, a, q.ThreadID)
+	r := v.Turns[0].Run
+	if v.Problem != "" || n != 9 || f.reads.Load() != 7 || r.RemainingCalls != 0 || r.RemainingSubmissions != 0 || !r.Partial {
+		t.Fatal(n, f.reads.Load(), v.Problem, r.Activity)
+	}
+}
