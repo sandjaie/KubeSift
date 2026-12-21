@@ -39,7 +39,7 @@ func (w *agentWorker) recordKind(id, kind string) {
 
 func (w *agentWorker) remember(r inv.Read, result inv.Result, approved bool) {
 	w.recordKind(result.ID, r.Target.Kind)
-	if r.Action == "inspect" && result.ID != "" && w.registry.sourceID(r.Action) == "native" && result.Gap == "" {
+	if (r.Action == "inspect" || r.Action == "list") && w.registry.sourceID(r.Action) == "native" {
 		w.network.record(r.Target.Kind, result)
 	}
 	// Later inspections can depend on the current Service selector and
@@ -127,6 +127,11 @@ func (n *networkEvidence) record(kind string, result inv.Result) {
 	case "EndpointSlice":
 		n.slice = true
 	default:
+		return
+	}
+	// Incomplete reads still constrain traffic claims. Quote facts only from
+	// a complete observation with a local evidence link.
+	if result.Gap != "" || result.Partial || result.ID == "" {
 		return
 	}
 	for _, item := range result.Items {

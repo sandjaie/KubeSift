@@ -19,6 +19,7 @@ type agentWorker struct {
 	inspections map[inspection]string
 	kinds       map[string]string
 	network     networkEvidence
+	scaleReads  []string
 	clock       *reviewClock
 	grants      map[string]excerptGrant
 	declined    map[declinedExcerpt]bool
@@ -180,7 +181,7 @@ func (w *agentWorker) loop(p prepared) error {
 		var admitted batch
 		var batchErr error
 		if e == nil && len(reply.Calls) > 0 {
-			admitted, batchErr = w.registry.admit(reply.Calls, remaining)
+			admitted, batchErr = w.registry.admit(w.run, reply.Calls, remaining)
 			if batchErr != nil {
 				failure, hint := w.registry.rejection(reply.Calls, batchErr)
 				// Reserve a tool unit for the extra submission. Keep the last
@@ -248,8 +249,12 @@ func (w *agentWorker) loop(p prepared) error {
 				continue
 			}
 			return w.update(func(t *thread, r *record, v *Turn) {
-				if answer := v.Run.Plan.scaleAnswer(); answer != "" {
-					reply.Text = answer
+				decision := v.Run.Plan.scaleAnswer()
+				if decision != "" {
+					reply.Text = decision
+					if len(w.scaleReads) != 0 {
+						reply.Text += "\n\nAdditional checks after the decision\n\n- " + strings.Join(w.scaleReads, "\n- ")
+					}
 					conflict = false
 				}
 				v.Answer = reply.Text
@@ -262,7 +267,7 @@ func (w *agentWorker) loop(p prepared) error {
 				}
 				// Locally added evidence must not hide uncited model claims.
 				matches := citation.FindAllStringSubmatch(reply.Text, -1)
-				v.Run.Unverified = conflict || (v.Run.ReadStarted || len(r.evidence) > 0) && len(matches) == 0
+				v.Run.Unverified = conflict || decision == "" && (v.Run.ReadStarted || len(r.evidence) > 0) && len(matches) == 0
 				for _, m := range matches {
 					if _, ok := r.evidence[m[1]]; !ok {
 						v.Run.Unverified = true
@@ -305,6 +310,7 @@ func (w *agentWorker) loop(p prepared) error {
 			// The next observation must reflect the result of the native review.
 			clear(w.inspections)
 			w.network = networkEvidence{}
+			w.scaleReads = nil
 			w.run.ClearComparisons()
 			result, err := w.propose(*admitted.Proposal, &remaining)
 			if err != nil {
@@ -407,6 +413,9 @@ func (w *agentWorker) read(read inv.Read) ([]byte, error) {
 			rec.bytes += len(data) + 512
 		}
 		u := v.Run
+		if u.Plan != nil && u.Plan.Action == "scale" {
+			w.scaleReads = append(w.scaleReads, scaleReadSummary(r, x))
+		}
 		u.EvidenceIDs = append(u.EvidenceIDs, x.ID)
 		u.Partial = u.Partial || x.Partial
 		i := len(u.Activity) - 1

@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
+	"github.com/sandjaie/KubeSift/internal/operation"
 )
 
 var invalidResult = errors.New("The read source returned an invalid result. Coverage is incomplete.")
@@ -170,7 +171,7 @@ func (r *toolRegistry) nativeOnly() bool {
 	return true
 }
 
-func (r *toolRegistry) admit(calls []modelCall, remaining int) (batch, error) {
+func (r *toolRegistry) admit(run *inv.Run, calls []modelCall, remaining int) (batch, error) {
 	if len(calls) == 1 && calls[0].Name == excerptName && r.nativeOnly() {
 		c := calls[0]
 		if r.seen[c.ID] {
@@ -200,6 +201,14 @@ func (r *toolRegistry) admit(calls []modelCall, remaining int) (batch, error) {
 		}
 		if remaining < 1 {
 			return batch{}, agentLimit
+		}
+		// Reject an unresolved scale before recording the call or replaying its
+		// arguments. The review path rechecks the pinned identity on dispatch.
+		if p.Action == "scale" {
+			ref, err := run.ActionRef(p.Ref)
+			if err != nil || !operation.SupportsWorkloadAction("scale", ref) {
+				return batch{}, badScaleTarget
+			}
 		}
 		r.seen[c.ID] = true
 		return batch{Proposal: &p}, nil

@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
@@ -131,6 +132,16 @@ func (w *agentWorker) observe(t ReviewTarget, r Receipt, remaining *int, resumin
 	if e != nil || len(body) > 8192 || safeJSON(body, "", true) != nil {
 		return nil, unsafeText
 	}
+	// The local citation must substantiate the counts on screen. Only the
+	// redacted body above goes into provider messages.
+	local := body
+	if action == "scale" && r.InputChanged && id != "" {
+		facts["detail"] = o.Detail
+		local, e = json.Marshal(facts)
+		if e != nil || len(local) > 8192 || safeJSON(local, "", true) != nil {
+			return nil, unsafeText
+		}
+	}
 	if e = w.update(func(_ *thread, rec *record, v *Turn) {
 		p := v.Run.Plan
 		p.setState(o.State)
@@ -139,8 +150,8 @@ func (w *agentWorker) observe(t ReviewTarget, r Receipt, remaining *int, resumin
 		p.Steps[p.Current].ResultID = r.ResultID
 		p.CanContinue = !lost && err == nil && r.ResultID != "" && (uncertain || o.Effect != "observed" || *remaining == 0)
 		if id != "" {
-			rec.evidence[id] = EvidenceView{ID: id, Source: "native · " + action, Target: p.Target, At: at, Body: string(body), Partial: o.Effect != "observed" || uncertain}
-			rec.bytes += len(body) + len(p.Target) + 512
+			rec.evidence[id] = EvidenceView{ID: id, Source: "native · " + action, Target: p.Target, At: at, Body: string(local), Partial: o.Effect != "observed" || uncertain}
+			rec.bytes += len(local) + len(p.Target) + 512
 			v.Run.EvidenceIDs = append(v.Run.EvidenceIDs, id)
 			v.Run.Activity = append(v.Run.Activity, action+" · "+id+" · "+o.Effect)
 		}
@@ -163,19 +174,22 @@ func (p *PlanView) scaleAnswer() string {
 	if p == nil || p.Action != "scale" {
 		return ""
 	}
+	var text string
 	switch p.State {
 	case "Rejected":
 		return "You rejected the scale proposal for " + p.Target + ". No scale was submitted for this step."
 	case "failed":
 		return p.Detail
 	case "cancelled-before-send":
-		return "The scale was cancelled before submission."
+		text = "The scale was cancelled before submission."
 	case "rejected":
-		return "Kubernetes rejected the scale request. Check Operation results for details."
+		text = "The scale did not go through. Check Operation results for the reason."
+	case "stale":
+		text = "The reviewed workload changed. Refresh the target and prepare a new review before scaling."
 	case "unknown", "partial":
-		return "The scale outcome is uncertain. Check Operation results and the current workload before considering another change."
+		text = "The scale outcome is uncertain. Check Operation results and the current workload before considering another change."
 	case "accepted":
-		text := "Kubernetes accepted the scale request for " + p.Target + ". "
+		text = "Kubernetes accepted the scale request for " + p.Target + ". "
 		switch p.Effect {
 		case "observed":
 			text += "The observed replica counts match the requested count."
@@ -186,10 +200,33 @@ func (p *PlanView) scaleAnswer() string {
 		default:
 			text += "Readiness could not be verified."
 		}
-		if p.EvidenceID != "" {
-			text += "\n\n" + p.Detail + " [" + p.EvidenceID + "]"
-		}
-		return text
+	default:
+		return ""
 	}
-	return ""
+	if p.EvidenceID != "" {
+		text += "\n\nWorkload snapshot · " + p.Detail + " [" + p.EvidenceID + "]"
+	}
+	return text
+}
+
+// Keep subsequent reads separate from the receipt. Include only projected
+// counts, never arbitrary provider prose, logs or unapproved event text.
+func scaleReadSummary(read inv.Read, result inv.Result) string {
+	label := strings.TrimSpace(read.Action + " " + read.Target.Kind + " " + read.Section)
+	if read.Target.Name != "" {
+		label += " · " + strings.TrimPrefix(read.Target.Namespace+"/"+read.Target.Name, "/")
+	}
+	if !result.At.IsZero() {
+		label += " · " + result.At.UTC().Format(time.RFC3339)
+	}
+	if result.Partial || result.Gap != "" {
+		label += " · incomplete"
+	} else if read.Action == "inspect" && read.Section == "overview" && len(result.Items) > 0 {
+		for _, key := range []string{"desired", "updated", "ready", "available"} {
+			if count, ok := result.Items[0][key].(int32); ok {
+				label += fmt.Sprintf(" · %s %d", key, count)
+			}
+		}
+	}
+	return label + " [" + result.ID + "]"
 }

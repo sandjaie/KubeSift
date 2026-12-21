@@ -11,7 +11,14 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	inv "github.com/sandjaie/KubeSift/internal/investigation"
+	"github.com/sandjaie/KubeSift/internal/kube"
 )
+
+func checkoutRef(s inv.Scope) *kube.ResourceRef {
+	return &kube.ResourceRef{Connection: s.Connection, APIVersion: "apps/v1", Kind: "Deployment", Namespace: s.Namespace, Name: "checkout", UID: "original"}
+}
 
 const scaleArgs = `{"goal":"Restore checkout","steps":["Scale checkout","Check available replicas"],"current":0,"reason":"Two replicas requested","action":"scale","ref":"selected","replicas":2}`
 
@@ -56,6 +63,8 @@ data: [DONE]
 
 func TestOperatorBatch(t *testing.T) {
 	_, _, f, q := agentFixture(t)
+	q.Scope.Selection = checkoutRef(q.Scope)
+	run := inv.NewRun(q.Scope)
 	reg := nativeRegistry(f)
 	original := reg.routes()
 	reg.operator = true
@@ -70,7 +79,7 @@ func TestOperatorBatch(t *testing.T) {
 				if e != nil {
 					return batch{}, e
 				}
-				return r.admit(reply.Calls, 8)
+				return r.admit(run, reply.Calls, 8)
 			}
 			valid := proposalStream(p, scaleArgs, false)
 			for _, raw := range []string{proposalStream(p, scaleArgs, true), valid[:len(valid)-12], proposalStream(p, scaleArgs+"x", false), proposalStream(p, strings.Repeat(" ", 8192)+scaleArgs, false)} {
@@ -145,6 +154,8 @@ func TestSiftHelmRoutes(t *testing.T) {
 
 func TestSingleScaleContract(t *testing.T) {
 	_, _, f, q := agentFixture(t)
+	q.Scope.Selection = checkoutRef(q.Scope)
+	run := inv.NewRun(q.Scope)
 	reg := nativeRegistry(f)
 	reg.operator = true
 	call := modelCall{"scale1", scaleName, []byte(`{"ref":"selected","replicas":0}`)}
@@ -172,20 +183,20 @@ func TestSingleScaleContract(t *testing.T) {
 				t.Fatal("unexpected scale capability")
 			}
 			if !found {
-				if _, e := r.admit([]modelCall{call}, remaining); e == nil {
+				if _, e := r.admit(run, []modelCall{call}, remaining); e == nil {
 					t.Fatal("accepted unavailable scale")
 				}
 			}
 		}
 	}
-	if _, err := reg.admit([]modelCall{call, {"read", "discover", []byte("{}")}}, 3); err == nil {
+	if _, err := reg.admit(run, []modelCall{call, {"read", "discover", []byte("{}")}}, 3); err == nil {
 		t.Fatal("mixed actions")
 	}
-	batch, err := reg.admit([]modelCall{call}, 1)
+	batch, err := reg.admit(run, []modelCall{call}, 1)
 	if err != nil || batch.Proposal.Action != "scale" || *batch.Proposal.Replicas != 0 || f.reads.Load() != 0 {
 		t.Fatal(batch, err)
 	}
-	if _, err := reg.admit([]modelCall{call}, 1); err != repeatedCall {
+	if _, err := reg.admit(run, []modelCall{call}, 1); err != repeatedCall {
 		t.Fatal(err)
 	}
 }

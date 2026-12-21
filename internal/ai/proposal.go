@@ -33,11 +33,12 @@ func isProposal(name string) bool { return name == proposalName || name == scale
 type planIssue string
 
 const (
-	badFields planIssue = "The plan has an unexpected, repeated or incorrectly typed field."
-	badIndex  planIssue = "The current step must identify one of 1 to 12 steps, starting at index 0."
-	badText   planIssue = "Use short plain text for the goal, reason and steps, without commands or formatting."
-	badRef    planIssue = "Use selected or an object reference from this investigation."
-	badCount  planIssue = "The replica count must be a whole number from 0 to 2147483647."
+	badFields      planIssue = "The plan has an unexpected, repeated or incorrectly typed field."
+	badIndex       planIssue = "The current step must identify one of 1 to 12 steps, starting at index 0."
+	badText        planIssue = "Use short plain text for the goal, reason and steps, without commands or formatting."
+	badRef         planIssue = "Use selected or an object reference from this investigation."
+	badScaleTarget planIssue = "Use a Deployment or StatefulSet selected or resolved in this investigation."
+	badCount       planIssue = "The replica count must be a whole number from 0 to 2147483647."
 )
 
 func (e planIssue) Error() string {

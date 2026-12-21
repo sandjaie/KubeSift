@@ -8,6 +8,7 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -174,6 +175,10 @@ func TestOperatorContinue(t *testing.T) {
 				return
 			}
 			if state == "corrected" {
+				ev, err := a.Evidence(q.ThreadID, id, run.Plan.EvidenceID)
+				if err != nil || !strings.Contains(ev.Body, "desired 173") || !strings.Contains(ev.Body, "ready 1 of 173") {
+					t.Error("local citation lost the actual counts", ev, err)
+				}
 				if calls.Load() != 2 || !strings.Contains(run.Plan.Detail, "desired 173") || !strings.Contains(run.Plan.Steps[0].Summary, "from 1 to 173") {
 					t.Fatal("missing local observation")
 				}
@@ -529,5 +534,73 @@ func TestActionCitationAfterRead(t *testing.T) {
 	r := v.Turns[0].Run
 	if r.Unverified || r.Plan.EvidenceID != "E2" || n.Load() != 3 || v.Problem != "" {
 		t.Fatal("current action evidence must support the Deployment citation", r.Unverified, r.Activity, v.Problem)
+	}
+}
+
+type scaleReadFixture struct{ *agentFixtureAccess }
+
+func (f scaleReadFixture) Read(_ context.Context, _ *inv.Run, _ inv.Read) (inv.Snapshot, error) {
+	f.reads.Add(1)
+	var snap inv.Snapshot
+	err := json.Unmarshal([]byte(`{"items":[{"kind":"Deployment"}]}`), &snap.Result)
+	snap.Result.Items[0]["ready"] = int32(2)
+	snap.Result.At = time.Date(2026, 12, 21, 14, 0, 0, 0, time.UTC)
+	return snap, err
+}
+
+func TestScaleDecisionAndLaterEvidence(t *testing.T) {
+	for _, tc := range []struct {
+		state, want string
+		read        bool
+	}{
+		{"stale", "Refresh", false}, {"rejected", "did not go through", false}, {"decline", "You rejected", true}, {"accepted", "not caught up", true},
+	} {
+		t.Run(tc.state, func(t *testing.T) {
+			a, s, f, q := agentFixture(t)
+			t.Cleanup(a.Close)
+			a.SetAgentAccess(scaleReadFixture{f})
+			a.registry.operator = true
+			a.SetActionObserver(&fixtureObserver{effect: "pending", detail: "desired 2, ready 1"})
+			q.Scope.Selection = checkoutRef(q.Scope)
+			n := 0
+			s.transport = transport(func(*http.Request) (*http.Response, error) {
+				n++
+				if n == 1 {
+					return sse(proposalStream("claude", scaleArgs, false)), nil
+				}
+				if n == 2 && tc.read {
+					return sse(toolResponse("later", "inspect", `{"ref":"selected","section":"overview"}`)), nil
+				}
+				return sse(strings.Replace(agentText, "Observed π", "Kubernetes accepted this. Confirm again", 1)), nil
+			})
+			startAgent(t, a, q)
+			k := waitPlan(t, a, q.ThreadID, 1).Plan.Key
+			if tc.state == "decline" {
+				if err := a.DismissReview(k, true); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				h, e := a.BindReview(k, testReview(&atomic.Int32{}))
+				if e != nil {
+					t.Fatal(e)
+				}
+				if _, e = a.ClaimReview(k, h); e != nil {
+					t.Fatal(e)
+				}
+				if e = a.RecordAction(k, Receipt{Action: "scale", State: tc.state, ResultID: "operation"}); e != nil {
+					t.Fatal(e)
+				}
+			}
+			a.workers.Wait()
+			turn := settled(t, a, q.ThreadID).Turns[0]
+			if !strings.Contains(turn.Answer, tc.want) || strings.Contains(turn.Answer, "Confirm again") || turn.Run.Unverified {
+				t.Error(turn.Answer, turn.Run)
+			}
+			if tc.read {
+				if f.reads.Load() != 1 || !strings.Contains(turn.Answer, "ready 2") || !strings.Contains(turn.Answer, "2026-12-21T14:00:00Z") || !strings.Contains(turn.Answer, "["+turn.Run.EvidenceIDs[len(turn.Run.EvidenceIDs)-1]+"]") {
+					t.Error("lost follow-up evidence", turn.Answer)
+				}
+			}
+		})
 	}
 }

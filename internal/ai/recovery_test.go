@@ -151,3 +151,69 @@ func TestScalePlanCorrection(t *testing.T) {
 		}
 	}
 }
+
+func TestUnresolvedScaleCorrection(t *testing.T) {
+	const foreign = "0123456789abcdef0123456789abcdef"
+	for _, tc := range []struct {
+		name, tool, args  string
+		selection, repair bool
+	}{
+		{"unknown reference", scaleName, `{"ref":"` + foreign + `","replicas":2}`, true, true},
+		{"unknown reference twice", proposalName, strings.Replace(scaleArgs, "selected", foreign, 1), true, false},
+		{"no selection", scaleName, `{"ref":"selected","replicas":2}`, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a, s, f, q := agentFixture(t)
+			t.Cleanup(a.Close)
+			a.registry.operator = true
+			if tc.selection {
+				q.Scope.Selection = checkoutRef(q.Scope)
+			}
+			n := 0
+			s.transport = transport(func(r *http.Request) (*http.Response, error) {
+				n++
+				data, _ := io.ReadAll(r.Body)
+				if strings.Contains(string(data), foreign) || strings.Contains(string(data), "bad-call") {
+					t.Error("replayed invalid reference or call")
+				}
+				switch n {
+				case 1:
+					return sse(toolResponse("bad-call", tc.tool, tc.args)), nil
+				case 2:
+					if !strings.Contains(string(data), string(badScaleTarget)) {
+						t.Error("missing reference guidance")
+					}
+					if tc.repair {
+						return sse(toolResponse("corrected", scaleName, `{"ref":"selected","replicas":2}`)), nil
+					}
+					return sse(toolResponse("still-invalid", tc.tool, tc.args)), nil
+				default:
+					return sse(agentText), nil
+				}
+			})
+			startAgent(t, a, q)
+			if tc.repair {
+				p := waitPlan(t, a, q.ThreadID, 1).Plan
+				if p.Submitted || p.Target != "Deployment shop/checkout" {
+					t.Fatal(p)
+				}
+				if e := a.DismissReview(p.Key, true); e != nil {
+					t.Fatal(e)
+				}
+			}
+			a.workers.Wait()
+			v := settled(t, a, q.ThreadID)
+			run := v.Turns[0].Run
+			if f.reads.Load() != 0 || strings.Count(strings.Join(run.Activity, " "), "Requested correction") != 1 {
+				t.Fatal(run)
+			}
+			if tc.repair {
+				if n != 3 || run.Plan.State != "Rejected" {
+					t.Fatal(n, run.Plan)
+				}
+			} else if n != 2 || run.Plan != nil || !strings.Contains(v.Problem, string(badScaleTarget)) || strings.Contains(v.Problem, foreign) {
+				t.Fatal(n, run.Plan, v.Problem)
+			}
+		})
+	}
+}

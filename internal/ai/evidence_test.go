@@ -157,3 +157,16 @@ func TestTrafficCorrection(t *testing.T) {
 		}
 	}
 }
+
+func TestTrafficClaimWithLimitedEvidence(t *testing.T) {
+	for _, tc := range []struct{ action, kind, gap string }{
+		{"list", "Service", ""}, {"list", "EndpointSlice", ""}, {"inspect", "Service", "forbidden"}, {"inspect", "Ingress", "truncated"},
+	} {
+		w := agentWorker{registry: nativeRegistry(&agentFixtureAccess{})}
+		r := inv.Read{Action: tc.action, Target: kube.ResourceRef{Kind: tc.kind}}
+		w.remember(r, inv.Result{ID: "E1", Gap: tc.gap, Partial: tc.gap != ""}, false)
+		if !w.network.overclaim("The traffic chain is intact and healthy [E1].") || strings.Contains(w.network.note(), "[E1]") {
+			t.Error(tc, w.network)
+		}
+	}
+}
