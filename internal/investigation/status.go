@@ -101,11 +101,13 @@ func (a *Run) serviceStatus(s *Snapshot, p kube.ResourceRef, raw string) error {
 		if json.Unmarshal([]byte(raw), &obj) != nil {
 			return ErrInvalid
 		}
-		if p.APIVersion != "v1" || !a.Scope.covers(p) {
+		if p.APIVersion != "v1" {
 			return ErrInvalid
 		}
-		a.inspectedService = p
-		a.serviceSelector = obj.Spec.Selector
+		if a.Scope.covers(p) {
+			a.inspectedService = p
+			a.serviceSelector = obj.Spec.Selector
+		}
 		s.add(item{"selectorKeys": len(obj.Spec.Selector)})
 		for _, port := range obj.Spec.Ports {
 			i := item{"port": port.Port}
@@ -167,20 +169,8 @@ func (a *Run) serviceStatus(s *Snapshot, p kube.ResourceRef, raw string) error {
 			if ep.Conditions.Terminating != nil {
 				i["terminating"] = *ep.Conditions.Terminating
 			}
-			if x.UID != "" {
-				var captured string
-				for _, o := range a.objects {
-					q := o.ref
-					if q.APIVersion == "v1" && q.Kind == "Pod" && q.Namespace == p.Namespace && q.Name == x.Name && q.UID != "" {
-						if captured != "" && captured != q.UID {
-							delete(i, "podUIDMatches")
-							i["podIdentityChanged"] = true
-							break
-						}
-						captured = q.UID
-						i["podUIDMatches"] = captured == string(x.UID)
-					}
-				}
+			if uid := a.observedPods[[2]string{p.Namespace, x.Name}]; uid != "" && x.UID != "" {
+				i["podUIDMatches"] = uid == string(x.UID)
 			}
 			if !s.add(i) {
 				break

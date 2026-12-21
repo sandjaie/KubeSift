@@ -39,7 +39,9 @@ func (t *thread) acceptMemory(key memoryKey, id string, reset bool) {
 	t.memory.ids[id] = true
 }
 func (t *thread) excludeMemory(id string) {
-	if t.memory.ids[id] {
+	// A pending or declined excerpt is ineligible for replay, but a later
+	// one-time grant in the same turn still retires its entire segment.
+	if _, present := t.memory.ids[id]; present {
 		clear(t.memory.ids)
 	}
 }

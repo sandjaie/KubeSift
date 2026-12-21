@@ -89,6 +89,7 @@ func (a *Run) entry(p kube.ResourceRef, plural string, created *time.Time, i ite
 	if i == nil {
 		i = item{}
 	}
+	a.observePod(p)
 	i["ref"] = a.resource(p, plural)
 	i["kind"] = p.Kind
 	i["name"] = p.Name

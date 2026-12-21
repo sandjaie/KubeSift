@@ -147,9 +147,26 @@ func TestSiftFindingNetworkEvidence(t *testing.T) {
 	project(slice, `{"metadata":{"labels":{"kubernetes.io/service-name":"store"}},"ports":[{"name":"http","port":8080}],"endpoints":[{"addresses":["private"],"targetRef":{"kind":"Pod","name":"app","namespace":"shop","uid":"p"},"conditions":{"ready":true,"serving":true,"terminating":false}},{"targetRef":{"kind":"Pod","namespace":"other","name":"private","uid":"x"}}]}`, `"serviceName":"store"`, `"port":8080`, `"pod":"app"`, `"serving":true`, `"terminating":false`)
 
 	const evidence = `{"endpoints":[{"targetRef":{"kind":"Pod","name":"app","namespace":"shop","uid":"p"}}]}`
-	run.resource(pod, "pods")
+	run.resource(pod, "pods") // A reference from an owner alone is not a Pod observation.
+	var unverified Snapshot
+	if err := run.serviceStatus(&unverified, slice, evidence); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := Project(unverified); strings.Contains(string(raw), "podUIDMatches") {
+		t.Error("unverified Pod match")
+	}
+	if _, err := run.entry(pod, "pods", nil, nil); err != nil {
+		t.Fatal(err)
+	}
 	project(slice, evidence, `"podUIDMatches":true`)
+	project(slice, strings.Replace(evidence, `"uid":"p"`, `"uid":"old"`, 1), `"podUIDMatches":false`)
 	pod.UID = "replacement"
-	run.resource(pod, "pods")
-	project(slice, evidence, `"podIdentityChanged":true`)
+	if _, err := run.entry(pod, "pods", nil, nil); err != ErrStale {
+		t.Fatal("replaced Pod accepted", err)
+	}
+	svc.Namespace = "other"
+	project(svc, `{"spec":{"selector":{"private":"other"},"ports":[{"port":8081}]}}`, `"port":8081`)
+	if run.inspectedService.Namespace == "other" {
+		t.Error("cached a one-time Service selector")
+	}
 }

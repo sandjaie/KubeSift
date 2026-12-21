@@ -18,7 +18,7 @@ const api = vi.hoisted(() => ({
   ListChats: vi.fn(),
   RenameChat: vi.fn(),
   DeleteChat: vi.fn(),
-  CheckChatTarget: vi.fn(async () => ({ code: "ready" })),
+  CheckChatTarget: vi.fn(async () => ({ code: "ready", message: "" })),
   CheckTurn: vi.fn(async () => ({ code: "ready" })),
   StartTurn: vi.fn(),
   on: vi.fn(),
@@ -248,4 +248,15 @@ test("keeps ordinary send and the compact scope separate from optional review", 
   act(() => chat.draft("check"));
   expect(host.querySelector(".chat-input")?.textContent).not.toContain("Preview");
   expect(host.querySelector(".chat-input")?.textContent).toContain("Send");
+});
+
+test("history stays available when a different target needs setup", async () => {
+  act(() => chat.draft("original"));
+  api.CheckChatTarget.mockResolvedValueOnce({ code: "disabled", message: "Configure first" });
+  await act(async () => chat.open({ general: false, cluster: { context: "unavailable", sourceID: "fixture", snapshotID: "s" } }));
+  expect(chat.setup?.code).toBe("disabled");
+  expect(host.querySelector(".chat-list")?.textContent).toContain("Chat 1");
+  await click("Chat 1");
+  expect(chat.current?.draft).toBe("original");
+  expect(chat.setup).toBeFalsy();
 });

@@ -62,6 +62,7 @@ type container struct {
 	name string
 }
 type Run struct {
+	observedPods     map[[2]string]string
 	inspectedService kube.ResourceRef
 	serviceSelector  map[string]string
 	HistoryRevision  string
@@ -88,12 +89,24 @@ func NewRunUntil(s Scope, deadline time.Time, selectedContainer string) *Run {
 	if s.Selection != nil {
 		p := *s.Selection
 		run.Scope.Selection = &p
+		run.observePod(p)
 		run.objects["selected"] = object{p, s.SelectionPlural}
 		if selectedContainer != "" && p.Kind == "Pod" && p.APIVersion == "v1" {
 			run.containers["selected-container"] = container{p, selectedContainer}
 		}
 	}
 	return run
+}
+
+// Only selected and directly read Pods establish identity. Owner references
+// can be stale. A conflicting later entry stops the run with ErrStale.
+func (a *Run) observePod(p kube.ResourceRef) {
+	if p.APIVersion == "v1" && p.Kind == "Pod" && p.UID != "" && a.Scope.covers(p) {
+		if a.observedPods == nil {
+			a.observedPods = make(map[[2]string]string)
+		}
+		a.observedPods[[2]string{p.Namespace, p.Name}] = p.UID
+	}
 }
 func (a *Run) resource(p kube.ResourceRef, plural string) string {
 	// Keep aliases stable within this run, including the selected object.

@@ -160,7 +160,8 @@
       <p>
         Service inspection keeps the latest selector locally. Subsequent Pod inspections in that namespace report whether the captured
         labels match it. EndpointSlice inspection can report associated Service name, owner match, ports, Pod names and reported conditions.
-        Compare a target UID only with an observed Pod. Unknown readiness stays separate. These observations cannot establish network
+        Compare a target UID only with a selected or directly observed Pod. An owner reference alone cannot verify a Pod. A one-time read
+        outside the scope does not cache selectors. Unknown readiness stays separate. These observations cannot establish network
         reachability.
       </p>
       <h2 id="operator">Sift Operator · Phase 2A.4</h2>

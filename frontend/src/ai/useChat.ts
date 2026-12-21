@@ -612,6 +612,7 @@ export function useChat(
           s.setup = setup;
           s.error = setup.message;
           draw();
+          await search(s.query);
           return;
         }
       }

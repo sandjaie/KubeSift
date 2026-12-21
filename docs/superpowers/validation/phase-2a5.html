@@ -327,13 +327,33 @@
           test bundle with a hidden WebView and a synthetic provider, the excerpt remained open beyond Quick’s two-minute limit. Decline
           resumed the turn using metadata. Selecting a Pod from two namespaces opened its namespace. The Service linked to a slice with two
           endpoints. Compact rename, search, both chat layouts and cross-cluster history worked. Opening the original chat on another
-          cluster kept its target and blocked sending there. Automated checks cover the final spacing, paging limit and Retry label changes.
+          cluster kept its target and blocked sending there. A simulated rate limit showed Retry · Standard. Retrying retained the Standard
+          limits. The paging limit has automated coverage.
         </li>
       </ul>
       <p>
         Resume with the storefront Ingress at Test 21. Model behavior with the personal profile remains unverified. No budget ledger was
         initialized or reset. No application update was published.
       </p>
+      <h3>Independent review</h3>
+      <p>
+        Reviewer <code>walkthrough_review</code> checked the whole change from develop and merge base
+        <code>cb7868a5ae84393e4b36d9d0b90225f7e2e1b482</code> to <code>76fee3caa6cda76793e38de3a945334f49d1cbe1</code>. Four P2 findings
+        blocked that candidate. Each reproduced before the fix.
+      </p>
+      <ul>
+        <li>
+          KSF-001. A declined excerpt stays outside replay. Its turn still belongs to the segment so a later one-time grant can retire
+          earlier messages.
+        </li>
+        <li>KSF-002. A one-time Service read keeps port evidence without retaining an out-of-scope selector.</li>
+        <li>
+          KSF-003. Only a selected or directly observed Pod supplies identity for a target comparison. Owner references alone cannot verify
+          a match. A conflicting direct observation stops the run as stale.
+        </li>
+        <li>KSF-004. History reloads even when another target needs setup. The original draft remains available.</li>
+      </ul>
+      <p>See the corrective PR for the final head, targeted recheck and merge verification.</p>
     </main>
   </body>
 </html>

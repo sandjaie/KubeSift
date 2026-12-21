@@ -73,7 +73,9 @@ func (w *agentWorker) requestExcerpt(q excerptRequest, call string) ([]byte, err
 	var shown bool
 	if err := w.update(func(t *thread, r *record, v *Turn) {
 		// Never replay this exchange. Earlier eligible turns survive an unfinished review.
-		delete(t.memory.ids, w.id)
+		if _, present := t.memory.ids[w.id]; present {
+			t.memory.ids[w.id] = false
+		}
 		g, e := w.selectExcerpt(r, q.evidence, q.item, q.first, q.last)
 		if e != nil || w.declined[g.selection()] {
 			v.Run.Partial = true
@@ -186,7 +188,7 @@ func (a *Chats) DecideExcerpt(threadID, request, id string, allow bool) error {
 			v.Deadline = c.deadline.UTC().Format(time.RFC3339)
 		}
 		if allow {
-			clear(a.threads[threadID].memory.ids)
+			a.threads[threadID].excludeMemory(request)
 		}
 		v.Excerpt = nil
 		r.excerpt = nil
