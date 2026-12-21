@@ -48,25 +48,52 @@
       <h2 id="loop">Loop</h2>
       <ol>
         <li>
-          <strong>Design before code.</strong> Brainstorm, write a short spec, get a yes. Multi-step work gets a plan with file-level tasks
-          before anyone edits. Planning approval is still not implementation authorization.
+          <strong>Agree on the change.</strong> Use <a href="#specification">one specification</a> and begin implementation only when the
+          user requests it.
         </li>
         <li>
           <strong>Branch off the integration branch.</strong> Feature and fix work merges to <code>develop</code>. <code>main</code> moves
           only through a release or a hotfix.
         </li>
         <li><strong>Test first.</strong> Failing test, watch it fail, smallest code that passes.</li>
-        <li><strong>Stay small.</strong> Ponytail lite: build what was asked, then name the lazier option in one line.</li>
+        <li><strong>Stay small.</strong> Follow the repository’s Ponytail lite rule and build the smallest complete change.</li>
         <li>
           <strong>Prove it.</strong> The gates for the languages you touched run in this session before anyone says it passes. Say which
           commands ran and which did not.
         </li>
-        <li><strong>Review the diff.</strong> Correctness review, then hygiene or complexity review when the change is large.</li>
-        <li><strong>Merge small.</strong> Squash-merge, delete the branch.</li>
-        <li><strong>Release on purpose.</strong> Version, changelog, tag, and publish are a skill. They are not a side effect of CI.</li>
+        <li>
+          <strong>Review the complete change.</strong> After automated and packaged desktop checks, obtain
+          <a href="gitworkflow.md#independent-pr-review">one independent review</a>. Fix confirmed issues and request targeted rechecks.
+        </li>
+        <li>
+          <strong>Publish the verified work.</strong> Follow the
+          <a href="gitworkflow.md#pull-requests">ready PR and squash-merge workflow</a>
+          and verify the merged tree against the reviewed commit.
+        </li>
+        <li>
+          <strong>Release only with authorization.</strong> Follow the <a href="gitworkflow.md#releases-and-hotfixes">release procedure</a>.
+        </li>
       </ol>
 
       <h2 id="practices">Practices</h2>
+
+      <h3 id="specification">One specification by default</h3>
+      <p>
+        For a new implementation, write or refine one concise Markdown specification in
+        <a href="../superpowers/specs/index.html">docs/superpowers/specs/</a>. State the goal, scope, exclusions, important constraints and
+        observable acceptance criteria. Identify how to verify them, including affected desktop journeys. Link the owning documents for
+        existing requirements. For a bug in approved behavior, use the existing specification and a failing regression test.
+      </p>
+      <p>
+        Review new design decisions with the user. Design approval alone grants no implementation authority. Once the user requests
+        implementation, work directly from the agreed specification. Multiple steps alone do not require a second document. Create a
+        <a href="../superpowers/plans/README.html">separate plan</a> only when requested or when dependencies or handoffs need more detail
+        than fits clearly in the specification. In that case, record only the additional sequencing and responsibilities.
+      </p>
+      <p>
+        Existing approved plans retain their scope, task order, session boundaries, safeguards and checks. Follow the
+        <a href="#skills">current skill guidance</a> wherever older documents prescribe Superpowers. Preserve historical results.
+      </p>
 
       <h3 id="git">Git</h3>
       <p>
@@ -77,7 +104,7 @@
       <h3 id="quality-gates">Quality gates</h3>
       <p>
         Run these before review, for the code the change touches. A documentation-only change does not start them. A change that crosses the
-        desktop bridge runs both sets. There is no application module yet; these commands start when that module exists.
+        desktop bridge runs both sets.
       </p>
       <p>Go, for services, adapters, sessions, and security:</p>
       <pre><code>go test ./...
@@ -184,6 +211,11 @@ npx tsc --noEmit</code></pre>
         personally tested the application. Browser checks alone do not establish native desktop behavior.
       </p>
       <p>
+        Keep the user’s desktop undisturbed. Prefer an isolated background copy of the packaged app with synthetic fixtures. Record any
+        differences from the direct build and which interactions remain unverified. If a check requires taking focus or switching desktops,
+        arrange that with the user first.
+      </p>
+      <p>
         Do not create or require a separate manual user UAT checklist by default, or ask the user to repeat workflows already verified by
         the agent. Ask for user input only for subjective design decisions or specific checks the agent cannot complete; explain the
         limitation and the precise input needed. Keep unrun or blocked checks visible and agent-owned where feasible. Failed checks and
@@ -209,17 +241,6 @@ npx tsc --noEmit</code></pre>
         Describe actual behavior and callers, including safety boundaries where relevant. Keep handwritten descriptions with their source.
         The binding task annotates generated glue after regeneration; do not edit generated RPC code.
       </p>
-      <p>
-        Start at <a href="../index.html">the planning index</a> for durable status. For a portable resume checkpoint, read tracked
-        <code>.superpowers/sdd/status.md</code>, then the local active plan ledger if present. A fresh clone uses the permanent plan and
-        phase validation report. Update local status only after verification.
-      </p>
-      <p>
-        Keep permanent implementation plans current: change each completed step from <code>[ ]</code> to <code>[x]</code> immediately after
-        its required verification succeeds, in the same work session. Check off a task only when all its required steps are complete. Leave
-        pending or blocked checks unchecked and explain their status; an execution ledger alone is not a substitute for updating the plan.
-        Commit these checkbox updates with the related work so another laptop can resume accurately.
-      </p>
       <h3 id="documentation-layout">Documentation layout</h3>
       <p>
         <a href="../index.html">docs/index.html</a> is the documentation entry point. Product, architecture, security, UX, roadmap and
@@ -228,12 +249,12 @@ npx tsc --noEmit</code></pre>
         <a href="kubernetes-development.html">engineering/kubernetes-development.html</a>.
       </p>
       <ul>
-        <li><code>docs/superpowers/specs/</code>: approved specifications.</li>
+        <li><code>docs/superpowers/specs/</code> holds the approved specifications and their acceptance criteria.</li>
         <li>
-          <a href="../status.md">docs/status.md</a>: entry point to the tracked SDD checkpoint, plan checkboxes and validation reports. The
-          roadmap owns scope, order, dependencies and exit criteria only; never record implementation progress or merge/test status there.
+          <a href="../status.md">docs/status.md</a> links the tracked checkpoint, specifications and validation reports. The roadmap owns
+          scope, order, dependencies and exit criteria only.
         </li>
-        <li><code>docs/superpowers/plans/</code>: detailed execution plans.</li>
+        <li><code>docs/superpowers/plans/</code> retains existing plans and any separately needed execution details.</li>
         <li><code>docs/superpowers/validation/</code>: phase acceptance reports and summarized measurements.</li>
         <li>
           <code>docs/superpowers/evidence/&lt;phase&gt;/</code>: only curated, synthetic raw proof needed to audit a permanent phase result.
@@ -241,10 +262,16 @@ npx tsc --noEmit</code></pre>
         </li>
         <li>
           <code>.superpowers/sdd/</code>: ignored local execution ledgers, progress, checks, diffs, logs, reviews, handoffs, working notes
-          and temporary Markdown. The concise <code>status.md</code> checkpoint is tracked for resuming on another machine; it links
-          permanent plans and reports and contains no machine-local evidence. Archive generated operational outputs here after each run.
+          and temporary Markdown. The concise <code>status.md</code> checkpoint links the specification, verification results and any
+          existing plan so a fresh clone can resume. Keep machine-local evidence private. Archive generated operational outputs here after
+          each run.
         </li>
       </ul>
+      <p>
+        After verification, update the checkpoint and report. If a plan exists, mark each verified step <code>[x]</code> in the same
+        session. Check off the task when all its required steps pass. Leave pending and blocked items unchecked, explain the gap and commit
+        progress with the related work. Keep a single record of task completion.
+      </p>
       <p>
         Permanent reports summarize scope, methods, results, limitations and accepted history, with links to curated proof when raw values
         matter. Operational history remains in local SDD; do not copy it into public evidence. Specs and plans stay permanent so fresh
@@ -335,8 +362,7 @@ npx tsc --noEmit</code></pre>
           still planning.
         </li>
         <li>
-          Owning HTML documents hold product, architecture, security, decisions, roadmap, UX, and this loop. Specs and plans live under
-          <a href="../superpowers/specs/">docs/superpowers/specs/</a> and <a href="../superpowers/plans/">docs/superpowers/plans/</a> as
+          Follow the <a href="#documentation-layout">documentation layout</a>. Name specifications and any separately needed plans
           <code>YYYY-MM-DD-&lt;name&gt;.md</code>.
         </li>
         <li>Update the owning document in the same change as the behavior. Link to it. Do not paste the requirement into a second file.</li>
@@ -429,11 +455,7 @@ npx tsc --noEmit</code></pre>
         </li>
       </ul>
 
-      <h3 id="artifacts">Artifacts to add when implementation starts</h3>
-      <p>
-        Process skills already come from the agent environment. These repo artifacts do not exist yet. Add them with the first
-        implementation change, not during planning.
-      </p>
+      <h3 id="artifacts">Repository conventions</h3>
       <ul>
         <li><code>.cursor/rules/ponytail-lite.mdc</code>, always on.</li>
         <li>
@@ -446,8 +468,7 @@ npx tsc --noEmit</code></pre>
         </li>
 
         <li>
-          <code>.agents/skills/</code> for <code>kubesift-code-review</code>, <code>kubesift-code-hygiene</code>, and release. Keep one
-          canonical SKILL.md per skill; add tool-specific links only if needed.
+          Maintain one canonical <code>SKILL.md</code> for each <a href="#skills">repository skill</a> under <code>.agents/skills/</code>.
         </li>
         <li>
           Strict schemas for application-owned settings/helper trust and later provider profiles; Kubernetes-compatible kubeconfig parsing
@@ -458,339 +479,50 @@ npx tsc --noEmit</code></pre>
 
       <h2 id="skills">Skills</h2>
       <p>
-        Process skills set the order of work. Repo skills know this codebase. Ponytail decides how much code is enough. Invoke the process
-        skill before editing. If two apply, the process skill goes first.
+        Leave Superpowers disabled. Use the agent’s built-in planning, debugging and testing capabilities to follow the
+        <a href="#loop">development loop</a>. The existing <code>docs/superpowers/</code> and <code>.superpowers/sdd/</code>
+        paths keep earlier links working. Skip older instructions to install, enable or invoke Superpowers.
       </p>
-
+      <ul>
+        <li>
+          For Kubernetes readers, relationships, status presentation and integration tests, use the
+          <a href="../../.agents/skills/kubesift-kubernetes-development/SKILL.md">KubeSift Kubernetes development skill</a> and
+          <a href="kubernetes-development.html">Kubernetes reference index</a>.
+        </li>
+        <li>
+          Use <a href="../../.agents/skills/kubesift-code-review/SKILL.md">kubesift-code-review</a> for the
+          <a href="gitworkflow.md#independent-pr-review">independent PR review</a> and targeted follow-ups.
+        </li>
+        <li>
+          Use <a href="../../.agents/skills/kubesift-code-hygiene/SKILL.md">kubesift-code-hygiene</a> for a focused check of duplication,
+          unused code or stale documentation. Report findings unless fixes are requested.
+        </li>
+        <li>
+          Use <a href="../../.agents/skills/release-this/SKILL.md">release-this</a> only for an
+          <a href="gitworkflow.md#releases-and-hotfixes">explicitly authorized release</a>.
+        </li>
+      </ul>
       <p>
-        For Kubernetes readers, relationships, status presentation and integration tests, use the
-        <a href="../../.agents/skills/kubesift-kubernetes-development/SKILL.md">KubeSift Kubernetes development skill</a> and
-        <a href="kubernetes-development.html">Kubernetes reference index</a> to find official API documentation and project decisions.
+        Trace the cause of defects and affected callers before patching. Follow the <a href="#tests">test-first rules</a> for handwritten
+        behavior and verify generated scaffolding and configuration through build and behavior checks. Prefer standard libraries, existing
+        helpers and installed dependencies. Keep trust, targeting, cancellation and data-loss protections intact.
       </p>
-
-      <h3>Always on</h3>
-      <div class="table-scroll">
-        <table>
-          <tr>
-            <th>Skill</th>
-            <th>When</th>
-            <th>What it forces</th>
-          </tr>
-          <tr>
-            <td><code>using-superpowers</code></td>
-            <td>Start of any agent conversation</td>
-            <td>Find and read the skill that fits before exploring, asking, or editing.</td>
-          </tr>
-          <tr>
-            <td><code>ponytail</code> lite</td>
-            <td>Any coding in this repo</td>
-            <td>
-              Build what was asked. Climb stdlib → existing helper → already-installed dep → one line → minimum code. Afterward, one line
-              naming the lazier alternative. Never drop trust-boundary checks, data-loss handling, or security.
-            </td>
-          </tr>
-        </table>
-      </div>
-      <p>Ponytail intensities, for a single session:</p>
-      <div class="table-scroll">
-        <table>
-          <tr>
-            <th>Level</th>
-            <th>Behavior</th>
-          </tr>
-          <tr>
-            <td>lite</td>
-            <td>Build the request. Name the shorter option. The user picks. This repo’s default, once the rule file exists.</td>
-          </tr>
-          <tr>
-            <td>full</td>
-            <td>Enforce the ladder. Shortest diff. Say what was skipped and when to add it.</td>
-          </tr>
-          <tr>
-            <td>ultra</td>
-            <td>Refuse speculative scope. Ship the one-liner and challenge the rest of the requirement.</td>
-          </tr>
-        </table>
-      </div>
       <p>
-        Off switch: <code>stop ponytail</code> / <code>normal mode</code>. Session switch: <code>/ponytail lite</code>,
-        <code>/ponytail full</code>, <code>/ponytail ultra</code>.
-      </p>
-
-      <h3>Before code</h3>
-      <div class="table-scroll">
-        <table>
-          <tr>
-            <th>Skill</th>
-            <th>When</th>
-            <th>What it forces</th>
-          </tr>
-          <tr>
-            <td><code>brainstorming</code></td>
-            <td>Any new feature, component, or behavior change</td>
-            <td>
-              Explore context, ask one question at a time, present a design, wait for approval. No code until the design is accepted. A
-              short design is enough for a small change.
-            </td>
-          </tr>
-          <tr>
-            <td><code>writing-plans</code></td>
-            <td>A spec that takes more than one step</td>
-            <td>
-              A plan a stranger could execute. Each task names files, the test to write first, and a commit. Save to
-              <code>docs/superpowers/plans/YYYY-MM-DD-&lt;feature&gt;.md</code>.
-            </td>
-          </tr>
-          <tr>
-            <td><code>using-git-worktrees</code></td>
-            <td>Feature work that must stay off the current checkout</td>
-            <td>Isolated worktree and branch before implementation starts.</td>
-          </tr>
-        </table>
-      </div>
-
-      <h3>While building</h3>
-      <div class="table-scroll">
-        <table>
-          <tr>
-            <th>Skill</th>
-            <th>When</th>
-            <th>What it forces</th>
-          </tr>
-          <tr>
-            <td><code>test-driven-development</code></td>
-            <td>Every feature, bugfix, refactor, and behavior change</td>
-            <td>
-              Red, then green, then the smallest code. Generated scaffolding and configuration are verified through build and behavior
-              checks; handwritten behavior follows red/green tests.
-            </td>
-          </tr>
-          <tr>
-            <td><code>systematic-debugging</code></td>
-            <td>Any bug, red test, or surprise</td>
-            <td>Root cause before a patch. Trace every caller of the function you are about to change.</td>
-          </tr>
-          <tr>
-            <td><code>subagent-driven-development</code></td>
-            <td>Executing a plan whose tasks are independent, in this session</td>
-            <td>
-              One fresh implementer sub-agent per task. Run one independent whole-PR review after implementation and verification, following
-              the repository review gate; do not add routine per-task reviews.
-            </td>
-          </tr>
-          <tr>
-            <td><code>executing-plans</code></td>
-            <td>The same plan, in a separate session, or when sub-agents are unavailable</td>
-            <td>Load the plan, challenge it, execute, report. Prefer subagent-driven development when sub-agents exist.</td>
-          </tr>
-          <tr>
-            <td><code>dispatching-parallel-agents</code></td>
-            <td>Two or more tasks that share no state</td>
-            <td>Parallel agents instead of a serial queue.</td>
-          </tr>
-          <tr>
-            <td><code>verification-before-completion</code></td>
-            <td>About to say done, fixed, or passing, or about to commit or open a pull request</td>
-            <td>Run the verification command in this turn. No claim without fresh output.</td>
-          </tr>
-        </table>
-      </div>
-
-      <h3>Before merge</h3>
-      <div class="table-scroll">
-        <table>
-          <tr>
-            <th>Skill</th>
-            <th>When</th>
-            <th>What it forces</th>
-          </tr>
-          <tr>
-            <td><code>kubesift-code-review</code></td>
-            <td>Feature or fix ready for <code>develop</code></td>
-            <td>
-              One independent review of the complete committed PR candidate using the repository skill. Record base/head identities and KSF
-              findings; the implementer fixes them and the reviewer performs targeted follow-ups. See the
-              <a href="gitworkflow.md#independent-pr-review">PR review gate</a>.
-            </td>
-          </tr>
-          <tr>
-            <td><code>requesting-code-review</code></td>
-            <td>Complete PR implementation and verification, before merge</td>
-            <td>Dispatch a reviewer sub-agent with the spec and the diff. The reviewer does not inherit the coding session.</td>
-          </tr>
-          <tr>
-            <td><code>receiving-code-review</code></td>
-            <td>Review comments came back</td>
-            <td>Understand each finding before changing code. Push back when the suggestion is wrong.</td>
-          </tr>
-          <tr>
-            <td><code>kubesift-code-hygiene</code></td>
-            <td>Dead code, duplication, rot, stale TODOs, README drift</td>
-            <td>
-              Report only, unless you explicitly say fix. Priority: unwanted, then duplicate, then rot, then dead. Write this skill into the
-              repo before relying on it.
-            </td>
-          </tr>
-          <tr>
-            <td><code>ponytail-review</code></td>
-            <td>“What can we delete?”</td>
-            <td>Over-engineering only. One line per finding: location, what to cut, what replaces it.</td>
-          </tr>
-          <tr>
-            <td><code>ponytail-audit</code></td>
-            <td>Whole repo, same question</td>
-            <td>Hygiene’s neighbor for complexity. Does not replace correctness review.</td>
-          </tr>
-          <tr>
-            <td><code>review-bugbot</code></td>
-            <td>You ask <code>/review-bugbot</code></td>
-            <td>Launches the <code>bugbot</code> sub-agent on the branch diff.</td>
-          </tr>
-          <tr>
-            <td><code>review-security</code></td>
-            <td>You ask <code>/review-security</code></td>
-            <td>Launches the <code>security-review</code> sub-agent on the branch diff.</td>
-          </tr>
-        </table>
-      </div>
-      <p>
-        The reviewer reports actionable findings without editing. The implementing agent owns fixes and affected tests; the reviewer
-        rechecks the changed paths.
-      </p>
-
-      <h3>Ship, and skill maintenance</h3>
-      <div class="table-scroll">
-        <table>
-          <tr>
-            <th>Skill</th>
-            <th>When</th>
-            <th>What it forces</th>
-          </tr>
-          <tr>
-            <td><code>finishing-a-development-branch</code></td>
-            <td>Tests pass and the branch needs a home</td>
-            <td>
-              Follow the <a href="gitworkflow.md#pull-requests">authorized completion workflow</a>: update evidence and status, publish a
-              ready PR, and merge into develop after applicable checks and independent review pass. Do not stop at a draft or ask again for
-              merge instructions. Report actual blockers; main and releases need separate authorization.
-            </td>
-          </tr>
-          <tr>
-            <td><code>release-this</code></td>
-            <td>“release”, “cut a release”, a version, or a tag</td>
-            <td>
-              From clean up-to-date <code>develop</code>: ask minor vs patch if unspecified, changelog from conventional commits,
-              <code>release/v*</code> pull request to <code>main</code>, annotated tag, notarized GitHub ZIP, sandboxed Mac App Store
-              submission and back-merge. Follow the
-              <a href="gitworkflow.md#mac-app-store-delivery-for-every-release">distribution procedure</a> through public download
-              verification.
-            </td>
-          </tr>
-          <tr>
-            <td><code>writing-skills</code></td>
-            <td>Creating or editing a skill</td>
-            <td>The skill file is the procedure. Verify it against a real run.</td>
-          </tr>
-          <tr>
-            <td><code>ponytail-debt</code></td>
-            <td>You want the ledger of <code>ponytail:</code> comments</td>
-            <td>Harvest every marked shortcut so the ceiling is visible.</td>
-          </tr>
-          <tr>
-            <td><code>ponytail-gain</code></td>
-            <td>You want a before/after size check</td>
-            <td>Compact scoreboard of code removed.</td>
-          </tr>
-          <tr>
-            <td><code>ponytail-help</code></td>
-            <td>You forgot the modes</td>
-            <td>One-shot card of ponytail commands.</td>
-          </tr>
-        </table>
-      </div>
-
-      <h3>Order when several apply</h3>
-      <pre><code>using-superpowers
-  → brainstorming                 (new behavior)
-  → writing-plans                 (multi-step)
-  → test-driven-development       (each task)
-  → ponytail lite                 (while writing)
-  → verification-before-completion
-  → kubesift-code-review
-  → ponytail-review               (if the diff feels large)
-  → finishing-a-development-branch
-  → release-this                  (only when shipping)</code></pre>
-      <p>
-        A bug skips brainstorming and starts at
-        <code>systematic-debugging</code>, then test-driven development for the regression.
+        Optional tools depend on the agent environment. Keep the existing Ponytail lite default unless the user selects another mode or
+        turns it off. Run <code>review-bugbot</code> or <code>review-security</code> only when requested.
       </p>
 
       <h2 id="sub-agents">Sub-agents</h2>
       <p>
-        Dispatch a fresh sub-agent when the task needs a clean context: review, a wide search, or one plan task. Give it the repo path, the
-        diff or the task, and the spec. Do not hand it the coding session’s history.
+        The implementing agent owns integration and verification. A multi-step change does not require a new agent per task. If delegation
+        is authorized, give each agent a bounded assignment with the relevant files and checks. Parallel work needs independent files and
+        state. Worktrees require explicit user approval.
       </p>
-      <div class="table-scroll">
-        <table>
-          <tr>
-            <th>Sub-agent</th>
-            <th>Use</th>
-          </tr>
-          <tr>
-            <td><code>generalPurpose</code></td>
-            <td>
-              One plan task, a multi-step investigation, or anything that is not a narrow search. This is the implementer in subagent-driven
-              development.
-            </td>
-          </tr>
-          <tr>
-            <td><code>explore</code></td>
-            <td>Find files or call sites. Set thoroughness: quick, medium, or very thorough. Prefer this over guessing paths.</td>
-          </tr>
-          <tr>
-            <td><code>bugbot</code></td>
-            <td>
-              Bug-focused review of branch changes, uncommitted changes, or a described diff. Launched only through
-              <code>review-bugbot</code>, one at a time, in the foreground.
-            </td>
-          </tr>
-          <tr>
-            <td><code>security-review</code></td>
-            <td>
-              Security review of the local diff. Launched only through
-              <code>review-security</code>, one at a time, in the foreground. It computes the diff itself.
-            </td>
-          </tr>
-          <tr>
-            <td><code>ci-investigator</code></td>
-            <td>One failing pull request check. Returns a short root cause.</td>
-          </tr>
-          <tr>
-            <td><code>best-of-n-runner</code></td>
-            <td>Parallel attempts that must not share a checkout. Each gets its own worktree and branch.</td>
-          </tr>
-          <tr>
-            <td><code>docs-researcher</code></td>
-            <td>Library or API docs, so the main session stays small.</td>
-          </tr>
-          <tr>
-            <td><code>cursor-guide</code></td>
-            <td>How Cursor itself works, when the question is about the product.</td>
-          </tr>
-        </table>
-      </div>
       <p>
-        Phase 2 provider and agent design may use <code>ai-architect</code>. Desktop packaging and performance stay in this playbook and the
-        roadmap. Web-host deploy and web-vitals agents are for a different kind of application.
+        The independent reviewer needs a fresh context and the complete committed candidate. The reviewer reports findings, the implementer
+        fixes them and the same reviewer rechecks the affected paths. If a fresh reviewer is unavailable, report the review gate as blocked.
+        Self-review and optional audits cannot satisfy this gate.
       </p>
-      <p>Rules that keep sub-agents useful:</p>
-      <ul>
-        <li>One reviewer per review. Two reviewers of the same diff in parallel produce two lists and no owner.</li>
-        <li>Review sub-agents do not modify code.</li>
-        <li>An implementer sub-agent gets one task, the files, and the test command. The parent integrates.</li>
-        <li>Parallelize only when tasks share no files and no state.</li>
-        <li>If a fresh reviewer is unavailable, report the independent review gate as blocked. Self-review does not satisfy it.</li>
-      </ul>
 
       <h2 id="kubesift-only">Decisions another playbook must not overwrite</h2>
       <p>These belong to KubeSift. Copy the loop, not another application’s deploy path, host tools, or release artifact.</p>

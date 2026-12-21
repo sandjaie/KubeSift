@@ -7,9 +7,9 @@ description: Use when independently reviewing a completed KubeSift pull request 
 
 ## Scope and handoff
 
-Follow the [PR review gate](../../../docs/engineering/gitworkflow.md#independent-pr-review). The implementing agent dispatches one fresh reviewer after all work intended for the PR and applicable automated/UI verification are complete. Do not schedule reviews after each plan task. An existing PR is optional: the committed candidate must represent its complete intended diff.
+Follow the [PR review gate](../../../docs/engineering/gitworkflow.md#independent-pr-review). The implementing agent dispatches one fresh reviewer after all work intended for the PR and applicable automated/UI verification are complete. Do not schedule reviews after each task. An existing PR is optional: the committed candidate must represent its complete intended diff.
 
-The reviewer receives the repository path, target branch and base SHA, merge-base SHA, candidate head SHA, approved spec/plan paths and validation evidence. Use a fresh context, not the implementer's conversation or suggested findings. Read AGENTS.md and relevant owning documents. Independently inspect the diff from the recorded merge base to the candidate head, changed files, callers and tests. Verify the supplied identities; report missing evidence or a moving candidate instead of silently reviewing a different revision. Uncommitted edits are not part of a completed-PR review.
+The reviewer receives the repository path, target branch and base SHA, merge-base SHA, candidate head SHA, the [approved specification](../../../docs/engineering/engineering.html#specification), any existing plan and validation evidence. A separate plan is optional. Use a fresh context, not the implementer's conversation or suggested findings. Read AGENTS.md and relevant owning documents. Independently inspect the diff from the recorded merge base to the candidate head, changed files, callers and tests. Verify the supplied identities; report missing evidence or a moving candidate instead of silently reviewing a different revision. Uncommitted edits are not part of a completed-PR review.
 
 ## Review focus
 

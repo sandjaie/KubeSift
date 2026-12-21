@@ -33,15 +33,15 @@
     <header>
       <a href="../index.html">KubeSift / Planning</a>
       <h1>Delivery roadmap</h1>
-      <p>Phase sequence lives here; execution tasks live in Superpowers plans.</p>
+      <p>Phase order, dependencies and exit criteria.</p>
     </header>
     <main id="content">
       <p>
         This roadmap is the starting point for planning the next increment without the original conversation. It owns order, dependencies
         and phase gates. <a href="../product/requirements.html">Requirements</a> and the
         <a href="../product/feature-matrix.html">capability inventory</a> own product scope;
-        <a href="../ux/workflows.html">UX workflows</a> own interaction behavior. Detailed implementation tasks belong in approved
-        Superpowers plans.
+        <a href="../ux/workflows.html">UX workflows</a> own interaction behavior. The
+        <a href="../engineering/engineering.html#specification">engineering playbook</a> defines how to prepare an implementation.
       </p>
       <section id="status">
         <h2>Phase sequence and dependencies</h2>
@@ -133,10 +133,7 @@
             </tr>
           </table>
         </div>
-        <p>
-          No calendar estimates are committed. Subdivide a phase into small reviewable increments in its implementation plan; do not turn a
-          phase into one large task.
-        </p>
+        <p>No calendar estimates are committed. Divide each phase into small reviewable increments.</p>
       </section>
       <section id="resume">
         <h2>How to plan the next phase</h2>
@@ -150,14 +147,9 @@
             A local kind pass does not prove EKS, AKS or OpenShift authentication.
           </li>
           <li>
-            Use Superpowers to write or refine a dated Markdown specification under <code>docs/superpowers/specs/</code>. Use the phase
-            scope and planning questions below. Link requirements instead of copying their complete text. Review the specification with the
-            user.
-          </li>
-          <li>
-            After specification approval, create a Markdown implementation plan under <code>docs/superpowers/plans/</code>: small tasks,
-            dependencies, affected paths, acceptance checks and a minimal meaningful verification set. Resolve current library/toolchain
-            choices against the actual repository.
+            Use the phase scope and planning questions below to write or refine
+            <a href="../engineering/engineering.html#specification">one specification</a> with testable acceptance criteria. Check
+            dependencies against the repository and review design decisions with the user.
           </li>
           <li>
             Implementation happens only when requested, in its own session if desired. Follow the
@@ -572,8 +564,8 @@
         <h2>1E · Helm, metrics and node administration</h2>
         <h3 id="phase-1e-sequence">Increment order</h3>
         <p>
-          Follow this sequence without asking for a new priority choice at each handoff. Each increment receives its own specification,
-          implementation plan and verification; all remain part of Phase 1E scope.
+          Follow this sequence without asking for a new priority choice at each handoff. Each increment has its own specification and
+          verification. All remain part of Phase 1E scope.
         </p>
         <ol>
           <li>

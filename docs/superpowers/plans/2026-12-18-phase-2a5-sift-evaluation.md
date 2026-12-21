@@ -1,6 +1,6 @@
 # Phase 2A.5 · Sift Evaluation Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement only the assigned PR task-by-task in its own session. Steps use checkbox (`- [ ]`) syntax for tracking.
+> Follow the [current workflow](../../engineering/engineering.html#specification). Implement only the assigned PR in its own authorized session, in the order below. Mark each step complete after verification.
 
 **Goal:** Measure how reliably Sift investigates Kubernetes incidents, correct demonstrated problems and publish what engineers can trust for each tested model and package.
 

@@ -9,7 +9,7 @@ Use this as a reference guide for building a Kubernetes client application. Prod
 
 ## Find the right evidence
 
-Start with repository instructions, [planning index](../../../docs/index.html) and the active spec/plan. Compare the checkpoint with the actual branch and relevant source: concurrent implementation can be ahead of documentation. Use the existing checkout; create a worktree only on explicit user request.
+Start with repository instructions, [planning index](../../../docs/index.html) and the [active specification](../../../docs/engineering/engineering.html#specification). Read the plan if one exists. Compare the checkpoint with the actual branch and relevant source because concurrent implementation can be ahead of documentation. Use the existing checkout. Create a worktree only on explicit user request.
 
 Open the [Kubernetes development index](../../../docs/engineering/kubernetes-development.html), then read only the rows relevant to the task:
 

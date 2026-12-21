@@ -40,7 +40,7 @@ After design review and implementation authorization, choose exact dependencies,
 1. Review this specification together with its linked HTML documents.
 2. Resolve significant design questions or record explicitly deferred choices in the decision register.
 3. Obtain approval of the written design.
-4. Use the Superpowers writing-plans skill to create detailed, independently verifiable execution tasks under `docs/superpowers/plans/`.
+4. Follow the [current specification workflow](../../engineering/engineering.html#specification). Include testable acceptance criteria in the specification. A separate plan is optional.
 5. Execute only when the user separately requests implementation, starting with the validation milestone.
 
 The existing Phase 1A outline records the validation experiment requested during discussion. It is not a test-driven execution plan and does not authorize application scaffolding.
