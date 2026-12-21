@@ -28,7 +28,7 @@ function Facts({ items }: { items: [string, ReactNode][] }) {
 function Table({ columns, rows }: { columns: string[]; rows: ReactNode[][] }) {
   return (
     <div className="evidence-table-wrap">
-      <table className="evidence-table">
+      <table className={columns[0] === "Addresses" ? "evidence-table endpoint-table" : "evidence-table"}>
         <thead>
           <tr>
             {columns.map((label) => (

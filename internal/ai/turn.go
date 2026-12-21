@@ -303,14 +303,24 @@ func (a *Chats) prepareTurn(q TurnInput, stage turnStage, id string, confirm boo
 		t.reserved = cost
 		t.charge += cost
 		a.used += cost
-		ctx, cancel := a.turnContext(life, l.duration)
+		var ctx context.Context
+		var cancel context.CancelFunc
+		var clock *reviewClock
+		switch {
+		case a.turnContext != nil:
+			ctx, cancel = a.turnContext(life, l.duration)
+		case q.AllowReads:
+			ctx, clock, cancel = newReviewClock(life, l.duration)
+		default:
+			ctx, cancel = context.WithTimeout(life, l.duration)
+		}
 		t.cancel = cancel
 		t.event(t.ActiveRequestID)
 		v = t.view()
 		if resume != nil {
 			t.Turns[len(t.Turns)-1].Run.Plan.CanContinue = false
 		}
-		worker := agentWorker{resume: resume, a: a, registry: registry, ctx: ctx, b: b, q: agent, id: t.ActiveRequestID, window: w, reviewID: id}
+		worker := agentWorker{clock: clock, resume: resume, a: a, registry: registry, ctx: ctx, b: b, q: agent, id: t.ActiveRequestID, window: w, reviewID: id}
 		if q.AllowReads {
 			deadline, _ := ctx.Deadline()
 			worker.run = inv.NewRunUntil(scope, deadline, q.Context.Container)

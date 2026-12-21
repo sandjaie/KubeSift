@@ -390,12 +390,26 @@ test("retry investigates the failed question and preserves an unrelated draft", 
   const failed = {
     ...view,
     version: 2,
-    turns: [{ requestID: "old", status: "failed", retryable: true, investigation: true, question: "previous question", answer: "" }],
+    turns: [
+      {
+        requestID: "old",
+        status: "failed",
+        retryable: true,
+        investigation: true,
+        question: "previous question",
+        answer: "",
+        run: { depth: "standard" },
+      },
+    ],
   };
   api.ViewChat.mockResolvedValue(failed);
   await act(async () => chat.open());
-  await click("Retry");
-  expect(api.StartTurn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ question: "previous question" }), "review", false);
+  await click("Retry · Standard");
+  expect(api.StartTurn).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ question: "previous question", depth: "standard" }),
+    "review",
+    false,
+  );
   expect(host.querySelector("dialog")).toBeNull();
   expect(chat.current?.draft).toBe("why?");
 });

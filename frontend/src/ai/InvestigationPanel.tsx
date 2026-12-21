@@ -381,11 +381,11 @@ export function InvestigationPanel({
                       {!active && turn === last && turn.retryable && v.status !== "blocked" && (
                         <button
                           className="chat-link chat-retry"
-                          title={turn.investigation ? "Retry with the original question, scope and model" : "Retry this message"}
+                          title={turn.investigation ? "Retry with the original question, scope, model and depth" : "Retry this message"}
                           disabled={disabled || !!chat.unavailable || !!turn.investigation !== chat.reads}
                           onClick={() => void chat.submit("retry")}
                         >
-                          Retry
+                          Retry{turn.run?.depth === "standard" ? " · Standard" : turn.run?.depth === "deep" ? " · Deep" : ""}
                         </button>
                       )}
                     </div>
@@ -437,6 +437,28 @@ export function InvestigationPanel({
                 )}
                 {!active && scope && chat.depth !== "quick" && <small>{depths[chat.depth]}</small>}
                 <div className="chat-input">
+                  {!active && scope && (
+                    <div className="agent-scope">
+                      {!scope.clusterWide && (
+                        <small className="scope-name">
+                          {scope.namespace ? "Namespace " + scope.namespace : scope.selection ? "Selected only" : "Choose a scope"}
+                        </small>
+                      )}
+                      {scope.selection && (
+                        <small>
+                          {scope.selection.kind} {scope.selection.name}
+                        </small>
+                      )}
+                      {chat.hasSelection && (
+                        <button className="chat-link" disabled={disabled} onClick={chat.toggleSelection}>
+                          {scope.selection ? "Remove selection" : "Use selection"}
+                        </button>
+                      )}
+                      <label>
+                        <input type="checkbox" disabled={disabled} checked={scope.clusterWide} onChange={chat.toggleWide} /> Entire cluster
+                      </label>
+                    </div>
+                  )}
                   <textarea
                     ref={question}
                     aria-label="Question"
@@ -457,29 +479,6 @@ export function InvestigationPanel({
                   />
                   {bytes >= 60 * 1024 && <small>{bytes} / 65536 bytes</small>}
                   <div className="chat-actions">
-                    {!active && scope && (
-                      <div className="agent-scope">
-                        {!scope.clusterWide && (
-                          <small>
-                            {scope.namespace ? "Namespace " + scope.namespace : scope.selection ? "Selected only" : "Choose a scope"}
-                          </small>
-                        )}
-                        {scope.selection && (
-                          <small>
-                            {scope.selection.kind} {scope.selection.name}
-                          </small>
-                        )}
-                        {chat.hasSelection && (
-                          <button className="chat-link" disabled={disabled} onClick={chat.toggleSelection}>
-                            {scope.selection ? "Remove selection" : "Use selection"}
-                          </button>
-                        )}
-                        <label>
-                          <input type="checkbox" disabled={disabled} checked={scope.clusterWide} onChange={chat.toggleWide} /> Entire
-                          cluster
-                        </label>
-                      </div>
-                    )}
                     {active && last?.run && last.requestID === v.activeRequestID && <small>Investigating · {last.run.scopeLabel}</small>}
                     <div className="chat-send">
                       {active ? (
@@ -487,23 +486,16 @@ export function InvestigationPanel({
                           Stop
                         </button>
                       ) : (
-                        <>
-                          {t.draft.trim() && (
-                            <button className="chat-link" disabled={!ready} onClick={() => void chat.submit("preview")}>
-                              Preview
-                            </button>
-                          )}
-                          <button className="primary" disabled={!ready} onClick={() => void chat.submit("send")}>
-                            Send
-                          </button>
-                        </>
+                        <button className="primary" disabled={!ready} onClick={() => void chat.submit("send")}>
+                          Send
+                        </button>
                       )}
                     </div>
                   </div>
                 </div>
                 <small className="chat-notice">
                   {chat.reads && profile
-                    ? `Each change needs approval. Shares evidence with ${profile.name}, including names in scope. Keep secrets out of chat.`
+                    ? `Shares evidence with ${profile.name}, including names in scope. Each change needs approval. Keep secrets out of chat.`
                     : `${profile ? profile.name + " · " : ""}No cluster reads. Keep secrets out of chat.`}
                 </small>
               </div>

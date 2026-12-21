@@ -12,6 +12,7 @@ import (
 	inv "github.com/sandjaie/KubeSift/internal/investigation"
 	"github.com/sandjaie/KubeSift/internal/model"
 	"regexp"
+	"time"
 )
 
 const excerptName = "request_excerpt"
@@ -71,7 +72,8 @@ func (w *agentWorker) requestExcerpt(q excerptRequest, call string) ([]byte, err
 	d := &excerptDecision{worker: w, request: q, ready: make(chan bool, 1)}
 	var shown bool
 	if err := w.update(func(t *thread, r *record, v *Turn) {
-		t.excludeMemory(w.id)
+		// Never replay this exchange. Earlier eligible turns survive an unfinished review.
+		delete(t.memory.ids, w.id)
 		g, e := w.selectExcerpt(r, q.evidence, q.item, q.first, q.last)
 		if e != nil || w.declined[g.selection()] {
 			v.Run.Partial = true
@@ -80,6 +82,12 @@ func (w *agentWorker) requestExcerpt(q excerptRequest, call string) ([]byte, err
 		g.preview.ID = model.ID()
 		d.original = g.selection()
 		d.current = g
+		if w.clock != nil {
+			if !w.clock.pause() {
+				return
+			}
+			v.Run.Deadline = w.clock.deadline.UTC().Format(time.RFC3339)
+		}
 		shown = true
 		r.excerpt = d
 		v.Run.Excerpt = &g.preview
@@ -170,6 +178,15 @@ func (a *Chats) DecideExcerpt(threadID, request, id string, allow bool) error {
 	return a.withExcerpt(threadID, request, func(d *excerptDecision, r *record, v *RunView) error {
 		if id == "" || id != d.current.preview.ID || v.Excerpt.ID != id || !d.worker.validGrant(r, d.current) {
 			return reviewAgain
+		}
+		if c := d.worker.clock; c != nil {
+			if !c.resume() {
+				return reviewAgain
+			}
+			v.Deadline = c.deadline.UTC().Format(time.RFC3339)
+		}
+		if allow {
+			clear(a.threads[threadID].memory.ids)
 		}
 		v.Excerpt = nil
 		r.excerpt = nil

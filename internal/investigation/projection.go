@@ -90,6 +90,7 @@ func (a *Run) entry(p kube.ResourceRef, plural string, created *time.Time, i ite
 		i = item{}
 	}
 	i["ref"] = a.resource(p, plural)
+	i["kind"] = p.Kind
 	i["name"] = p.Name
 	if created != nil {
 		i["created"] = created

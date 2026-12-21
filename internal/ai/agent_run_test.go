@@ -143,3 +143,47 @@ func TestAgentDecisionLifetime(t *testing.T) {
 		t.Fatal("release", base, a.used)
 	}
 }
+
+func TestSiftFindingMalformedRead(t *testing.T) {
+	for _, mode := range []string{"correct", "repeat", "mutation", "unknown"} {
+		t.Run(mode, func(t *testing.T) {
+			a, s, f, q := agentFixture(t)
+			var n atomic.Int32
+			s.transport = transport(func(r *http.Request) (*http.Response, error) {
+				raw, _ := io.ReadAll(r.Body)
+				i := n.Add(1)
+				if i > 1 && (strings.Contains(string(raw), "rejected-value") || i == 2 && !strings.Contains(string(raw), "invalid read")) {
+					t.Error("missing correction or raw invalid call replayed")
+				}
+				if mode == "correct" && i > 1 {
+					if i == 2 {
+						return sse(strings.Replace(claudeCall, "first", "fixed", 1)), nil
+					}
+					return sse(agentText), nil
+				}
+				name := "inspect"
+				if mode == "mutation" {
+					name = "propose_change"
+				} else if mode == "unknown" {
+					name = "unknown"
+				}
+				return sse(strings.ReplaceAll(proposalStream("claude", `{"ref":"selected","name":"rejected-value"}`, false), "propose_change", name)), nil
+			})
+			startAgent(t, a, q)
+			v := settled(t, a, q.ThreadID)
+			if mode == "correct" {
+				if n.Load() != 3 || f.reads.Load() != 1 || v.Problem != "" || v.Turns[0].Run.RemainingCalls != 6 {
+					t.Fatal(n.Load(), f.reads.Load(), v.Problem)
+				}
+			} else {
+				want := int32(1)
+				if mode == "repeat" {
+					want = 2
+				}
+				if n.Load() != want || f.reads.Load() != 0 || v.Problem == "" {
+					t.Fatal(n.Load(), f.reads.Load(), v.Problem)
+				}
+			}
+		})
+	}
+}

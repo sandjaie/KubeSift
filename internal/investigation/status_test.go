@@ -119,3 +119,37 @@ func TestUnapprovedBackendPorts(t *testing.T) {
 		}
 	}
 }
+
+func TestSiftFindingNetworkEvidence(t *testing.T) {
+	svc := kube.ResourceRef{Kind: "Service", Name: "store", UID: "svc", Namespace: "shop", APIVersion: "v1"}
+	run := NewRun(Scope{Namespace: "shop", Selection: &svc})
+	project := func(ref kube.ResourceRef, raw string, want ...string) {
+		t.Helper()
+		s := Snapshot{}
+		if err := run.serviceStatus(&s, ref, raw); err != nil {
+			t.Fatal(err)
+		}
+		b, _ := Project(s)
+		if strings.Contains(string(b), "private") {
+			t.Fatal("leaked metadata")
+		}
+		for _, field := range want {
+			if !strings.Contains(string(b), field) {
+				t.Errorf("missing %s in %s", field, b)
+			}
+		}
+	}
+	project(svc, `{"spec":{"selector":{"private":"private"},"ports":[{"port":80,"targetPort":"http"}]}}`, `"selectorKeys":1`)
+	pod := kube.ResourceRef{Kind: "Pod", APIVersion: "v1", Namespace: "shop", Name: "app", UID: "p"}
+	project(pod, `{"metadata":{"labels":{"private":"private"}}}`, `"matchesServiceSelector":true`)
+	project(pod, `{"metadata":{"labels":{"private":"other"}}}`, `"matchesServiceSelector":false`)
+	slice := kube.ResourceRef{Kind: "EndpointSlice", APIVersion: "discovery.k8s.io/v1", Namespace: "shop", Name: "store-a", UID: "s"}
+	project(slice, `{"metadata":{"labels":{"kubernetes.io/service-name":"store"}},"ports":[{"name":"http","port":8080}],"endpoints":[{"addresses":["private"],"targetRef":{"kind":"Pod","name":"app","namespace":"shop","uid":"p"},"conditions":{"ready":true,"serving":true,"terminating":false}},{"targetRef":{"kind":"Pod","namespace":"other","name":"private","uid":"x"}}]}`, `"serviceName":"store"`, `"port":8080`, `"pod":"app"`, `"serving":true`, `"terminating":false`)
+
+	const evidence = `{"endpoints":[{"targetRef":{"kind":"Pod","name":"app","namespace":"shop","uid":"p"}}]}`
+	run.resource(pod, "pods")
+	project(slice, evidence, `"podUIDMatches":true`)
+	pod.UID = "replacement"
+	run.resource(pod, "pods")
+	project(slice, evidence, `"podIdentityChanged":true`)
+}

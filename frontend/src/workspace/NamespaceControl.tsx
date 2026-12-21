@@ -1,13 +1,15 @@
 /*
-Purpose: Choose one explicit namespace through a searchable dropdown.
+Purpose: Choose an explicit namespace or browse selected namespaces.
 Used by: The active workspace identity bar.
 Responsibilities: Support keyboard selection, safe manual entry and dismissal without navigation.
 Important: Typing never reads resources; the parent routes committed choices to the owning tab.
 */
 import { useEffect, useId, useRef, useState } from "react";
+import { NamespaceBrowser, type BrowseTarget } from "./NamespaceBrowser";
 import { namespaceOptions } from "./namespaceOptions";
 
 export function NamespaceControl({
+  browse,
   project,
   verified,
   namespace,
@@ -16,6 +18,7 @@ export function NamespaceControl({
   disabled,
   onSelect,
 }: {
+  browse?: BrowseTarget;
   project?: boolean;
   verified?: boolean;
   namespace: string;
@@ -24,6 +27,7 @@ export function NamespaceControl({
   disabled: boolean;
   onSelect: (namespace: string) => void;
 }) {
+  const [browsing, setBrowsing] = useState(false);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
@@ -38,6 +42,7 @@ export function NamespaceControl({
   const expanded = open && !disabled;
 
   useEffect(() => {
+    setBrowsing(false);
     setOpen(false);
     setQuery("");
   }, [namespace, disabled]);
@@ -96,6 +101,22 @@ export function NamespaceControl({
         </span>
         <span aria-hidden="true">⌄</span>
       </button>
+      {browsing && !disabled && !project && browse && (
+        <NamespaceBrowser
+          {...browse}
+          names={names}
+          namespace={namespace}
+          complete={complete}
+          onCancel={() => {
+            setBrowsing(false);
+            trigger.current?.focus();
+          }}
+          onOpen={(resource) => {
+            setBrowsing(false);
+            browse.onOpen(resource);
+          }}
+        />
+      )}
       {expanded && (
         <div className="namespace-popover">
           <input
@@ -132,6 +153,19 @@ export function NamespaceControl({
               }
             }}
           />
+          {browse && !project && (
+            <button
+              type="button"
+              className="namespace-browse"
+              onClick={() => {
+                setOpen(false);
+                trigger.current?.focus();
+                setBrowsing(true);
+              }}
+            >
+              {complete ? "All namespaces" : "All known namespaces"} · Select multiple…
+            </button>
+          )}
           <div ref={list} id={`${id}-options`} role="listbox" aria-labelledby={`${id}-label`} className="namespace-options">
             {options.map((option, index) => (
               <div

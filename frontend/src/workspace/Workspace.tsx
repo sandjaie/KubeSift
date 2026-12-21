@@ -227,20 +227,22 @@ export function Workspace({
                 {kind !== "Event" && (
                   <button onClick={() => c.patch({ sort: i.sort === "asc" ? "desc" : "asc" })}>Name {i.sort === "asc" ? "↑" : "↓"}</button>
                 )}
-              </div>
-              <div className="inventory-controls">
-                <nav className="inventory-pagination" aria-label="Resource pages">
-                  <button disabled={i.history.length === 1 || i.loading} onClick={c.previous}>
-                    Previous
-                  </button>
-                  <span className="inventory-page">Page {i.history.length}</span>
-                  <button disabled={!i.page?.page.nextCursor || i.history.length >= 20 || i.loading} onClick={c.next}>
-                    Next
-                  </button>
-                </nav>
-                <label className="inventory-auto-refresh">
-                  <input type="checkbox" checked={i.auto} onChange={(e) => c.patch({ auto: e.target.checked })} /> Auto-refresh
-                </label>
+                <div className="inventory-controls">
+                  {(i.history.length > 1 || !!i.page?.page.nextCursor) && (
+                    <nav className="inventory-pagination" aria-label="Resource pages">
+                      <button disabled={i.history.length === 1 || i.loading} onClick={c.previous}>
+                        Previous
+                      </button>
+                      <span className="inventory-page">Page {i.history.length}</span>
+                      <button disabled={!i.page?.page.nextCursor || i.history.length >= 20 || i.loading} onClick={c.next}>
+                        Next
+                      </button>
+                    </nav>
+                  )}
+                  <label className="inventory-auto-refresh">
+                    <input type="checkbox" checked={i.auto} onChange={(e) => c.patch({ auto: e.target.checked })} /> Auto-refresh
+                  </label>
+                </div>
               </div>
               {i.history.length >= 20 && <p className="warning">History limit reached. Refresh to restart pagination.</p>}
               {i.auto && i.history.length > 1 && <p className="muted">Auto-refresh paused after page one.</p>}

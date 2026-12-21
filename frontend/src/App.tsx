@@ -695,7 +695,20 @@ export default function App() {
             <strong title={active.entry.sourceDisplay}>{active.entry.context}</strong>
             {clusterScoped && <span className="muted">Cluster-scoped</span>}
             <NamespaceControl
-              key={state.active}
+              key={JSON.stringify([state.active, active.view?.ref?.id, active.view?.ref?.generation, workloads.kind])}
+              browse={
+                active.view?.ref &&
+                !projectCaps?.projects &&
+                !clusterScoped &&
+                !showingHelm &&
+                !workflow &&
+                !showingProjects &&
+                workloads.kind !== "APIResources" &&
+                workloads.kind !== "Event" &&
+                workloads.ready
+                  ? { connection: active.view.ref, kind: workloads.kind, onOpen: workloads.openOperationTarget }
+                  : undefined
+              }
               namespace={active.namespace}
               project={projectCaps?.projects}
               verified={!!active.projectUID && !active.projectUnavailable}

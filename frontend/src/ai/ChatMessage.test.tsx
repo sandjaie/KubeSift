@@ -79,3 +79,20 @@ test("only a native plan labels the reply Sift Operator", async () => {
   expect(el.querySelector(".chat-author")?.textContent).toBe("Sift Operator");
   await act(async () => root.unmount());
 });
+test("renders emphasis across code spans and keeps markup inside code literal", async () => {
+  const el = document.createElement("div"),
+    root = createRoot(el);
+  await act(async () =>
+    root.render(
+      <ChatMessage
+        turn={
+          { question: "status?", answer: "**`ready: 2` and `available: 2`** [E1] · `**literal**`", model: "m", status: "complete" } as never
+        }
+      />,
+    ),
+  );
+  expect(el.querySelector("p strong")?.textContent).toBe("ready: 2 and available: 2");
+  expect(el.querySelectorAll("strong code")).toHaveLength(2);
+  expect(el.querySelector("p:last-child > code")?.textContent).toBe("**literal**");
+  await act(async () => root.unmount());
+});

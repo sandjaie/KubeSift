@@ -67,3 +67,24 @@ func agentRequest(b binding, q Investigation, reg *toolRegistry, steps []modelSt
 	p, _, e := fitRound(a, b.endpoint, r, replayWindow{})
 	return p, e
 }
+
+func TestSiftFindingTools(t *testing.T) {
+	q := Investigation{Scope: inv.Scope{Connection: model.ConnectionRef{ID: "local", Generation: 1}, Namespace: "shop"}, Model: "example", Question: "check"}
+	r, e := liveRound(q, nativeRegistry(&agentFixtureAccess{}), nil, 8)
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, hint := range []string{"discovery.k8s.io", "EndpointSlice", "name prefix", "reachability", "resource token"} {
+		if !strings.Contains(r.System, hint) {
+			t.Errorf("missing %s", hint)
+		}
+	}
+	for _, d := range inv.Definitions() {
+		if d.Name == "list" && !strings.Contains(string(d.Schema), "pattern") {
+			t.Error("literal plural allowed by list schema")
+		}
+		if d.Name == "inspect" && (!strings.Contains(string(d.Schema), `"then"`) || !strings.Contains(string(d.Schema), `"else"`)) {
+			t.Error("ambiguous ref and name accepted by inspect schema")
+		}
+	}
+}

@@ -37,7 +37,7 @@ export function turnInput(
     scope: live,
     draftScope: live && !retry ? (t.origin ?? live) : live,
     pinnedConnection: live?.connection ?? null,
-    depth: allowReads ? depth : "",
+    depth: allowReads ? retry?.run?.depth || depth : "",
     hints: bound ? hints : { target: v.target, screen: "", kind: "" },
     context: live ? context : { view: "", platform: "", container: "", window: "" },
   });

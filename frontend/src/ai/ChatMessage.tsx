@@ -20,15 +20,22 @@ function inline(s: string, turn: Turn, cite?: Cite) {
       ),
     );
   }
-  return s
-    .split("`")
-    .map((v, i) =>
-      i % 2 ? (
-        <code key={i}>{v}</code>
-      ) : (
-        v.split(/(\*\*[^*]+\*\*)/).map((part, j) => (j % 2 ? <strong key={j}>{references(part.slice(2, -2))}</strong> : references(part)))
-      ),
-    );
+  // Split only outside code. Pair emphasis delimiters without parsing HTML or nesting markup.
+  const tokens = s.split(/(`[^`]*`|\*\*)/g);
+  const parts: React.ReactNode[] = [];
+  let bold: React.ReactNode[] | undefined;
+  tokens.forEach((part, i) => {
+    if (i % 2 && part === "**") {
+      if (bold) {
+        parts.push(<strong key={i}>{bold}</strong>);
+        bold = undefined;
+      } else bold = [];
+    } else if (part) {
+      (bold ?? parts).push(i % 2 ? <code key={i}>{part.slice(1, -1)}</code> : references(part));
+    }
+  });
+  if (bold) parts.push("**", ...bold);
+  return parts;
 }
 function Code({ text }: { text: string }) {
   const [status, set] = useState("Copy");

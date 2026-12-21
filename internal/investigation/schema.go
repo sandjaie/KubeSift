@@ -29,6 +29,9 @@ func Definitions() []Definition {
 				field["minLength"] = 1
 			}
 			switch k {
+			case "resource":
+				field["pattern"] = "^[a-f0-9]{32}$"
+				field["description"] = "Opaque resource token from discover for this group and version. Never pass the plural or kind."
 			case "section":
 				field["enum"] = sections
 			case "preset":
@@ -39,6 +42,12 @@ func Definitions() []Definition {
 			props[k] = field
 		}
 		schema := map[string]any{"type": "object", "properties": props, "additionalProperties": false}
+		if t.Name == "inspect" {
+			// Leave the root object-shaped for chat completion adapters.
+			schema["if"] = map[string]any{"required": []string{"ref"}}
+			schema["then"] = map[string]any{"properties": map[string]any{"resource": false, "namespace": false, "name": false}}
+			schema["else"] = map[string]any{"required": []string{"resource", "name"}}
+		}
 		if len(t.Required) > 0 {
 			schema["required"] = t.Required
 		}

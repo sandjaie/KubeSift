@@ -147,3 +147,25 @@ func TestExcerptConsent(t *testing.T) {
 		}
 	}
 }
+
+func TestSiftFindingPendingExcerptMemory(t *testing.T) {
+	a, _, _, q := agentFixture(t)
+	a.mu.Lock()
+	th := a.threads[q.ThreadID]
+	th.memory.ids = map[string]bool{"prior": true, "current": true}
+	th.ActiveRequestID = "current"
+	ctx, cancel := context.WithCancel(t.Context())
+	th.cancel = cancel
+	th.reserved = agentBudget
+	w := agentWorker{run: inv.NewRun(q.Scope), ctx: ctx, a: a, id: "current", q: q, b: th.bound}
+	a.mu.Unlock()
+	defer cancel()
+	if _, err := w.requestExcerpt(excerptRequest{evidence: "missing"}, "c"); err != nil {
+		t.Fatal(err)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !th.memory.ids["prior"] {
+		t.Fatal("unshared excerpt erased prior history")
+	}
+}

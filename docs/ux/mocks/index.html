@@ -49,7 +49,7 @@
         removes the inventory capture timestamp. The <a href="../workflows.html">UX specification</a> owns these changes; earlier captures
         below predate this refinement.
       </p>
-      <h2 id="ask-ai">Ask AI · Conversation layout · 16 December 2026</h2>
+      <h2 id="ask-ai">Ask AI · Conversation layout · 21 December 2026</h2>
       <p>
         The <a href="../workflows.html#ask-ai">conversation workflow</a> uses the existing header and right panel. The following sketch uses
         synthetic values. The target label is local. The model picker and question field use the same
@@ -99,9 +99,9 @@
           <tr>
             <td>Independent diagnostic review · either layout</td>
             <td>
-              Share diagnostic excerpt? · E1 · event 1 · shop/checkout<br />fixture-chat · provider.invalid<br />First line 1 · Last line 2
-              · Update preview<br /><code>Connection refused<br />[redacted]</code><br />May repeat during this run · Share for this run ·
-              Decline
+              Investigation paused · Review expires in five minutes<br />Share diagnostic excerpt? · E1 · event 1 · shop/checkout<br />fixture-chat
+              · provider.invalid<br />First line 1 · Last line 2 · Update preview<br /><code>Connection refused<br />[redacted]</code
+              ><br />May repeat during this run · Share for this run · Decline
             </td>
           </tr>
           <tr>
@@ -116,14 +116,21 @@
             <td>I found <strong>2 deployments</strong> with unavailable replicas [E3].<br />▸ Investigation details · Namespace shop</td>
           </tr>
           <tr>
+            <td>History · All clusters</td>
+            <td>
+              Search chats<br />kind-dev-local-a · default<br />Shop service &nbsp; Rename &nbsp; Delete<br />kind-dev-local-b · default<br />[Billing]
+              &nbsp; Save &nbsp; Cancel
+            </td>
+          </tr>
+          <tr>
             <td>Early stop · details collapsed</td>
             <td>Investigation call limit reached. Coverage is incomplete. &nbsp; Retry<br />▸ Investigation details · Entire cluster</td>
           </tr>
           <tr>
             <td>Question, scope and actions share one border</td>
             <td>
-              Ask a question…<br />Namespace shop · ☐ Entire cluster &nbsp; Text only · Investigate<br />
-              Read-only · Shares evidence with Office Claude. Keep secrets out of chat.
+              Namespace shop · Service checkout · Remove selection &nbsp; ☐ Entire cluster<br />Ask a question… &nbsp; Send<br />
+              Shares evidence with Office Claude, including names in scope. Each change needs approval. Keep secrets out of chat.
             </td>
           </tr>
         </table>
@@ -133,7 +140,7 @@
             <th>Same active conversation · Restore sidebar</th>
           </tr>
           <tr>
-            <td>This session only · Search chats<br />Pod restart · Rename and Delete on hover or focus</td>
+            <td>This session only · All clusters · Search chats<br />kind-dev-local-a · default<br />Pod restart · Rename · Delete</td>
             <td>
               Ask AI · dev-local-a ▾ · team-sonnet ▾ &nbsp; History · New chat · Restore sidebar · Close<br />Conversation, draft and Stop
               control stay available.

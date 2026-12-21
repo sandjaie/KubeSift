@@ -52,6 +52,10 @@ func (a *Run) backend(s *Snapshot, p kube.ResourceRef, b networking.IngressBacke
 	return s.add(i)
 }
 
+func (a *Run) sameServiceNamespace(p kube.ResourceRef) bool {
+	return a.inspectedService.UID != "" && a.inspectedService.Namespace == p.Namespace && a.Scope.covers(p) && a.Scope.covers(a.inspectedService)
+}
+
 func (a *Run) serviceStatus(s *Snapshot, p kube.ResourceRef, raw string) error {
 	switch p.Kind {
 	case "Ingress":
@@ -74,11 +78,35 @@ func (a *Run) serviceStatus(s *Snapshot, p kube.ResourceRef, raw string) error {
 		if len(s.Result.Items) == 1 {
 			s.Result.Gap = "unavailable backend"
 		}
+	case "Pod":
+		if p.APIVersion != "v1" || !a.sameServiceNamespace(p) || len(a.serviceSelector) == 0 {
+			return nil
+		}
+		var pod struct {
+			Metadata struct{ Labels map[string]string }
+		}
+		if json.Unmarshal([]byte(raw), &pod) != nil {
+			return ErrInvalid
+		}
+		matches := true
+		for key, value := range a.serviceSelector {
+			if got, ok := pod.Metadata.Labels[key]; !ok || got != value {
+				matches = false
+				break
+			}
+		}
+		s.add(item{"serviceName": a.inspectedService.Name, "matchesServiceSelector": matches})
 	case "Service":
 		var obj core.Service
 		if json.Unmarshal([]byte(raw), &obj) != nil {
 			return ErrInvalid
 		}
+		if p.APIVersion != "v1" || !a.Scope.covers(p) {
+			return ErrInvalid
+		}
+		a.inspectedService = p
+		a.serviceSelector = obj.Spec.Selector
+		s.add(item{"selectorKeys": len(obj.Spec.Selector)})
 		for _, port := range obj.Spec.Ports {
 			i := item{"port": port.Port}
 			i.port(port.TargetPort)
@@ -99,7 +127,65 @@ func (a *Run) serviceStatus(s *Snapshot, p kube.ResourceRef, raw string) error {
 				ready++
 			}
 		}
-		s.add(item{"endpoints": len(obj.Endpoints), "readyEndpoints": ready, "unknownReadiness": unknown})
+		summary := item{"endpoints": len(obj.Endpoints), "readyEndpoints": ready, "unknownReadiness": unknown}
+		// Compare the association locally. Never project arbitrary labels or addresses.
+		if a.sameServiceNamespace(p) && obj.Labels[discovery.LabelServiceName] == a.inspectedService.Name {
+			summary["serviceName"] = a.inspectedService.Name
+			for _, owner := range obj.OwnerReferences {
+				if owner.Kind == "Service" && owner.APIVersion == "v1" && owner.Name == a.inspectedService.Name && owner.UID != "" {
+					summary["serviceOwnerMatches"] = string(owner.UID) == a.inspectedService.UID
+				}
+			}
+		}
+		if !s.add(summary) {
+			return nil
+		}
+		for _, port := range obj.Ports {
+			if port.Port == nil || *port.Port < 1 || *port.Port > 65535 {
+				continue
+			}
+			i := item{"port": *port.Port}
+			if port.Name != nil && nameOK(*port.Name) && len(*port.Name) <= 15 {
+				i["portName"] = *port.Name
+			}
+			if !s.add(i) {
+				return nil
+			}
+		}
+		for _, ep := range obj.Endpoints {
+			x := ep.TargetRef
+			if x == nil || x.Kind != "Pod" || x.APIVersion != "" && x.APIVersion != "v1" || x.Namespace != p.Namespace || !nameOK(x.Name) || !a.Scope.covers(p) {
+				continue
+			}
+			i := item{"pod": x.Name}
+			if ep.Conditions.Ready != nil {
+				i["ready"] = *ep.Conditions.Ready
+			}
+			if ep.Conditions.Serving != nil {
+				i["serving"] = *ep.Conditions.Serving
+			}
+			if ep.Conditions.Terminating != nil {
+				i["terminating"] = *ep.Conditions.Terminating
+			}
+			if x.UID != "" {
+				var captured string
+				for _, o := range a.objects {
+					q := o.ref
+					if q.APIVersion == "v1" && q.Kind == "Pod" && q.Namespace == p.Namespace && q.Name == x.Name && q.UID != "" {
+						if captured != "" && captured != q.UID {
+							delete(i, "podUIDMatches")
+							i["podIdentityChanged"] = true
+							break
+						}
+						captured = q.UID
+						i["podUIDMatches"] = captured == string(x.UID)
+					}
+				}
+			}
+			if !s.add(i) {
+				break
+			}
+		}
 	case "HorizontalPodAutoscaler":
 		var obj autoscaling.HorizontalPodAutoscaler
 		if json.Unmarshal([]byte(raw), &obj) != nil {

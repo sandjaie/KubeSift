@@ -120,8 +120,9 @@
       <details open>
         <summary>What if metrics were denied?</summary>
         <p>
-          A complete answer can travel with its warning about missing data. An interrupted reply is skipped. A turn using a one-time grant
-          or separately consented excerpt breaks replay, including its final answer.
+          A complete answer can travel with its warning about missing data. An interrupted reply is skipped. An unfinished or declined
+          excerpt is excluded without dropping earlier eligible turns. A turn using a one-time grant or separately consented excerpt breaks
+          replay, including its final answer.
         </p>
       </details>
       <details>
@@ -141,14 +142,22 @@
       </details>
       <h2 id="limits">One budget per turn</h2>
       <p>
-        Quick starts with eight tool calls, nine provider submissions and two minutes including decision time. Standard and Deep increase
-        the limits only when chosen. Check the
+        Quick starts with eight tool calls, nine provider submissions and two minutes of work. Only diagnostic excerpt review pauses work
+        time. All excerpt decisions in a run share five additional minutes, with no increase in calls or submissions. Stop and disconnect
+        still cancel the run. An expired review shares no pending text. Other decisions consume work time. Standard and Deep increase the
+        limits only when chosen. Check the
         <a href="../../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md#investigation-depth">full budget table</a>. A
         text-only turn has one submission.
       </p>
       <p>
         With one read left and a batch of two, skip both. If prior results and a submission remain, ask for a partial answer with tools
         disabled. Record what remains unresolved. Stop cancels the current work and discards late events by thread and request ID.
+      </p>
+      <p>
+        One rejected single read with malformed arguments can consume one tool slot and request a correction within the same submission
+        budget. The correction names only the advertised read. The invalid arguments stay out of the next request. Unknown tools, mixed
+        batches, action continuations and changes are ineligible. An invalid resource reference instead returns a gap. The model chooses
+        whether to discover a resource again.
       </p>
       <h2 id="recovery">When Send is blocked</h2>
       <p>

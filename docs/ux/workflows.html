@@ -94,6 +94,17 @@
         incomplete or denied, offer an explicit Use option for a valid typed namespace; a complete list does not invent matches. Keep the
         current explicit namespace available even when discovery does not include it.
       </p>
+      <p>
+        On a namespaced resource page, choose All namespaces or select several in the namespace menu. With incomplete discovery the option
+        covers known namespaces only. Browse shows up to four independent namespace lists at once. Open a result to navigate to its
+        namespace and exact resource. Browsing keeps the current workspace and chat scope unchanged. Cluster views, Events, generic
+        discovery, Projects and Helm keep their dedicated controls.
+      </p>
+      <p>
+        Keep sort, filter and auto-refresh together where space permits. Show page controls only when another page is available or the user
+        has paged forward. In EndpointSlice detail preserve words, addresses and status values, with horizontal scrolling inside the table
+        when needed.
+      </p>
       <h3>Connection status and recovery</h3>
       <ul>
         <li>
@@ -459,18 +470,20 @@
       <p>
         Use one toolbar for the pinned target, model, History, New chat, expand or restore and close. Place the target and model on a second
         line in the sidebar when space is tight. History starts closed in both views. Opening it keeps the current conversation mounted.
-        Reveal Rename and Delete on hover or keyboard focus.
+        Search all session chats across clusters and General. Label each row with its pinned target. Keep Rename and Delete visible. Put
+        Save and Cancel beside the title field. Selecting a chat does not switch its cluster or the workspace.
       </p>
       <p>
         Center the conversation in expanded view. Align questions to the right and replies to the left. The question field grows from one
         line as the user types. Group it with scope, selection and send actions inside one border. Show Entire cluster once, as an explicit
-        checkbox. Keep the profile and sharing notice below the field. Show text preview for a nonblank draft and the byte count from 60
-        KiB.
+        checkbox. Keep the profile and sharing notice below the field. Keep the scope controls above the question with Send beside it. Offer
+        optional Preview in Chat settings only. Show the byte count from 60 KiB.
       </p>
       <p>
-        Keep the latest activity, remaining budget, Stop and pending access requests visible during a run. Keep coverage gaps, unverified
-        answers and early stops visible afterward. Show a failure once in the conversation with Retry beside the last failed reply.
-        Investigation details holds the model used for that reply, activity, budget, evidence and sent steps, including after an early stop.
+        Keep the latest activity, remaining budget, Stop and pending access requests visible during a run. During diagnostic review, show
+        that investigation time is paused and indicate when review expires. Keep coverage gaps, unverified answers and early stops visible
+        afterward. Show a failure once in the conversation with Retry beside the last failed reply. Investigation details holds the model
+        used for that reply, activity, budget, evidence and sent steps, including after an early stop.
       </p>
       <p>
         Text only sends an ordinary message without tools. General chat sends text on Enter. Never fall back to text if investigation is
@@ -484,7 +497,8 @@
         <a href="../architecture/overview.html#ai-capabilities">model capabilities</a> and explain unverified or unavailable tools. Display
         the inherited view, container and time range when relevant. Allow removal of optional context. Offer Quick, Standard and Deep with
         their call and time ceilings and warn that deeper runs can cost more. Show remaining budget and the reason for an early stop.
-        Changing depth or context invalidates any earlier preview. Use Quick for each new question. Show the higher limits near the composer
+        Changing depth or context invalidates any earlier preview. Use Quick for each new question. Retry keeps the failed investigation’s
+        depth. Label Standard and Deep retries so their higher limits are visible before sending. Show the higher limits near the composer
         when Standard or Deep is selected. Keep the depth selector, context checkbox and optional Pod or Node time window in Chat settings.
         The selected log or history container appears as a reference. Keep its name local. A known tool rejection leaves Text only available
         when streaming works. Explain interrupted replies, refusals and invalid calls separately. If a batch exceeds the reads left, show
