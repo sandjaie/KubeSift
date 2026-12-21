@@ -16,6 +16,7 @@ import (
 )
 
 type agentWorker struct {
+	clock    *reviewClock
 	grants   map[string]excerptGrant
 	declined map[declinedExcerpt]bool
 	resume   *continuation
@@ -34,7 +35,9 @@ type agentWorker struct {
 func (w *agentWorker) execute(first prepared) {
 	defer w.a.workers.Done()
 	err := w.loop(first)
-	if context.Cause(w.ctx) == context.DeadlineExceeded {
+	if context.Cause(w.ctx) == excerptExpired {
+		err = excerptExpired
+	} else if context.Cause(w.ctx) == context.DeadlineExceeded {
 		err = chatTimeout
 	} else if w.ctx.Err() != nil {
 		err = routeChanged
@@ -76,6 +79,9 @@ func (w *agentWorker) update(fn func(*thread, *record, *Turn)) error {
 		if r == nil {
 			l := depthLimits(w.q.Depth)
 			deadline, _ := w.ctx.Deadline()
+			if w.clock != nil {
+				deadline = w.clock.deadline
+			}
 			r = &record{evidence: map[string]EvidenceView{}, bytes: len(w.q.Question) + len(w.q.Model) + 16384}
 			t.records[w.id] = r
 			t.Model = w.q.Model
@@ -114,6 +120,8 @@ func (w *agentWorker) loop(p prepared) error {
 		return w.text(p, key)
 	}
 	var steps []modelStep
+	var correction string
+	corrected := false
 	l := depthLimits(w.q.Depth)
 	remaining := l.calls
 	if w.resume != nil {
@@ -129,6 +137,10 @@ func (w *agentWorker) loop(p prepared) error {
 			r, err := liveRound(w.q, w.registry, steps, remaining)
 			if err != nil {
 				return err
+			}
+			if correction != "" {
+				r.System += "\n" + correction
+				correction = ""
 			}
 			adapter, err := adapterFor(b.endpoint.Provider)
 			if err != nil {
@@ -168,6 +180,21 @@ func (w *agentWorker) loop(p prepared) error {
 			admitted, batchErr = w.registry.admit(reply.Calls, remaining)
 			// Over-budget calls are well formed but must never be dispatched.
 			if batchErr != nil && batchErr != agentLimit {
+				// Only a single malformed, registered read is eligible. Never echo rejected
+				// arguments, repeat a mutation, or replace an invalid batch with a subset.
+				if batchErr == invalidCall && !corrected && remaining > 1 && w.resume == nil &&
+					!hasAction(steps) && len(reply.Calls) == 1 && w.registry.sourceID(reply.Calls[0].Name) != "" {
+					remaining--
+					corrected = true
+					correction = "The last request for " + reply.Calls[0].Name + " was an invalid read. No operation ran. Check the tool schema and current references. Choose a valid read or explain the missing evidence."
+					if err := w.update(func(_ *thread, _ *record, v *Turn) {
+						v.Run.RemainingCalls = remaining
+						v.Run.Activity = append(v.Run.Activity, reply.Calls[0].Name+" · Invalid read arguments. Requested correction.")
+					}); err != nil {
+						return err
+					}
+					continue
+				}
 				return batchErr
 			}
 		}

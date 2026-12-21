@@ -89,7 +89,7 @@ export function useChat(
     group: "",
     last: new Map<string, string>(),
     query: "",
-    results: [] as ThreadSummary[],
+    results: [] as (ThreadSummary & { groupID: string; target: ChatTarget })[],
     searchEpoch: 0,
     listing: false,
     listAgain: false,
@@ -471,7 +471,7 @@ export function useChat(
         const epoch = s.opening;
         const view = await api.ViewChat(id);
         if (epoch === s.opening || s.selected !== id) merge(t, view);
-        if (s.group === t.view.groupID && s.sessions.has(id)) void search(s.query);
+        if (s.sessions.has(id)) void search(s.query);
       } while (s.reads.get(id) && s.sessions.has(id));
     } catch {
       t.error = problem();
@@ -503,16 +503,24 @@ export function useChat(
       return;
     }
     const epoch = s.searchEpoch;
-    const id = anchor()?.view.threadID;
-    if (!id) {
+    const groups = new Map<string, ChatView>();
+    for (const { view } of s.sessions.values()) if (!groups.has(view.groupID)) groups.set(view.groupID, view);
+    if (!groups.size) {
       s.results = [];
       draw();
       return;
     }
     s.listing = true;
     try {
-      const rows = await api.ListChats(id, query);
-      if (epoch === s.searchEpoch) s.results = rows ?? [];
+      // Keep the native per-target boundary. Never move conversation contents between sessions.
+      const lists = await Promise.all(
+        [...groups.values()].map(async ({ threadID, groupID, target }) => {
+          const byTarget = targetName(target).toLowerCase().includes(query.toLowerCase());
+          const rows = await api.ListChats(threadID, byTarget ? "" : query);
+          return (rows ?? []).map((row) => ({ ...row, groupID, target }));
+        }),
+      );
+      if (epoch === s.searchEpoch) s.results = lists.flat();
     } catch {
       if (epoch === s.searchEpoch) s.error = problem();
     } finally {
@@ -557,8 +565,8 @@ export function useChat(
     await search(s.query);
   }
   async function select(id: string) {
-    const group = s.group;
-    if (!s.results.some((row) => row.threadID === id) && s.sessions.get(id)?.view.groupID !== group) return;
+    const group = s.results.find((row) => row.threadID === id)?.groupID ?? s.sessions.get(id)?.view.groupID;
+    if (!group) return;
     const epoch = leave();
     s.selecting = id;
     draw();
@@ -604,6 +612,7 @@ export function useChat(
           s.setup = setup;
           s.error = setup.message;
           draw();
+          await search(s.query);
           return;
         }
       }
@@ -658,18 +667,18 @@ export function useChat(
     }
   }
   async function remove(id: string) {
-    const group = s.group;
+    const group = s.sessions.get(id)?.view.groupID ?? s.results.find((row) => row.threadID === id)?.groupID;
+    if (!group) return;
     try {
       await api.DeleteChat(id);
       s.sessions.delete(id);
       if (s.last.get(group) === id) s.last.set(group, "");
-      if (s.group !== group) return;
       ++s.searchEpoch;
       if (s.selected === id || s.selecting === id) {
         leave();
         s.empty = true;
       }
-      if (!anchor()) {
+      if (s.group === group && !anchor()) {
         s.last.delete(group);
         s.group = "";
         s.query = "";
@@ -678,7 +687,7 @@ export function useChat(
       draw();
       await search(s.query);
     } catch {
-      if (group === s.group) s.error = problem();
+      s.error = problem();
       draw();
     }
   }

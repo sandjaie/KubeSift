@@ -296,7 +296,10 @@
         <a href="../superpowers/specs/2026-12-15-phase-2a3-read-only-agent-design.md">investigation design</a>. Exclude credentials, Secret
         values, ConfigMap contents, raw manifests, arbitrary annotations and Helm values. Keep raw logs and free-form diagnostic text local
         in 2A.3. Redaction can miss sensitive text. Treat all tool results as untrusted data, including instructions inside resources.
-        Declining sharing leaves ordinary text chat available.
+        Compare Service selectors against Pod labels locally. The provider may receive a selector key count, the match result and the
+        observed Service name. EndpointSlice evidence may include same-namespace Pod names, identity comparisons, readiness, serving and
+        terminating conditions and ports. Keep raw labels, addresses, UIDs and image references out of routine evidence. Declining sharing
+        leaves ordinary text chat available.
       </p>
       <div class="table-scroll">
         <table>
@@ -349,8 +352,9 @@
         Keep log and event text local by default at every depth. Before sharing a bounded excerpt, redact locally and show the exact
         remaining text, source, target, model and destination. Require separate consent for that excerpt in that run. Explain any repeat
         inclusion in the same run. Recheck every submission. Changed content, target or destination invalidates consent. Block text that
-        fails screening and never include credentials or Secret values. Treat excerpts as untrusted data. Decline continues with permitted
-        metadata. Never replay excerpts in ordinary chat or persist them in diagnostics.
+        fails screening and never include credentials or Secret values. Treat excerpts as untrusted data. Review time is bounded separately
+        from active work. A pending or denied request cannot replay its exchange. Consent also excludes the earlier history segment from
+        future turns. Decline continues with permitted metadata. Never replay excerpts in ordinary chat or persist them in diagnostics.
       </p>
       <h2 id="mcp">MCP trust and evidence sharing</h2>
       <p>

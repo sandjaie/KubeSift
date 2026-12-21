@@ -104,6 +104,11 @@ func TestExcerptConsent(t *testing.T) {
 				if e != nil || updated.Text != approved || a.DecideExcerpt(q.ThreadID, id, p.ID, true) == nil {
 					t.Fatal("old selection accepted or text mismatch", e)
 				}
+				if mode == "decline" {
+					a.mu.Lock()
+					a.threads[q.ThreadID].memory.ids["prior"] = true
+					a.mu.Unlock()
+				}
 				if mode == "stop" {
 					a.Stop(q.ThreadID, id)
 				} else if mode != "share" && mode != "decline" {
@@ -134,6 +139,19 @@ func TestExcerptConsent(t *testing.T) {
 					t.Fatal(err)
 				}
 				done := settled(t, a, q.ThreadID)
+				if mode == "decline" {
+					a.mu.Lock()
+					th := a.threads[q.ThreadID]
+					if !th.memory.ids["prior"] || th.memory.ids[id] {
+						t.Error("unexpected decline boundary")
+					}
+					// A subsequent Allow once or proposal uses this same turn ID.
+					th.excludeMemory(id)
+					if th.memory.ids["prior"] {
+						t.Error("later grant failed to retire prior segment")
+					}
+					a.mu.Unlock()
+				}
 				if calls.Load() != 4 || done.Turns[0].Run.Plan != nil || done.Turns[0].Run.Excerpt != nil {
 					t.Fatal("unexpected action or repeat", done.Problem, calls.Load())
 				}
@@ -145,5 +163,27 @@ func TestExcerptConsent(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestSiftFindingPendingExcerptMemory(t *testing.T) {
+	a, _, _, q := agentFixture(t)
+	a.mu.Lock()
+	th := a.threads[q.ThreadID]
+	th.memory.ids = map[string]bool{"prior": true, "current": true}
+	th.ActiveRequestID = "current"
+	ctx, cancel := context.WithCancel(t.Context())
+	th.cancel = cancel
+	th.reserved = agentBudget
+	w := agentWorker{run: inv.NewRun(q.Scope), ctx: ctx, a: a, id: "current", q: q, b: th.bound}
+	a.mu.Unlock()
+	defer cancel()
+	if _, err := w.requestExcerpt(excerptRequest{evidence: "missing"}, "c"); err != nil {
+		t.Fatal(err)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !th.memory.ids["prior"] {
+		t.Fatal("unshared excerpt erased prior history")
 	}
 }

@@ -4,6 +4,7 @@ Used by: Ask AI sidebar and expanded conversation.
 Responsibilities: Select, rename and confirm deletion within the pinned target.
 Important: Titles and queries stay local to this session.
 */
+import { targetName } from "./useChat";
 import { useState } from "react";
 import { Modal } from "../ui/ReviewDialog";
 import type { ChatController } from "./useChat";
@@ -22,7 +23,7 @@ export function ChatHistory({ chat }: { chat: ChatController }) {
   const victim = chat.threads.find((t) => t.threadID === deleting);
   return (
     <div className="chat-list">
-      <small>This session only</small>
+      <small>This session only · All clusters</small>
       <input
         type="search"
         aria-label="Search chats"
@@ -33,11 +34,12 @@ export function ChatHistory({ chat }: { chat: ChatController }) {
       {!chat.threads.length && <p className="muted">{chat.query ? "No matches" : "No chats yet"}</p>}
       {chat.threads.map((row) => (
         <div key={row.threadID} className="chat-row">
+          <small className="chat-row-target">{targetName(row.target)}</small>
           {editing === row.threadID ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (tooLong) return;
+                if (tooLong || !title.trim()) return;
                 void chat.rename(editing, title);
                 endEdit();
               }}
@@ -60,7 +62,7 @@ export function ChatHistory({ chat }: { chat: ChatController }) {
                 }}
               />
               {tooLong && <small role="alert">Use at most 80 characters.</small>}
-              <button type="submit" disabled={tooLong}>
+              <button type="submit" disabled={tooLong || !title.trim()}>
                 Save
               </button>
               <button type="button" onClick={endEdit}>
@@ -100,7 +102,10 @@ export function ChatHistory({ chat }: { chat: ChatController }) {
       ))}
       {victim && (
         <Modal title="Delete chat?" onCancel={() => setDeleting("")}>
-          <p>Delete “{victim.title}” and its draft from this session? This stops any reply. Provider retention is unchanged.</p>
+          <p>
+            Delete “{victim.title}” ({targetName(victim.target)}) and its draft from this session? This stops any reply. Provider retention
+            is unchanged.
+          </p>
           <button
             onClick={() => {
               setDeleting("");

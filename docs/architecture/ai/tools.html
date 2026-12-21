@@ -151,6 +151,19 @@
           data still passes the model-sharing boundary. Phase 2A.3.1 tests this separation with a simulated source.
         </p>
       </details>
+      <h3 id="network-evidence">Network evidence</h3>
+      <p>
+        A discovery token belongs to one run and API group version. Resource references remain stable for the same captured identity. List
+        results include the kind so a Service and an Endpoints object with the same name are distinguishable. A name prefix finds candidates
+        only.
+      </p>
+      <p>
+        Service inspection keeps the latest selector locally. Subsequent Pod inspections in that namespace report whether the captured
+        labels match it. EndpointSlice inspection can report associated Service name, owner match, ports, Pod names and reported conditions.
+        Compare a target UID only with a selected or directly observed Pod. An owner reference alone cannot verify a Pod. A one-time read
+        outside the scope does not cache selectors. Unknown readiness stays separate. These observations cannot establish network
+        reachability.
+      </p>
       <h2 id="operator">Sift Operator · Phase 2A.4</h2>
       <p>
         The first increment connects scale, restart, retained revision rollback and deletion to the same services as the manual controls. A

@@ -398,6 +398,17 @@ textarea:focus {
   flex: 1;
   min-width: 140px;
 }
+.list-pane .filter-bar {
+  align-items: center;
+  gap: 6px 10px;
+}
+.list-pane .filter-bar .inventory-controls {
+  padding: 0;
+  gap: 6px 10px;
+}
+.list-pane .table-hint {
+  margin-block: 6px;
+}
 .inventory-controls {
   display: flex;
   align-items: center;
@@ -2289,7 +2300,11 @@ dialog:has(.ai-form) .modal-header {
   line-height: 1.4;
 }
 .chat-input {
-  padding: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 8px 10px;
   border-radius: 12px;
   border: 1px solid var(--line);
 }
@@ -2311,7 +2326,37 @@ dialog:has(.ai-form) .modal-header {
   gap: 6px;
 }
 .chat-actions {
-  margin-top: 6px;
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+}
+.chat-input textarea {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+  width: 100%;
+  min-width: 0;
+}
+.chat-input > small,
+.chat-actions:has(> small) {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+.chat-input .agent-scope {
+  grid-column: 1 / -1;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  gap: 4px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chat-input .agent-scope label {
+  margin-inline-start: auto;
+}
+.chat-input .agent-scope small {
+  background: var(--raised);
+  border-radius: 4px;
+  padding: 2px 5px;
 }
 .chat-send {
   margin-left: auto;
@@ -2335,14 +2380,15 @@ dialog:has(.ai-form) .modal-header {
   font-size: 12px;
   padding: 2px;
 }
-.chat-notice {
+.chat-compose .chat-notice {
   margin-top: 6px;
-  text-align: center;
+  font-size: 11px;
+  text-align: start;
 }
 .chat-list {
   display: grid;
   gap: 8px;
-  max-height: min(160px, 22vh);
+  max-height: min(320px, 35vh);
   overflow: auto;
 }
 .chat-list input {
@@ -2355,8 +2401,15 @@ dialog:has(.ai-form) .modal-header {
   border: 1px solid var(--line);
   border-radius: 6px;
 }
+.chat-row-target {
+  flex: 0 0 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .chat-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 4px 8px;
@@ -2364,9 +2417,21 @@ dialog:has(.ai-form) .modal-header {
   min-width: 0;
 }
 .chat-row form {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   margin: 0;
   min-width: 0;
   width: 100%;
+}
+.chat-row form [role="alert"] {
+  grid-column: 1/-1;
+  grid-row: 2;
+}
+.chat-row form button {
+  width: auto;
+  padding: 4px 7px;
+  font-size: 12px;
 }
 .chat-row:has([aria-current="true"]) {
   background: var(--selection);
@@ -2385,12 +2450,6 @@ dialog:has(.ai-form) .modal-header {
 }
 .chat-row-actions .chat-link {
   font-size: 12px;
-}
-@media (hover: hover) {
-  .chat-row:not(:hover, :focus-within) .chat-row-actions {
-    width: 0;
-    overflow: hidden;
-  }
 }
 .chat-history {
   min-height: 100px;
@@ -2564,4 +2623,66 @@ dialog:has(.ai-form) .modal-header {
   display: block;
   color: var(--muted);
   font-weight: normal;
+}
+
+.evidence-table.endpoint-table {
+  table-layout: auto;
+}
+.endpoint-table :is(th, td.network-value) {
+  overflow-wrap: normal;
+  word-break: normal;
+  min-width: 7ch;
+}
+.endpoint-table :is(th, td):is(:first-child, :nth-child(3), :nth-child(4), :nth-child(5)) {
+  white-space: nowrap;
+}
+.endpoint-table td.network-value:nth-child(7) {
+  min-width: 22ch;
+  overflow-wrap: anywhere;
+}
+.endpoint-table button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.namespace-popover .namespace-browse {
+  width: 100%;
+  margin: 6px 0;
+  text-align: left;
+  color: var(--accent-ink);
+}
+.namespace-browser,
+.namespace-choices,
+.namespace-results {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.namespace-browser section {
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+}
+.namespace-choices,
+.namespace-results {
+  max-height: 32vh;
+  overflow: auto;
+}
+.namespace-results {
+  margin: 6px 0;
+}
+.namespace-browser input[type="checkbox"] {
+  width: auto;
+  padding: 0;
+}
+.namespace-browser input[type="search"] {
+  width: 100%;
+}
+.namespace-browser label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.namespace-browser button,
+.namespace-browser label {
+  text-align: left;
+  overflow-wrap: anywhere;
 }

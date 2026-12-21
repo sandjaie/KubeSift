@@ -67,7 +67,7 @@ func turnFailure(e error, c Capabilities) TurnState {
 		return state("unsafe", e.Error(), "edit")
 	case capacity:
 		return state("capacity", e.Error(), "history")
-	case chatTimeout:
+	case chatTimeout, excerptExpired:
 		return state("timeout", e.Error(), "retry")
 	case rateLimit:
 		return state("rateLimit", e.Error(), "retry")

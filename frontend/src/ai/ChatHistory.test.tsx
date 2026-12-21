@@ -18,7 +18,7 @@ const api = vi.hoisted(() => ({
   ListChats: vi.fn(),
   RenameChat: vi.fn(),
   DeleteChat: vi.fn(),
-  CheckChatTarget: vi.fn(async () => ({ code: "ready" })),
+  CheckChatTarget: vi.fn(async () => ({ code: "ready", message: "" })),
   CheckTurn: vi.fn(async () => ({ code: "ready" })),
   StartTurn: vi.fn(),
   on: vi.fn(),
@@ -217,4 +217,46 @@ test("new chat completes while a follow-up history read is pending", async () =>
   expect(chat.creating).toBe(false);
   expect(host.querySelector("textarea")).toBeTruthy();
   await act(async () => reads[1]([]));
+});
+
+test("history finds another target without rebinding a draft or sending", async () => {
+  const remote = {
+    ...b,
+    groupID: "other",
+    target: { general: false, cluster: { context: "kind-fixture", sourceID: "fixture", snapshotID: "s" } },
+  };
+  api.ListChats.mockImplementation(async (id: string) => [
+    { threadID: id, title: id === "b" ? "Investigation" : "General discussion", status: "ready" },
+  ]);
+  api.OpenChat.mockResolvedValue(remote);
+  api.ViewChat.mockImplementation(async (id: string) => (id === "b" ? remote : a));
+  act(() => chat.draft("personal draft"));
+  await act(async () => chat.open(remote.target));
+  expect(host.querySelector(".chat-list")?.textContent).toContain("kind-fixture");
+  await click("General discussion");
+  expect(chat.current?.view.target.general).toBe(true);
+  expect(chat.current?.draft).toBe("personal draft");
+  await click("Investigation");
+  expect(chat.current?.view.target.cluster.context).toBe("kind-fixture");
+  expect(chat.current?.draft).toBe("");
+  expect(api.StartTurn).not.toHaveBeenCalled();
+  await act(async () => chat.remove("a"));
+  expect(chat.current?.view.threadID).toBe("b");
+  expect(chat.threads.map((t) => t.threadID)).toEqual(["b"]);
+});
+test("keeps ordinary send and the compact scope separate from optional review", () => {
+  act(() => chat.draft("check"));
+  expect(host.querySelector(".chat-input")?.textContent).not.toContain("Preview");
+  expect(host.querySelector(".chat-input")?.textContent).toContain("Send");
+});
+
+test("history stays available when a different target needs setup", async () => {
+  act(() => chat.draft("original"));
+  api.CheckChatTarget.mockResolvedValueOnce({ code: "disabled", message: "Configure first" });
+  await act(async () => chat.open({ general: false, cluster: { context: "unavailable", sourceID: "fixture", snapshotID: "s" } }));
+  expect(chat.setup?.code).toBe("disabled");
+  expect(host.querySelector(".chat-list")?.textContent).toContain("Chat 1");
+  await click("Chat 1");
+  expect(chat.current?.draft).toBe("original");
+  expect(chat.setup).toBeFalsy();
 });

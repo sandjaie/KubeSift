@@ -21,25 +21,13 @@ import {
   relatedHistory,
   type Action,
 } from "./state";
-import { inventoryNamespace, isWorkloadKind, isResourceKind, isClusterScoped, resourceSections } from "./model";
-import { isConfigurationKind, type ConfigurationPage, type NamespaceDestination } from "../configuration/model";
-import { isStorageKind, type StoragePage } from "../storage/model";
-import { isAccessControlKind, type AccessControlPage } from "../access-control/model";
-import { isAvailabilityKind, type AvailabilityPage } from "../availability/model";
-import { isClusterKind, type EventInventoryPage, type ClusterResourcePage, type CatalogIntent } from "../cluster/model";
+import { inventoryNamespace, isResourceKind, isClusterScoped, resourceSections } from "./model";
+import { readInventory } from "./inventory";
+import type { NamespaceDestination } from "../configuration/model";
+import { isClusterKind, type CatalogIntent } from "../cluster/model";
 import { selectCatalogIntent, type CatalogSeed } from "../discovery/model";
-import type { NetworkPage } from "../networking/model";
-import type {
-  Evidence,
-  ResourceKind,
-  KindState,
-  Section,
-  WorkloadPage,
-  NavigationEntry,
-  ResourceRef,
-  ResourceDetail,
-  ReferenceEvidence,
-} from "./model";
+
+import type { Evidence, ResourceKind, KindState, Section, NavigationEntry, ResourceRef, ResourceDetail, ReferenceEvidence } from "./model";
 export function useWorkloads(
   tabID: string,
   connection: ConnectionRef | null,
@@ -106,25 +94,7 @@ export function useWorkloads(
     if (!visible || !connection || !t || kind === "APIResources") return;
     const epoch = ++serial.current;
     commit({ type: "patch", tab: tabID, scope, kind, patch: { epoch, loading: true, error: "" } });
-    const request = readRequest<
-      | WorkloadPage
-      | NetworkPage
-      | ConfigurationPage
-      | StoragePage
-      | AccessControlPage
-      | AvailabilityPage
-      | ClusterResourcePage
-      | EventInventoryPage
-    >((id) => {
-      const req = { connection, namespace: targetNamespace, kind, cursor };
-      if (kind === "Event") return api.ReadEventInventory(id, req);
-      if (isClusterKind(kind)) return api.ReadClusterResources(id, req);
-      if (isWorkloadKind(kind)) return api.ReadWorkloads(id, req);
-      if (isAvailabilityKind(kind)) return api.ReadAvailability(id, req);
-      if (isStorageKind(kind)) return api.ReadStorage(id, req);
-      if (isAccessControlKind(kind)) return api.ReadAccessControl(id, req);
-      return isConfigurationKind(kind) ? api.ReadConfiguration(id, req) : api.ReadNetworking(id, req);
-    });
+    const request = readInventory(connection, targetNamespace, kind, cursor);
     let active = true;
     void request.promise
       .then((page) => {

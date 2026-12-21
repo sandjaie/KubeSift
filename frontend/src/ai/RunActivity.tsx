@@ -33,7 +33,11 @@ export function RunActivity({ turn, chat, onResults }: { turn: Turn; chat: ChatC
         {running && (
           <>
             {budget}
-            {r.deadline && <small>Deadline {new Date(r.deadline).toLocaleTimeString()}</small>}
+            {r.deadline && (
+              <small>
+                {r.excerpt ? "Investigation paused · Review expires" : "Deadline"} {new Date(r.deadline).toLocaleTimeString()}
+              </small>
+            )}
             {!!r.activity?.length && <small>{r.activity[r.activity.length - 1]}</small>}
           </>
         )}

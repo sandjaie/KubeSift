@@ -210,6 +210,10 @@ func (b *Reader) inspect(ctx context.Context, a *Run, r Read, s *Snapshot) error
 			a.containers[key] = c
 		}
 		j := item{"container": key}
+		switch v.ImagePullPolicy {
+		case core.PullAlways, core.PullNever, core.PullIfNotPresent:
+			j["imagePullPolicy"] = v.ImagePullPolicy
+		}
 		j.resources("request.", v.Resources.Requests)
 		j.resources("limit.", v.Resources.Limits)
 		for _, z := range statuses {
@@ -256,8 +260,9 @@ type overview struct {
 		Replicas                   *int32
 		NodeName                   string
 		Containers, InitContainers []struct {
-			Name      string
-			Resources core.ResourceRequirements
+			Name            string
+			ImagePullPolicy core.PullPolicy
+			Resources       core.ResourceRequirements
 		}
 	}
 	Status struct {

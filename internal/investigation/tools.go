@@ -39,7 +39,7 @@ type toolSpec struct {
 var tools = []toolSpec{
 	{"discover", "Omit both fields to list groups. Supply group and version (empty group for core v1) to obtain resource tokens.", map[string]string{"group": "string", "version": "string"}, nil},
 	{"list", "Use a discovered resource token. Namespace defaults to reviewed namespace. Repeat the filter with page token for more.", map[string]string{"resource": "string", "namespace": "string", "namePrefix": "string", "page": "string"}, []string{"resource"}},
-	{"inspect", "Use ref (selected or returned token) or resource token plus name. Sections: overview, events, relationships, helm.", map[string]string{"ref": "string", "section": "string", "resource": "string", "namespace": "string", "name": "string"}, nil},
+	{"inspect", "Choose one format: ref alone (selected or returned token), OR a discovered resource token plus name and optional namespace. Never add a name or namespace to ref. Sections: overview, events, relationships, helm.", map[string]string{"ref": "string", "section": "string", "resource": "string", "namespace": "string", "name": "string"}, nil},
 	{"logs", "Use Pod ref and one opaque container token from overview. Metadata only. Supply previous and 1 to 100 lines.", map[string]string{"ref": "string", "container": "string", "previous": "boolean", "lines": "integer"}, []string{"ref", "container", "previous", "lines"}},
 	{"metrics", "Use Pod or Node ref for current, container token or Node ref for history 1h, 6h or 24h.", map[string]string{"ref": "string", "preset": "string"}, []string{"ref", "preset"}},
 }

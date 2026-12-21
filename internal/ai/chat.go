@@ -81,7 +81,7 @@ var capacity = errors.New("Chat capacity reached. Delete a chat from history to 
 var reviewAgain = errors.New("Request changed. Review the payload again.")
 
 func NewChats(s *Service, guard IdentityGuard, notify func(ChatEvent)) *Chats {
-	return &Chats{turnContext: context.WithTimeout, caps: capabilityCache{}, s: s, guard: guard, notify: notify, threads: map[string]*thread{}}
+	return &Chats{caps: capabilityCache{}, s: s, guard: guard, notify: notify, threads: map[string]*thread{}}
 }
 func (t *thread) view() ChatView {
 	v := t.ChatView
